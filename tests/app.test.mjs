@@ -122,6 +122,32 @@ test('Editor: Prozent, Festwert, Zeile, Bereich, Verlauf, Kopieren, Original', a
   assert.deepEqual(p.errs, []);
 });
 
+test('Vergleich: Original und zweite BIN, umschalten, zurücksetzen, übernehmen', async () => {
+  const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k');
+  assert.match(await p.textContent('#cph'), /Noch nichts/);
+  await p.click('#fav button'); await p.click('#tb td[data-r="0"]'); await p.click('#pn [data-o=f]'); await p.fill('#am', '37,5'); await p.click('#fs');
+  assert.match(await p.textContent('#cph'), /1 Eintrag mit 3 Werten geändert/); assert.match(await p.textContent('#cpl'), /3 von 6 Feldern · \+37\.5/);
+  const cell0 = () => p.textContent('#tb td[data-i="0"]'), bg = i => p.$eval(`#tb td[data-i="${i}"]`, e => e.style.background);
+  const now = [await cell0(), await bg(3)]; await p.click('#vo'); const org = [await cell0(), await bg(3)];
+  assert.equal(now[0], '37.5'); assert.equal(org[0], '0'); assert.equal(now[1], org[1]);                                  // unverändertes Feld: gleiche Farbe
+  await p.click('#pn [data-o=w]'); await p.fill('#am', '0.75'); await p.click('#pu'); assert.equal(await cell0(), '38.25');  // Ändern springt zurück auf Jetzt
+  const d = p.waitForEvent('download'); await p.click('#cpx'); const csv = readFileSync(await (await d).path(), 'utf8'); assert.match(csv, /;0;38,25;38,25;/);
+  // zweite BIN
+  await p.click('#cps [data-b=c]'); const c = bin(); c[0x71000] = 40; c[0x71005] = 8;
+  const put = b => p.setInputFiles('#fc', { name: 'zwei.bin', mimeType: 'application/octet-stream', buffer: b });
+  const bad = bin(); bad.write('430056', 0x70042, 'latin1'); await put(bad); await p.waitForFunction(() => /anderen Software-Stand/.test(to.textContent)); assert.equal(await p.evaluate(() => CB.b), null);
+  await put(c); await p.waitForFunction(() => CB.b); assert.match(await p.textContent('#cph'), /4 Werten unterschiedlich/);
+  const orig = await p.evaluate(() => [...O.subarray(0x71000, 0x71006)]);
+  await p.click('#cpl [data-r="0"]'); assert.deepEqual(await cells(p), [40, 0, 0, 0, 0, 8]); assert.deepEqual(await p.evaluate(() => [...O.subarray(0x71000, 0x71006)]), orig);
+  assert.match(await p.textContent('#cph'), /gleich/);
+  // bleibt nach Neustart erhalten, Zurücksetzen gegen Original
+  await p.waitForFunction(() => DB.get('c').then(x => !!x)); await p.reload(); await p.waitForFunction(() => window.TAB && CB.b); await tab(p, 'k');
+  assert.match(await p.textContent('#cph'), /1 Eintrag mit 2 Werten geändert/); await p.click('#cpl [data-r="0"]'); assert.deepEqual(await cells(p), [0, 0, 0, 0, 0, 0]);
+  // nur Kalibrierung (64 KB) wird ebenfalls angenommen
+  await p.click('#cps [data-b=c]'); await put(c.subarray(0x70000)); await p.waitForFunction(() => CB.raw.length === 65536); assert.match(await p.textContent('#cph'), /2 Werten unterschiedlich/);
+  assert.deepEqual(p.errs, []);
+});
+
 test('Prozent erhöht auch negative Werte; XDF-Formeln mit X000 und e-Schreibweise', async () => {
   const p = await open(); await loadBin(p);
   const r = await p.evaluate(() => { cur = { t: 'x', d: '', a: 0x71000, b: 1, r: 1, c: 2, f: x => x, sg: true, le: true, X: { o: null, u: '' }, Y: { o: null, u: '' } }; W[0x71000] = 256 - 20; W[0x71001] = 20; sel = 0; ED.sc = 'a'; ED.op = 'p'; ED.am.p = '10'; ED.ok = cur; edStep(1); return [P(W, cur, 0), P(W, cur, 1), fx('0.1*X000')(50), fx('0.5*X+1e-007')(4).toFixed(3), fx('x')(3), fx('alert(1)')(9)]; });

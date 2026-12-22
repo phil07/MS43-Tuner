@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v7
+- Neuer Vergleich: alle geänderten Kennfelder auf einen Blick, gegen das Original oder eine zweite BIN
+- Im Kennfeld zwischen Jetzt, Original, Differenz und Prozent umschalten, auch im 3D-Diagramm und mit gleicher Farbskala
+- Einzelne Kennfelder zurücksetzen oder aus der zweiten BIN übernehmen
+- Vergleich als Tabelle (CSV) speichern
+
 ## v6
 Neuer Kennfeld-Editor nach dem Vorbild von TunerPro:
 - Werte um einen festen Betrag, um Prozent oder auf einen Festwert ändern
