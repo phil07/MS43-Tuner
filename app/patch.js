@@ -116,8 +116,8 @@ if(on&&g.r==='m'&&!confirm(`${g.n}: ${g.tg}.\n\n${g.d}\n\nTrotzdem einschalten?`
 if(on&&g.q&&!confirm(`${g.n}\n\n${g.q} Eigene Änderungen in den betroffenen Feldern werden überschrieben. Einschalten?`)){c.checked=est(g)===1;return}
 const L=setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}${L.length?' · '+L.join(' · '):''}`)};
 const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!g.no&&!isOrig(g)&&est(g)!==0);if(!A.length)return;$('st').textContent=sumT(NM,A.filter(g=>!g.T).length);
-$('wn').insertAdjacentHTML('beforeend',A.map(g=>`<div class="${g.r==='e'?'w':g.r==='m'?'w':'g'}">${g.T?'Abstimmung':'Patch'} aktiv: ${esc(g.n)}${g.tg?' – '+esc(g.tg):''}</div>`).join(''));
-if(A.some(g=>g.r==='e'||g.r==='m')&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
+$('wn').insertAdjacentHTML('beforeend',A.map(g=>{const h=!g.T&&est(g)<0;return`<div class="${h||g.r==='e'||g.r==='m'?'w':'g'}">${h?'Patch nur teilweise aktiv: '+esc(g.n)+'. Bitte aus- und wieder einschalten.':(g.T?'Abstimmung':'Patch')+' aktiv: '+esc(g.n)+(g.tg?' – '+esc(g.tg):'')}</div>`}).join(''));
+if(A.some(g=>g.r==='e'||g.r==='m'||(!g.T&&est(g)<0))&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
 const _sx=setXdf;window.tuneState=()=>{all();return GR.filter(g=>g.T).map(g=>({n:g.n,felder:g.P[0].E.length,an:est(g),no:g.no}))};
 window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
 const _ui=ui;window.ui=()=>{_ui();render()};

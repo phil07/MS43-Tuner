@@ -13,6 +13,8 @@ let EC=[];
 function engine(){if(EC[0]===O&&EC[1]===maps)return EC[2];let e=null;const m=O&&tmap(/^ip_cam_sp_tco_2_in_pl__n__maf_iv/);
 if(m)e=ENG.find(x=>m.c===x.l.length&&x.l.every((v,i)=>Math.abs(lab(m.X,i)-v)<1))||null;
 EC=[O,maps,e];LT=e?Math.round(400*e.v/2979):400;return e}
+/** „ExtendedLoad“-XDF auf einer BIN ohne diesen Patch: Lastachse genau doppelt so groß wie in jeder Serie */
+function xlOff(){const m=O&&tmap(/^ip_cam_sp_tco_2_in_pl__n__maf_iv/);return!!m&&ENG.some(x=>m.c===x.l.length&&x.l.every((v,i)=>Math.abs(lab(m.X,i)-2*v)<2))}
 /** Verstellbereich der Nockenwelle [min,max] aus der BIN */
 function camRng(ex){const i=tval('c_cam_ini_'+(ex?'ex':'in')),g=tval('c_cam_adj_rng_max_'+(ex?'ex':'in'));return isFinite(i)&&isFinite(g)?ex?[i,i+g]:[i-g,i]:null}
 const lerp=(A,x)=>{if(x<=A[0])return[0,0];for(let i=1;i<A.length;i++)if(x<=A[i])return[i-1,(x-A[i-1])/(A[i]-A[i-1])];return[A.length-1,0]};

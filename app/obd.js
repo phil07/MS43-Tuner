@@ -205,22 +205,23 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   if(!first)HZ=HZ?HZ*.7+.3*1000/Math.max(1,Date.now()-t0):1000/Math.max(1,Date.now()-t0);first=false;
   if(rec&&ok)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
+let slowP=null;
 async function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
- if(baud!==9600&&A.isOpen()){try{await dq(DS2.SLOW)}catch(e){}baud=9600}}
+ if(baud!==9600&&A.isOpen()){slowP=slowP||dq(DS2.SLOW).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function startB(){await stopLive();if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}
  let b;try{b=await dq(DS2.LIVE)}catch(e){await stopLive();if(e.no)throw new Error('Die Motorsteuerung kennt den Logger-Befehl nicht. Dafür muss der Patch „Mehr Logger-Werte“ in der geflashten BIN stecken.');throw e}
  if(b.length!==DS2.LEN){await stopLive();throw new Error('Unbekanntes Messwert-Format ('+b.length+' Byte).')}}
 async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>dq(DS2.LIVE));if(b.length!==DS2.LEN)throw new Error('Länge');leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
   catch(e){if(!A.isOpen()){live=false;break}if(++leer>=3){V={};await stopLive();msg('er','Keine Daten vom Steuergerät. Zündung an?');tiles();return}}
-  const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(1)}}
+  const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(10)}}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;
  const C=CL||LV,L=['Zeit (s);'+C.map(p=>p[1]+' ('+p[2]+')').join(';')+(CL?'':';Füllung (mg/Hub)')].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(2),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
  if(CL&&window.KLOG){lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<br><button id="okl" class="pr" style="margin-top:12px">Im Klopf-Log auswerten</button></div>';$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()}}
  window.sv?.(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')}
 $('olv').onclick=()=>{if(live){stopLive();return}
  if(isB()){op(startB).then(()=>{if(opErr)return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML=S.t==='usb'&&baud===9600?'<div class="hint" style="margin:10px 0">Langsame Übertragung. Für volle Geschwindigkeit bei Zündung an und stehendem Motor auf Start tippen, danach den Motor starten.</div>':'';tiles();loopB()});return}
- op(async()=>{await mObd()}).then(()=>{if(mode!=='obd')return;live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML='';tiles();loop()})};
+ op(async()=>{await mObd()}).then(()=>{if(mode!=='obd')return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML='';tiles();loop()})};
 $('olr').onclick=()=>{if(!rec){rec=[];$('olr').textContent='Aufnahme speichern'}else saveRec()};
 // ---- Terminal
 $('ots').onclick=()=>{const c=$('otc').value.trim();if(!c)return;$('otc').value='';if(!A.isOpen()){lg('# nicht verbunden');return}run(()=>isB()?dq(c.replace(/\s/g,'')).then(b=>lg('= '+b.map(x=>x.toString(16).padStart(2,'0')).join(' '))):raw(c,6000)).catch(e=>lg('# '+e.message))};

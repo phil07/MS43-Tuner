@@ -2,6 +2,14 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v14
+Zweite Fehlersuche:
+- Behoben: Mit einer 64-KB-Definition (…_64K.xdf) waren alle Adressen falsch. Jetzt passen 64-KB- und 512-KB-Dateien in jeder Kombination
+- Eine XDF für eine andere Software-Version wird abgelehnt statt falsche Werte zu zeigen
+- Warnung, wenn eine „Extended Load“-XDF zu einer normalen BIN geladen ist
+- Nur teilweise aktive Patches werden als Warnung angezeigt
+- BMW-Diagnose: verspätete Antworten werden sicher verworfen
+
 ## v13
 - Neu: BMW-Diagnose wie bei INPA über K+DCAN-Kabel (mit OTG-Adapter) oder Bluetooth-Stecker mit Deep-OBD-Firmware
 - BMW-Fehlerspeicher der Motorsteuerung mit BMW-Code, Fehlerart, Häufigkeit und Zustand (liegt an, sporadisch, gespeichert)

@@ -188,6 +188,8 @@ function setRaw(m,i,v,B=W){const o=off(m,i),N=2**(8*m.b);v=Math.round(v);v=m.sg?
 function parse(t){
 const d=new DOMParser().parseFromString(t,'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
 XB=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
+/* Definition nur für die 64-KB-Kalibrierung: ihre Adressen beginnen bei 0, in der ganzen BIN bei 0x70000 */
+if(!XB&&Number(d.querySelector('XDFHEADER>REGION')?.getAttribute('size'))===0x10000)XB=0x70000;
 const dd=d.querySelector('DEFAULTS');DBY=((+dd?.getAttribute('datasizeinbits'))||16)/8;DLE=dd?.getAttribute('lsbfirst')==='1';DSG=dd?.getAttribute('signed')==='1';
 LK={};d.querySelectorAll('XDFTABLE').forEach(T=>LK[parseInt(T.getAttribute('uniqueid'),16)]=T);
 d.querySelectorAll('XDFTABLE,XDFCONSTANT').forEach(T=>{
@@ -217,10 +219,14 @@ function step(A,B,k,msg){const h=A.pop();if(!h||!W)return;h.i.forEach((o,n)=>{W[
 function save(){if(!W)return;hist();hbt();putW()}
 function setBin(u){
 if(u.length!==524288&&u.length!==65536)return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB oder 64 KB.');
-O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}ui();return true}
-function setXdf(t){const L=parse(t);if(!L.length){st('In der XDF wurden keine Kennfelder gefunden.');return false}
+O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}let pm='';if(!passt(XSW))pm=dropXdf();list();ui();if(pm){st(pm);alert(pm)}return true}
+/* Software-Version von XDF und BIN müssen zusammenpassen, sonst zeigen alle Adressen ins Falsche */
+let XSW='';const xsw=t=>t.slice(0,20000).match(/<deftitle>[^<]*?(43[0-9X]\d{3})/)?.[1]||'',bsw=()=>{const v=O?swOf(O):'';return/^43[0-9X]\d{3}$/.test(v)?v:''};
+const passt=v=>!v||!bsw()||v===bsw(),pMsg=v=>`Diese Kennfeld-Beschreibung ist für Software ${v}, deine BIN hat ${bsw()}. Bitte die passende XDF laden.`;
+function dropXdf(){const v=XSW;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('nx').textContent='passt nicht zur BIN';$('fx').value='';kx='';DB.set({x:null,mc:null}).catch(full);return pMsg(v)}
+function setXdf(t){const v=xsw(t);if(!passt(v)){st(pMsg(v));alert(pMsg(v));return false}const L=parse(t);if(!L.length){st('In der XDF wurden keine Kennfelder gefunden.');return false}
 if(/<XDFPATCH\b/.test(t)&&!L.some(m=>fv(m))){st('Das ist eine Patchliste. Hier wird die Kennfeld-XDF gebraucht (MS430069, 512 KB).');return false}
-maps=L;cur=null;edReset();DB.set({x:t,mc:{v:APP_VERSION,L:dry(L)}}).catch(full);list();ui();return true}
+maps=L;XSW=v;cur=null;edReset();DB.set({x:t,mc:{v:APP_VERSION,L:dry(L),s:v}}).catch(full);list();ui();return true}
 const fk=f=>f.name+f.size+'_'+f.lastModified;
 async function ldB(f){if(!f)return;const k=fk(f);if(k===kb)return;kb=k;const u=await rd(f);if(O&&W.some((v,i)=>v!==O[i])&&!confirm('Neue BIN laden? Deine Änderungen an der bisherigen BIN gehen dabei verloren.')){kb='';$('fb').value='';return}const n=FN;FN=f.name;if(!setBin(u)){FN=n;kb='';$('fb').value=''}}
 async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window.setXdf(await f.text()))$('nx').textContent=f.name;else{kx='';$('fx').value=''}}
@@ -249,6 +255,8 @@ if(/iga/i.test(m.t)){const tl=hasL?` bei hoher Last (ab ${LT} mg/Hub)`:'';if(hv>
 else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas – Motor läuft magerer und heißer.`]);
 else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(let i=0;i<m.r*m.c;i++){const v=P(W,m,i);if(v!==P(O,m,i)&&(v<g[0]-.01||v>g[1]+.01))u++}
 if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
+if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Ansehen und Vergleichen geht, Speichern nur bei 430069 und 43X001.`]);
+if(xlOff())o.push(['e','Die geladene XDF ist für den Patch „Extended Load“, deine BIN hat ihn nicht. Alle Lastwerte wären falsch. Bitte die normale XDF laden.']);
 NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
 $('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
 $('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':CB.own?'Alles in Ordnung':'Original – nichts geändert';
@@ -283,9 +291,9 @@ $('dg').onclick=diff;$('dc').onclick=csv;$('ex').onclick=exp;$('ckd').ontoggle=(
 $('un').onclick=()=>step(UD,RD,'a','Rückgängig gemacht');$('re').onclick=()=>step(RD,UD,'b','Wiederholt');
 /* Start: gespeicherten Stand laden. Die Module warten auf READY. */
 const READY=(async()=>{try{const s=await DB.start();
-if(s.mc&&s.mc.v===APP_VERSION)maps=hyd(s.mc.L);else{const x=await DB.get('x');if(x){maps=parse(x);DB.set({mc:{v:APP_VERSION,L:dry(maps)}}).catch(full)}}
+if(s.mc&&s.mc.v===APP_VERSION){maps=hyd(s.mc.L);XSW=s.mc.s||''}else{const x=await DB.get('x');if(x){maps=parse(x);XSW=xsw(x);DB.set({mc:{v:APP_VERSION,L:dry(maps),s:XSW}}).catch(full)}}
 if(maps.length)$('nx').textContent='gespeichert';
-if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=O.length===65536?0x70000:0;BID=s.id||'';journal();hist()}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
+if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=O.length===65536?0x70000:0;BID=s.id||'';journal();hist();if(!passt(XSW)){const m=dropXdf();setTimeout(()=>st(m),0)}}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
 list();ui();cpLoad();
 if(O&&can(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
 </script>

@@ -29,6 +29,8 @@ final class Ds2 {
       buf[n++] = (byte) b;
       // Echo am Ende des Puffers erkannt: alles davor waren Störungen
       if (!echo && n >= req.length && Arrays.equals(Arrays.copyOfRange(buf, n - req.length, n), req)) { echo = true; n = 0; return null; }
+      // Vor dem Echo kommt nichts, was zu dieser Anfrage gehört (höchstens eine verspätete ältere Antwort)
+      if (!echo) return null;
       while (n >= 2) {
         int len = buf[1] & 0xff;
         if (buf[0] != req[0] || len < 4) { drop(1); continue; }

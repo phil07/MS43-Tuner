@@ -177,7 +177,12 @@ public class Obd {
           Byte b = q.poll(20, TimeUnit.MILLISECONDS);
           if (b != null) a = rdr.add(b);
         }
-        if (a == null) throw new Exception(open ? "Zeitüberschreitung" : "getrennt");
+        if (a == null) {
+          // Leitung ausklingen lassen: eine verspätete Antwort darf nicht zur nächsten Anfrage gezählt werden
+          long stop = System.currentTimeMillis() + 800;
+          while (open && System.currentTimeMillis() < stop && q.poll(120, TimeUnit.MILLISECONDS) != null) { }
+          throw new Exception(open ? "Zeitüberschreitung" : "getrennt");
+        }
         r.put("t", Ds2.hex(a));
       } catch (Exception e) { try { r.put("e", err(e)); } catch (Exception ignored) {} }
       ev.send("res", r.toString());

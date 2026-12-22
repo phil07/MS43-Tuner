@@ -31,7 +31,7 @@ public class Updater {
 
   @JavascriptInterface public void install(final String url, final int version) {
     // Nur Release-Dateien des eigenen Repos
-    if (url == null || !url.toLowerCase().startsWith(("https://github.com/" + BuildConfig.REPO + "/releases/download/").toLowerCase())) {
+    if (url == null || !url.toLowerCase(java.util.Locale.ROOT).startsWith(("https://github.com/" + BuildConfig.REPO + "/releases/download/").toLowerCase(java.util.Locale.ROOT))) {
       send("s", "error", "m", "Ungültige Update-Adresse"); return;
     }
     if (Build.VERSION.SDK_INT >= 26 && !act.getPackageManager().canRequestPackageInstalls()) {

@@ -17,6 +17,7 @@ public class Ds2Test {
     eq(feed(new Ds2.Reader(q, true), "12040016" + ok), ok + "|", "Echo weg");
     eq(feed(new Ds2.Reader(q, true), "00FF12" + "12040016" + "55" + ok), ok + "|", "Störbytes");
     eq(feed(new Ds2.Reader(q, true), "12040016" + "1204A0B7" + ok), ok + "|", "falsche Prüfsumme");
+    eq(feed(new Ds2.Reader(q, true), "1205A001B7".replace("B7", "B6") + "12040016" + ok), ok + "|", "verspätete Antwort");
     eq(feed(new Ds2.Reader(q, false), ok), ok + "|", "Adapter ohne Echo");
     eq(feed(new Ds2.Reader(q, true), "12040016" + "1204"), "", "unvollständig");
     // Stecker: Echo + Antwort Typ 2, Version 0x000F

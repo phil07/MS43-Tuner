@@ -413,6 +413,31 @@ test('Live-Daten: schnelle Größen öfter als träge, Dongle ohne Kurzabfrage g
   }
 });
 
+test('64-KB-Definition trifft in jeder Kombination dieselben Bytes', async () => {
+  const x64 = XDF.replace('<BASEOFFSET offset="458752"/>', '<BASEOFFSET offset="0"/><REGION type="0xFFFFFFFF" startaddress="0x0" size="0x10000"/>');
+  for (const [x, b, o] of [[x64, bin(), 0x71000], [x64, bin().subarray(0x70000), 0x1000], [XDF, bin().subarray(0x70000), 0x1000]]) {
+    const p = await open(); await p.setInputFiles('#fb', { name: 'b.bin', mimeType: 'application/octet-stream', buffer: b }); await p.waitForFunction(() => W);
+    await p.setInputFiles('#fx', { name: 'x.xdf', mimeType: 'text/xml', buffer: Buffer.from(x) }); await p.waitForFunction(() => maps.some(m => !m.pl));
+    await tab(p, 'k'); await p.click('#fav button'); await p.click('#tb td[data-i="1"]'); await p.click('#pu');
+    assert.deepEqual(await p.evaluate(() => [...W.keys()].filter(i => W[i] !== O[i])), [o + 1]); assert.deepEqual(p.errs, []);
+  }
+});
+
+test('XDF für andere Software wird abgelehnt, egal was zuerst geladen wird', async () => {
+  const x = v => XDF.replace('<XDFHEADER>', `<XDFHEADER><deftitle>MS${v}</deftitle>`), lade = (p, v) => p.setInputFiles('#fx', { name: v + '.xdf', mimeType: 'text/xml', buffer: Buffer.from(x(v)) }), n = p => p.evaluate(() => maps.filter(m => !m.pl).length);
+  const p = await open(); await loadBin(p); await lade(p, '430069'); await p.waitForFunction(() => maps.some(m => !m.pl));
+  await lade(p, '430037'); await p.waitForFunction(() => /ist für Software 430037/.test(document.getElementById('st').textContent)); assert.equal(await n(p), 1); assert.equal(await p.evaluate(() => XSW), '430069');
+  await p.waitForFunction(() => DB.get('mc').then(m => m?.s === '430069')); await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.equal(await p.evaluate(() => XSW), '430069');
+  const q = await open(); await lade(q, '430037'); await q.waitForFunction(() => maps.some(m => !m.pl)); await loadBin(q); await q.waitForFunction(() => !maps.some(m => !m.pl)); assert.match(await q.textContent('#nx'), /passt nicht/); assert.ok(await q.isVisible('#obc'));
+  await lade(q, '430069'); await q.waitForFunction(() => maps.some(m => !m.pl)); assert.deepEqual([...p.errs, ...q.errs], []);
+});
+
+test('Halb aktiver Patch wird als Warnung gezeigt', async () => {
+  const p = await open(); await loadBin(p); await tab(p, 'p'); await p.locator('#pl .pr2', { hasText: 'Mehr Logger-Werte' }).first().locator('.sw').click(); await tab(p, 's');
+  assert.equal(await p.textContent('#sth'), 'Alles in Ordnung'); await p.evaluate(() => { W[0x4A900] ^= 1; save(); ui(); });
+  assert.match(await p.textContent('#sth'), /Achtung/); assert.match(await p.textContent('#wn'), /nur teilweise aktiv: Mehr Logger-Werte/); assert.deepEqual(p.errs, []);
+});
+
 test('Klopf-Log: Rücknahme wirkt je Log nur einmal', async () => {
   const p = await open(); await loadTune(p, 126); await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_iga')); for (let i = 0; i < 192; i++) O[off(m, i)] = 60; W = Uint8Array.from(O); O = Uint8Array.from(O); ui(); }); await tab(p, 'f');
   await p.setInputFiles('#lf', { name: 'l.csv', mimeType: 'text/csv', buffer: Buffer.from('Drehzahl;Last (mg/stk);Knock retard\n' + Array.from({ length: 20 }, () => '3000;450;-2,25').join('\n')) });
