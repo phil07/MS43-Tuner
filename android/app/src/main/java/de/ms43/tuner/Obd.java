@@ -35,6 +35,7 @@ public class Obd {
   volatile boolean open;
   volatile int gen; // steigt bei jedem Verbinden/Trennen; überholte Versuche erkennen sich daran
   volatile CountDownLatch bleWait;
+  volatile UsbCable usb; int dobd = -1; boolean lline; // DS2: K+DCAN-Kabel oder Deep-OBD-Stecker (Firmware-Version)
   BluetoothSocket bs; Socket ts; OutputStream out; Thread rd;
   BluetoothGatt gatt; BluetoothGattCharacteristic wch; boolean wNoResp;
   BluetoothLeScanner sc; ScanCallback scb;
@@ -51,6 +52,8 @@ public class Obd {
     try { ev.send("state", new JSONObject().put("s", s).put("m", msg == null ? "" : msg).toString()); } catch (Exception ignored) {}
   }
 
+  /** angestecktes K+DCAN-Kabel, leer = keins, „?“ = unbekannter Chip */
+  @JavascriptInterface public String usbName() { try { return new UsbCable(ctx).describe(); } catch (Exception e) { return ""; } }
   @JavascriptInterface public boolean perm() { return act.hasBtPerm(); }
   @JavascriptInterface public void askPerm() { act.runOnUiThread(act::askBtPerm); }
   @JavascriptInterface public boolean btOn() { BluetoothAdapter a = ad(); return a != null && a.isEnabled(); }
@@ -96,7 +99,7 @@ public class Obd {
     scb = null;
   }
 
-  /** type: bt | ble | wifi */
+  /** type: bt | ble | wifi (ELM327), usb (K+DCAN-Kabel), dobd (Bluetooth-Stecker mit Deep-OBD-Firmware) */
   @JavascriptInterface public void connect(final String type, final String addr, final int port) {
     close();
     final int g = gen;
@@ -104,8 +107,10 @@ public class Obd {
     ex.execute(() -> {
       if (g != gen) return;
       try {
-        q.clear();
-        if ("wifi".equals(type)) cWifi(addr, port);
+        q.clear(); dobd = -1; lline = false;
+        if ("usb".equals(type)) cUsb(g);
+        else if ("dobd".equals(type)) { cBt(addr, g); cDobd(); }
+        else if ("wifi".equals(type)) cWifi(addr, port);
         else if ("ble".equals(type)) cBle(addr);
         else cBt(addr, g);
         if (g != gen) { closeQuiet(); return; }
@@ -125,6 +130,61 @@ public class Obd {
     });
     rd.setDaemon(true); rd.start();
   }
+
+  void cUsb(final int g) throws Exception {
+    final UsbCable u = new UsbCable(ctx);
+    try { u.open(); } catch (Exception e) { u.close(); throw e; }
+    if (g != gen) { u.close(); return; }
+    usb = u;
+    rd = new Thread(() -> {
+      byte[] b = new byte[u.bufSize()]; int n;
+      while (usb == u && (n = u.read(b)) >= 0) for (int i = 0; i < n; i++) q.offer(b[i]);
+      if (usb == u && open && g == gen) { closeQuiet(); state("closed", "Kabel getrennt"); }
+    });
+    rd.setDaemon(true); rd.start();
+  }
+
+  /** Stecker nach Typ und Version fragen. Ein normaler ELM327 antwortet darauf nicht passend. */
+  void cDobd() throws Exception {
+    for (int t = 0; t < 3; t++) {
+      q.clear(); out.write(Ds2.adapterQuery()); out.flush();
+      byte[] r = new byte[64]; int n = 0; long end = System.currentTimeMillis() + 1200;
+      while (n < r.length && System.currentTimeMillis() < end) {
+        Byte b = q.poll(50, TimeUnit.MILLISECONDS);
+        if (b == null) continue;
+        r[n++] = b;
+        if ((dobd = Ds2.adapterVersion(r, n)) >= 0) return;
+      }
+    }
+    throw new Exception("Dieser Stecker hat keine Deep-OBD-Firmware. Ein normaler ELM327 kann das BMW-Protokoll nicht, bitte unter „OBD-Dongle“ verbinden.");
+  }
+
+  /** Eine DS2-Anfrage an die DME (Nutzdaten hex). Antwort-Ereignis „res“ mit dem ganzen Rahmen in hex. */
+  @JavascriptInterface public void ds2(final int id, final String payload, final int baud, final int timeoutMs) {
+    ex.execute(() -> {
+      JSONObject r = new JSONObject();
+      try {
+        r.put("id", id);
+        if (!open) throw new Exception("nicht verbunden");
+        byte[] req = Ds2.frame(0x12, Ds2.hex(payload)), a = null;
+        UsbCable u = usb;
+        if (u != null) { u.setBaud(baud); q.clear(); u.write(req); }
+        else if (dobd >= 0) { q.clear(); out.write(Ds2.adapterTelegram(req, 9600, dobd, lline)); out.flush(); }
+        else throw new Exception("kein BMW-Anschluss");
+        Ds2.Reader rdr = new Ds2.Reader(req, u != null);
+        long end = System.currentTimeMillis() + timeoutMs;
+        while (a == null && open && System.currentTimeMillis() < end) {
+          Byte b = q.poll(20, TimeUnit.MILLISECONDS);
+          if (b != null) a = rdr.add(b);
+        }
+        if (a == null) throw new Exception(open ? "Zeitüberschreitung" : "getrennt");
+        r.put("t", Ds2.hex(a));
+      } catch (Exception e) { try { r.put("e", err(e)); } catch (Exception ignored) {} }
+      ev.send("res", r.toString());
+    });
+  }
+  /** Stecker: zusätzlich die L-Leitung ansteuern (ältere Verkabelung) */
+  @JavascriptInterface public void useLline(boolean on) { lline = on; }
 
   void cBt(String addr, int g) throws Exception {
     BluetoothAdapter a = ad();
@@ -264,6 +324,7 @@ public class Obd {
     try { if (bs != null) bs.close(); } catch (Exception ignored) {}
     try { if (ts != null) ts.close(); } catch (Exception ignored) {}
     try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Exception ignored) {}
+    UsbCable u = usb; usb = null; if (u != null) u.close();
     bs = null; ts = null; gatt = null; out = null; wch = null;
   }
 }

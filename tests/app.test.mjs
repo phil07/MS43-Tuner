@@ -346,6 +346,59 @@ test('Live-Daten: Stopp speichert die Aufnahme, ausbleibende Werte bleiben nicht
   await p.waitForFunction(() => !/2000/.test(olt.textContent) && /Keine Daten vom Auto/.test(ost.textContent)); assert.deepEqual(p.errs, []);
 });
 
+// Nachgebildete DME auf DS2-Ebene: Speicher, Baudrate, Patch, Motorlauf
+const dme = () => {
+  let on = false; const E = window.E = { baud: 9600, patch: true, laeuft: false, taub: false, lline: true, F: [[0, [0x62, 0, 5]], [82, [0xA4, 0, 1]], [2, [0x28, 0, 9]]], log: [], b: null };
+  const hex = a => a.map(x => (x & 255).toString(16).padStart(2, '0')).join('').toUpperCase(), rahmen = (st, d = []) => { const f = [0x12, d.length + 4, st, ...d]; return hex([...f, f.reduce((a, b) => a ^ b)]); };
+  const mem = a => { const fp = DS2.FP; if (a >= 0xED08E && a < 0xED08E + 22 * 162) { const o = a - 0xED08E; return o % 22 ? 0x33 : parseInt(fp[o / 22].slice(0, 2), 16) ^ (E.fremd ? 1 : 0); } if (a === 0x401BB) return E.F.length; if (a >= 0x41974 && a < 0x41974 + 162) return E.F[a - 0x41974]?.[0] ?? 0; const r = a - 0x411DA; if (r >= 0 && r < 12 * 162) return E.F.find(f => f[0] === Math.floor(r / 12))?.[1][r % 12] ?? 0; return 0xEE; };
+  window.packet = o => { const b = Array(82).fill(0), w = (i, v) => { b[i] = v >> 8; b[i + 1] = v & 255; }; w(6, o.n); w(0x15, Math.round(o.l / .021194781)); for (let i = 0; i < 6; i++) b[0x1A + i] = Math.round((72 - o.ig[i]) / .375); b[0x30] = 160; b[0x31] = 120; b[0x3C] = 135; b[0x10] = 185; return b; };
+  E.b = packet({ n: 3000, l: 500, ig: [24, 24, 21, 24, 24, 24] });
+  window.MS43OBD = { perm: () => true, btOn: () => true, isOpen: () => on, usbName: () => E.kabel ?? 'K+DCAN-Kabel (FTDI)', paired: () => '[{"n":"Deep OBD BMW","a":"BB","t":1}]', scan() {}, askPerm() {}, cmd() {}, close() { on = false; },
+    useLline(x) { E.log.push('LLINE'); E.lAn = x; }, connect(t, a) { E.typ = t; E.adr = a; setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); },
+    ds2(id, p, baud) { E.log.push(p + '@' + baud); let t = null, e; const nach = () => {};
+      if (!E.taub && baud === E.baud && (E.typ !== 'dobd' || E.lline || E.lAn)) {
+        if (p === '00') t = rahmen(0xA0, [...'1437806110130'].map(c => c.charCodeAt(0)));
+        else if (p === '9101E84800') { if (E.laeuft) t = rahmen(0xB0); else { t = rahmen(0xA0); E.baud = 125000; } }
+        else if (p === '9100258000') { t = rahmen(0xA0); E.baud = 9600; }
+        else if (p === '0BB0') t = E.patch ? rahmen(0xA0, E.b) : rahmen(0xB0);
+        else if (p.startsWith('0600')) { const a = parseInt(p.substr(4, 6), 16), n = parseInt(p.substr(10, 2), 16); t = rahmen(0xA0, Array.from({ length: n }, (_, i) => mem(a + i))); }
+        else t = rahmen(0xFF);
+      } else e = 'Zeitüberschreitung';
+      setTimeout(() => OBD.ev('res', { id, t: t || '', e }), 3); } };
+};
+const bmw = async (p, art) => { await tab(p, 'd'); await p.click(`#og [data-g=${art}]`); if (art === 'dobd') await p.click('#op button[data-a="BB"]'); await p.click('#oc'); await p.waitForFunction(() => omain.style.display === ''); };
+
+test('BMW-Diagnose (Kabel): Fehlerspeicher mit Art, Zustand, Häufigkeit und Bericht', async () => {
+  const p = await open(dme); await bmw(p, 'usb'); assert.match(await p.textContent('#oin'), /1437806/); assert.ok(!await p.isVisible('#ocl'));
+  await p.click('#oro'); await p.waitForSelector('#orp'); const t = await p.textContent('#ofl');
+  assert.match(t, /3 Fehler im Speicher/); assert.match(t, /P0102liegt gerade an.*Signal zu niedrig.*BMW-Code 8 \(0x08\) · Wert zu niedrig · Häufigkeit 5/);
+  assert.match(t, /BMW 137sporadisch, gerade nicht da.*Zeitüberschreitung.*kein Signal · Häufigkeit 1/); assert.match(t, /P0341gespeichert, gerade nicht da/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#orp')]); assert.match(readFileSync(await d.path(), 'utf8'), /P0102 \/ BMW 8 \(0x08\).*\n   Art: Wert zu niedrig · liegt gerade an · Häufigkeit 5/);
+  await p.evaluate(() => { E.F = []; }); await p.click('#oro'); await p.waitForFunction(() => /ist leer/.test(ofl.textContent));
+  await p.evaluate(() => { E.fremd = true; }); await p.click('#oro'); await p.waitForFunction(() => /anders aufgebaut/.test(ofl.textContent));
+  await p.evaluate(() => { E.taub = true; }); await p.click('#oro'); await p.waitForFunction(() => /Zeitüberschreitung/.test(ofl.textContent)); assert.doesNotMatch(await p.textContent('#ofl'), /leer/);
+  assert.ok(await p.evaluate(() => E.log.every(x => /^(00|06|91|0BB0)/.test(x)))); assert.deepEqual(p.errs, []);
+});
+
+test('BMW-Diagnose: schnelles Loggen, Klopfrücknahme je Zylinder, direkt ins Klopf-Log', async () => {
+  const p = await open(dme); await loadTune(p, 126); await bmw(p, 'usb'); await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent));
+  assert.equal(await p.evaluate(() => E.baud), 125000); const t = await p.textContent('#olt');
+  assert.match(t, /Klopfen Zyl\. 33\.0/); assert.match(t, /Klopfen Zyl\. 10\.0/); assert.match(t, /Last500/); assert.match(t, /VANOS Einlass120\.0/); assert.match(t, /VANOS Auslass-105\.0/); assert.match(t, /Batterie13\.8/);
+  await p.click('#olr'); await p.waitForFunction(() => /Aufnahme[1-9]\d/.test(olt.textContent)); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#olv')]);
+  await p.waitForFunction(() => E.baud === 9600); const c = readFileSync(await d.path(), 'utf8').split('\n'); assert.match(c[0], /Drehzahl \(U\/min\);Last \(mg\/Hub\)/);
+  await p.click('#okl'); await p.waitForFunction(() => /Deutliches Klopfen/.test(document.getElementById('lv').textContent)); assert.match(await p.textContent('#ls'), /Max\. Rücknahme3°/); assert.deepEqual(p.errs, []);
+});
+
+test('BMW-Diagnose: laufender Motor, fehlender Patch, hängengebliebene Baudrate, Bluetooth-Stecker', async () => {
+  const p = await open(dme); await p.evaluate(() => { E.baud = 125000; }); await bmw(p, 'usb'); assert.equal(await p.evaluate(() => E.baud), 9600);
+  await p.evaluate(() => { E.laeuft = true; }); await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); assert.match(await p.textContent('#ofl'), /stehendem Motor/); await p.click('#olv');
+  await p.evaluate(() => { E.laeuft = false; E.patch = false; }); await p.click('#olv'); await p.waitForFunction(() => /Mehr Logger-Werte/.test(ofl.textContent)); assert.equal(await p.evaluate(() => E.baud), 9600); assert.equal(await p.textContent('#olv'), 'Start');
+  await p.evaluate(() => { E.patch = true; E.lline = false; E.log = []; }); await p.click('#og [data-g=dobd]'); await p.waitForFunction(() => /Nicht verbunden/.test(ost.textContent)); await bmw(p, 'dobd');
+  assert.equal(await p.evaluate(() => E.adr), 'BB'); assert.ok(await p.evaluate(() => E.log.includes('LLINE'))); await p.click('#oro'); await p.waitForSelector('#orp');
+  await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); assert.ok(await p.evaluate(() => !E.log.some(x => /@125000|^9101/.test(x)))); await p.click('#olv');
+  await p.click('#og [data-g=elm]'); assert.ok(await p.isVisible('#ot')); assert.deepEqual(p.errs, []);
+});
+
 test('Fehlercodes: jeder Code der MS43-Tabelle hat Text und Buchstaben P, auch mit internen Marken', async () => {
   const L = '0010 0011 0012 0013 0014 0015 0030 0031 0032 0036 0037 0038 0050 0051 0052 0056 0057 0058 0070 0101 0102 0103 0111 0112 0113 0116 0117 0118 0121 0122 0123 0125 0128 0131 0132 0133 0134 0135 0136 0137 0138 0139 0140 0141 0151 0152 0153 0154 0155 0156 0157 0158 0159 0160 0161 0171 0172 0174 0175 0197 0198 0201 0202 0203 0204 0205 0206 0221 0222 0223 0231 0232 0261 0262 0264 0265 0267 0268 0270 0271 0273 0274 0276 0277 0300 0301 0302 0303 0304 0305 0306 0313 0327 0335 0336 0339 0340 0341 0344 0350 0351 0352 0353 0354 0355 0356 0365 0366 0369 0411 0413 0414 0420 0421 0430 0431 0441 0442 0443 0444 0445 0455 0456 0460 0461 0477 0478 0480 0491 0492 0500 0505 0532 0533 0571 0598 0599 0600 0604 1087 1088 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 1114 1119 111E 111F 1171 1172 1173 1178 1301 1302 1303 1304 1305 1306 1314 1327 1413 1414 1419 1444 1447 1448 1449 1500 1501 1502 1503 1504 1506 1507 1508 1512 1513 1515 1565 1567 1602 1603 1604 1605 1610 1611 1612 1613 1624 1625 1632 1633 1634 1635 1636 1637 1638 1639 1653 1654 1660 1661 1662 1666 1670 1675 1694 1695 2058 2088 2089 2090 2091 2096 2097 2098 2099 2120 2121 2122 2123 2127 2128 2177 2178 2179 2180 2183 2184 2185 2228 2229 2270 2271 2272 2273 2401 2402 2419 2420 2440 3199'.split(' ');
   const p = await open(); const bad = await p.evaluate(L => L.filter(c => { const n = parseInt(c, 16); return [0, 1, 2, 3].some(m => { const k = MS43DTC.code(n | m << 14), i = MS43DTC.info(k); return k !== 'P' + c || !i.ms43 || /Keine Beschreibung/.test(i.t); }); }), L);

@@ -36,3 +36,10 @@ SOFTWARE.
 
 Die Zahlenwerte der VANOS-Optimierung in `app/tune.js` stammen aus dem Abschnitt „VANOS Tweak“ von DoCr im
 [MS4X-Wiki](https://www.ms4x.net/wiki/Siemens_MS43). Die App begrenzt sie auf den Verstellbereich aus der BIN.
+
+## BMW-Diagnose (DS2)
+
+Eigene Umsetzung in `app/ds2.js`, `Ds2.java` und `UsbCable.java`, ohne übernommenen Quellcode. Die Fakten zum Protokoll stammen aus:
+[RomRaider](https://github.com/RomRaider/RomRaider) und [ds2](https://github.com/handmade0octopus/ds2) (Rahmen, Speicher lesen),
+[MS43 Tuner von raph559](https://github.com/raph559/MS43_TUNER) (Lage des Fehlerspeichers, USB-Kabel),
+[MS4X](https://www.ms4x.net) (Messwertpaket 0B B0) und [ediabaslib](https://github.com/uholeschak/ediabaslib) (Telegramme des Deep-OBD-Steckers).

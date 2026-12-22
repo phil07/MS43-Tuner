@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v13
+- Neu: BMW-Diagnose wie bei INPA über K+DCAN-Kabel (mit OTG-Adapter) oder Bluetooth-Stecker mit Deep-OBD-Firmware
+- BMW-Fehlerspeicher der Motorsteuerung mit BMW-Code, Fehlerart, Häufigkeit und Zustand (liegt an, sporadisch, gespeichert)
+- Schnelle Live-Daten mit Zündwinkel und Klopfrücknahme je Zylinder, VANOS, Lambdareglern und mehr (braucht den Patch „Mehr Logger-Werte“)
+- Aufnahmen mit einem Tipp im Klopf-Log auswerten
+- Noch nicht am Auto getestet
+
 ## v12
 - Diagnose: Alle 249 Fehlercodes, die das MS43 melden kann, haben jetzt einen deutschen Text (25 fehlten, darunter DISA und Drosselklappe)
 - Fehlercodes werden immer mit dem richtigen Buchstaben angezeigt, Texte zur Sekundärluft genauer

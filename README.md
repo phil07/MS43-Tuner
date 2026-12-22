@@ -42,13 +42,15 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Simulation** | Leistungskurve und Probefahrt mit Schaltgetriebe oder Automatik, als Modellrechnung |
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |
+| **BMW-Diagnose (DS2)** | Wie INPA: BMW-Fehlerspeicher der Motorsteuerung mit Häufigkeit und Zustand, schnelle Messwerte mit Klopfrücknahme je Zylinder, direkt ins Klopf-Log. Über K+DCAN-Kabel (USB, OTG-Adapter) oder Bluetooth-Stecker mit [Deep-OBD-Firmware](https://github.com/uholeschak/ediabaslib/blob/master/docs/Replacement_firmware_for_ELM327.md) |
 
 ## Grenzen
 
 - **Kein Flashen:** Die App speichert eine BIN. Zum Schreiben brauchst du ein eigenes Werkzeug, zum Beispiel den MS4X Flasher. Prüfe die Datei dort vorher noch einmal.
 - **Nur 512-KB-BIN mit 430069** für Patches und Checksummen. Ein 64-KB-Teilabbild lässt sich ansehen und ändern, aber nicht korrigieren.
-- **Diagnose nur über genormtes OBD:** Der BMW-eigene Fehlerspeicher (INPA) nutzt DS2. ELM327-Dongles beherrschen das nicht.
-- **Noch nicht am Fahrzeug getestet:** Die Diagnose lief bisher nur mit einem simulierten Dongle.
+- **ELM327 kann nur genormtes OBD:** Für den BMW-eigenen Fehlerspeicher braucht es K+DCAN-Kabel oder Deep-OBD-Stecker, mit verbundenen Pins 7 und 8.
+- **BMW-Diagnose liest nur die Motorsteuerung** (Software 430069). Löschen geht dort nicht. Messwerte brauchen den Patch „Mehr Logger-Werte“ in der geflashten BIN.
+- **Noch nicht am Fahrzeug getestet:** Die Diagnose lief bisher nur mit simuliertem Dongle und Steuergerät.
 - **Simulation ist kein Prüfstand.** Zu frühe Zündung oder zu mageres Gemisch kann den Motor zerstören.
 - **Recht:** Änderungen an Leistung oder Abgasverhalten können die Betriebserlaubnis erlöschen lassen. Benutzung auf eigene Verantwortung.
 

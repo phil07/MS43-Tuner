@@ -23,16 +23,17 @@ const sec=document.createElement('section');sec.className='cd';sec.id='odc';
 const first=document.querySelector('main>section');first?first.after(sec):document.querySelector('main').prepend(sec);
 const lk=`<details style="margin-top:14px"><summary class="hint">Fehlercode nachschlagen</summary><div class="row" style="margin-top:8px"><input type="text" id="oq" placeholder="z. B. P0171" style="flex:1"></div><div id="oqr"></div></details>`;
 if(!A){sec.innerHTML=`<h2>Fehlercodes <small>Fehlerspeicher lesen und löschen</small></h2><div class="hint">Die Verbindung zum OBD-Dongle geht nur in der Android-App (APK). Hier kannst du Codes nachschlagen.</div>${lk}`;}
-else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle mit ELM327</small></h2>
+else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></h2>
+<div class="sg wd" id="og"><button data-g="elm">OBD-Dongle</button><button data-g="usb">K+DCAN</button><button data-g="dobd">Deep OBD</button></div>
 <div class="sg" id="ot"><button data-t="bt">Bluetooth</button><button data-t="ble">Bluetooth LE</button><button data-t="wifi">WLAN</button></div>
 <div id="op"></div>
 <div class="ost" id="ost"><i></i><span>Nicht verbunden</span></div>
 <div class="row"><button class="pr" id="oc">Verbinden</button><button id="ox" style="display:none">Trennen</button></div>
 <div class="st4" id="oin" style="margin-top:10px;display:none"></div>
 <div id="omain" style="display:none">
-<h3>Fehlerspeicher DME</h3>
+<h3 id="oh3">Fehlerspeicher DME</h3>
 <div class="row"><button class="pr" id="oro">Fehler lesen</button><button id="ocl">${I('trash')}Fehler löschen</button></div>
-<div class="hint" style="margin-top:6px">Zündung an (Stellung 2), Motor aus. Gelesen wird der genormte OBD-Fehlerspeicher der Motorsteuerung: Codes, Kontrollleuchte, AU-Bereitschaft. Der BMW-eigene Speicher aus INPA nutzt das DS2-Protokoll. Das können ELM327-Dongles nicht, dafür braucht es ein K+DCAN-Kabel.</div>
+<div class="hint" id="ohi" style="margin-top:6px"></div>
 <div id="ofl"></div>
 <h3>Live-Daten</h3>
 <div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button></div>
@@ -50,11 +51,18 @@ if(!A)return;
 // ---- Zustand
 let S={t:'bt',a:'',n:'',h:'192.168.0.10',p:35000};try{Object.assign(S,JSON.parse(localStorage.getItem(KK)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KK,JSON.stringify(S))}catch(e){}};
-let N=0,P={},mode='',proto='',busy=Promise.resolve(),LOG=[],live=false,rec=null,SUP=null,scanL=[];
+let N=0,P={},mode='',proto='',busy=Promise.resolve(),LOG=[],live=false,rec=null,baud=9600,CL=null,lastCsv='',SUP=null,scanL=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const lg=s=>{LOG.push(new Date().toLocaleTimeString()+' '+s);if(LOG.length>600)LOG.shift();const e=$('olg');if(e&&e.closest('details').open){e.textContent=LOG.slice(-150).join('\n');e.scrollTop=1e9}};
 document.querySelector('#olg').closest('details').ontoggle=()=>lg('—');
 const run=f=>{const p=busy.then(f);busy=p.catch(()=>{});return p};
+const HE='Zündung an (Stellung 2), Motor aus. Gelesen wird der genormte OBD-Fehlerspeicher der Motorsteuerung: Codes, Kontrollleuchte, AU-Bereitschaft. Der BMW-eigene Speicher aus INPA nutzt das DS2-Protokoll. Das können ELM327-Dongles nicht, dafür gibt es oben „K+DCAN“ (Kabel) und „Deep OBD“ (Bluetooth).',HB='Zündung an (Stellung 2). Gelesen wird der BMW-eigene Fehlerspeicher der Motorsteuerung über DS2, wie bei INPA: mit Häufigkeit und Angabe, ob der Fehler gerade anliegt. Löschen geht hier nicht, dafür INPA oder einen OBD-Dongle verwenden.';
+/* DS2 = K+DCAN-Kabel oder Deep-OBD-Stecker */
+const isB=()=>S.t==='usb'||S.t==='dobd',adr=()=>S.t==='dobd'?S.a2||'':S.a,nam=()=>S.t==='wifi'?S.h:S.t==='usb'?'K+DCAN-Kabel':S.t==='dobd'?S.n2||S.a2:S.n||S.a;
+/** eine DS2-Anfrage; bis zu 3 Versuche. Liefert die Bytes nach dem Status (A0 = angenommen) */
+async function dq(pay,to){let e0;for(let t=0;t<3;t++){try{const x=(await new Promise((res,rej)=>{const i=++N;P[i]={res,rej};lg('> DS2 '+pay);A.ds2(i,pay,baud,to||(S.t==='usb'?600:1500))}))[0]||'',b=by(x);
+ if(b[2]===0xA0)return b.slice(3,-1);if(b[2]===0xA1){e0=new Error('Steuergerät beschäftigt');await sleep(150);continue}const e=new Error('vom Steuergerät abgelehnt ('+(b[2]||0).toString(16).toUpperCase()+')');e.no=1;throw e}
+ catch(e){if(e.no||!A.isOpen())throw e;e0=e;await sleep(40)}}throw e0}
 function raw(c,to=3000){lg('> '+c);return new Promise((res,rej)=>{const i=++N;P[i]={res,rej};A.cmd(i,c,to)})}
 const lines=t=>t.split(/[\r\n]+/).map(s=>s.trim()).filter(s=>s&&!/^SEARCHING/i.test(s));
 const hx=L=>L.map(l=>l.replace(/^[0-9A-F]{1,2}:\s*/i,'').replace(/\s/g,'')).filter(h=>/^[0-9A-F]+$/i.test(h)&&!/^[0-9A-F]{3}$/i.test(h)).map(h=>h.toUpperCase());
@@ -72,6 +80,8 @@ function msg(c,t){const e=$('ost');e.className='ost '+(c||'');e.querySelector('s
 // ---- Verbindungs-Panel
 let scanning=false;
 function panel(){[...$('ot').children].forEach(b=>b.classList.toggle('on',b.dataset.t===S.t));const p=$('op');
+ [...$('og').children].forEach(b=>b.classList.toggle('on',b.dataset.g===(isB()?S.t:'elm')));$('ot').style.display=isB()?'none':'';
+ if(S.t==='usb'){const u=A.usbName?A.usbName():'';p.innerHTML=`<div class="hint">K+DCAN-Kabel mit OTG-Adapter (USB-C-Stecker auf USB-A-Buchse) anschließen und in die Dose im Innenraum stecken, Zündung an. Hat das Kabel einen Schalter, müssen Pin 7 und 8 verbunden sein.</div><div style="margin:12px 0">${!u?'Kein Kabel angesteckt.':u[0]==='?'?'Unbekannter USB-Chip ('+esc(u.slice(1))+'). Unterstützt werden FTDI und CH340.':esc(u)+' gefunden.'}</div><button id="orf">Nochmal prüfen</button>`;$('orf').onclick=panel;return}
  if(S.t==='wifi'){p.innerHTML=`<div class="hint">1. Dongle einstecken, Zündung an. 2. Android-WLAN mit dem Dongle verbinden (heißt z. B. „WiFi_OBDII“ oder „V-LINK“). Meldet Android „kein Internet“, dann „Verbunden bleiben“ wählen. 3. Hier verbinden.</div>
 <div class="row" style="margin-top:8px"><input type="text" id="oh" value="${esc(S.h)}" style="flex:2" inputmode="decimal"><input type="number" id="opt" value="${S.p}" style="flex:1;width:90px"></div>
 <div class="row" style="margin-top:6px"><button class="pre" data-h="192.168.0.10" data-p="35000">192.168.0.10 : 35000</button><button class="pre" data-h="192.168.4.1" data-p="35000">192.168.4.1 : 35000</button></div>`;
@@ -79,34 +89,43 @@ function panel(){[...$('ot').children].forEach(b=>b.classList.toggle('on',b.data
   $('oh').onchange=e=>{S.h=e.target.value.trim();save()};$('opt').onchange=e=>{S.p=+e.target.value||35000;save()};return}
  if(!A.perm()){p.innerHTML=`<div class="hint">Die App braucht die Erlaubnis für „Geräte in der Nähe“ (Bluetooth).</div><button class="pr" id="opm" style="margin-top:8px">Erlaubnis geben</button>`;$('opm').onclick=()=>A.askPerm();return}
  if(!A.btOn()){p.innerHTML=`<div class="hint">Bluetooth ist ausgeschaltet. Bitte in den Android-Einstellungen einschalten.</div><button id="orf" style="margin-top:8px">Nochmal prüfen</button>`;$('orf').onclick=panel;return}
- if(S.t==='bt'){let L=[];try{L=JSON.parse(A.paired())}catch(e){}
+ if(S.t==='bt'||S.t==='dobd'){let L=[];try{L=JSON.parse(A.paired())}catch(e){}
   if(L.err)L=[];L=L.filter(d=>d.t!==2).sort((a,b)=>sc(b)-sc(a));
-  p.innerHTML=`<div class="hint">Den Dongle zuerst in den Android-Bluetooth-Einstellungen koppeln (PIN meist 1234 oder 0000). Danach erscheint er hier.</div>
-<div class="odl">${L.map(d=>`<button data-a="${d.a}" data-n="${esc(d.n)}" class="${d.a===S.a?'on':''}"><span>${esc(d.n)}</span><small>${d.a}</small></button>`).join('')||'<div class="hint">Keine gekoppelten Geräte gefunden.</div>'}</div><button id="orf">Liste aktualisieren</button>`}
+  p.innerHTML=`<div class="hint">${S.t==='dobd'?'Nur für Bluetooth-Stecker mit Deep-OBD-Firmware und verbundenen Pins 7 und 8. Ein normaler ELM327 geht hier nicht. ':''}Den ${S.t==='dobd'?'Stecker':'Dongle'} zuerst in den Android-Bluetooth-Einstellungen koppeln (PIN meist 1234${S.t==='dobd'?'':' oder 0000'}). Danach erscheint er hier.</div>
+<div class="odl">${L.map(d=>`<button data-a="${d.a}" data-n="${esc(d.n)}" class="${d.a===adr()?'on':''}"><span>${esc(d.n)}</span><small>${d.a}</small></button>`).join('')||'<div class="hint">Keine gekoppelten Geräte gefunden.</div>'}</div><button id="orf">Liste aktualisieren</button>`}
  else{p.innerHTML=`<div class="hint">Für Dongles mit Bluetooth LE (z. B. Vgate iCar Pro BLE, vLinker, OBDLink CX). Nicht koppeln, einfach hier suchen.</div>
 <div class="odl">${scanL.map(d=>`<button data-a="${d.a}" data-n="${esc(d.n)}" class="${d.a===S.a?'on':''}"><span>${esc(d.n)}</span><small>${d.r} dBm</small></button>`).join('')}</div>
 <button id="orf" ${scanning?'disabled':''}>${scanning?'Suche läuft …':'Suchen'}</button>`}
- p.querySelectorAll('.odl button').forEach(b=>b.onclick=()=>{S.a=b.dataset.a;S.n=b.dataset.n;save();panel()});
+ p.querySelectorAll('.odl button').forEach(b=>b.onclick=()=>{if(S.t==='dobd'){S.a2=b.dataset.a;S.n2=b.dataset.n}else{S.a=b.dataset.a;S.n=b.dataset.n}save();panel()});
  $('orf').onclick=()=>{if(S.t==='ble'){scanL=[];scanning=true;A.scan()}panel()};
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-$('ot').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.t=b.dataset.t;save();panel()};
+const wechsel=t=>{if(t===S.t)return;if($('oc').style.display==='none')$('ox').onclick();S.t=t;if(!isB())S.te=t;save();panel()};
+$('ot').onclick=e=>{const b=e.target.closest('button');if(b)wechsel(b.dataset.t)};
+$('og').onclick=e=>{const b=e.target.closest('button');if(b)wechsel(b.dataset.g==='elm'?S.te||'bt':b.dataset.g)};
 // ---- Verbinden
-$('oc').onclick=()=>{if(S.t!=='wifi'&&!S.a){msg('er','Bitte erst ein Gerät auswählen');return}
+$('oc').onclick=()=>{if(S.t==='usb'){mode='';baud=9600;CL=null;A.connect('usb','',0);return}
+ if(S.t!=='wifi'&&!adr()){msg('er','Bitte erst ein Gerät auswählen');return}
  if(S.t!=='wifi'&&!A.perm()){A.askPerm();return}
- mode='';proto='';SUP=null;A.connect(S.t,S.t==='wifi'?S.h:S.a,S.t==='wifi'?S.p:0)};
-$('ox').onclick=()=>{stopLive();A.close();state({s:'closed',m:''})};
+ mode='';proto='';SUP=null;baud=9600;CL=null;A.connect(S.t,S.t==='wifi'?S.h:adr(),S.t==='wifi'?S.p:0)};
+$('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else stopLive();A.close();state({s:'closed',m:''})};
 function state(d){const on=d.s==='open';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
- if(d.s==='connecting')msg('cn','Verbinde mit '+(S.t==='wifi'?S.h:S.n||S.a)+' …');
+ if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on)run(initElm).then(()=>{$('omain').style.display=''}).catch(e=>msg('er','Dongle antwortet nicht richtig: '+e.message))}
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('ocl').style.display=B?'none':'';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
  await raw('ATZ',4000).catch(()=>{});await sleep(400);await raw('ATE0',2000).catch(()=>{});await setup();
  const v=(await raw('ATI',2000)).join(' ');const u=(await raw('ATRV',2000).catch(()=>['?'])).join(' ');
  if(!/ELM|OBD|STN|v\d/i.test(v))throw new Error('kein ELM327 erkannt ('+v+')');
  info([['Adapter',v.replace(/^ATI\s*/,'').slice(0,22)],['Bordspannung',u.replace(/[^\d.,V]/g,'')||'?'],['Modus','–']]);
- msg('ok','Verbunden mit '+(S.t==='wifi'?S.h:S.n||S.a))}
+ msg('ok','Verbunden mit '+nam())}
+/* BMW-Anschluss: Steuergerät nach der Kennung fragen. Steht die DME noch auf der schnellen Übertragung (Abbruch beim Loggen), zurückstellen. */
+async function initB(){msg('cn','Frage die Motorsteuerung …');let id;baud=9600;
+ try{id=await dq('00')}catch(e){if(S.t==='usb'){baud=125000;try{id=await dq('00');await dq(DS2.SLOW)}finally{baud=9600}}else{A.useLline(true);id=await dq('00')}}
+ const t=String.fromCharCode(...id).replace(/[^\x20-\x7e]/g,'').trim();mode='ds2';CL=DS2.LV;
+ info([['Anschluss',S.t==='usb'?'Kabel':'Bluetooth'],['DME-Teilenummer',t.slice(0,7)||'?'],['Modus','BMW DS2']]);msg('ok','Verbunden mit der Motorsteuerung')}
 function info(a){const e=$('oin');e.style.display='';e.innerHTML=a.map(x=>`<div><small>${x[0]}</small><b style="font-size:14px">${esc(x[1])}</b></div>`).join('')}
 function setMode(t){const b=$('oin').children[2];if(b)b.querySelector('b').textContent=t}
 // ---- Protokolle
@@ -122,7 +141,14 @@ async function mObd(){if(mode==='obd')return;msg('cn','Suche OBD-Protokoll (bis 
  msg('ok','Verbunden · OBD')}
 function sup(h,base){for(let i=0;i<32;i++)if(parseInt(h.substr(i>>2,1),16)>>(3-(i&3))&1)SUP.add(base+i+1)}
 // ---- Fehler lesen
-$('oro').onclick=()=>op(async()=>{stopLive();await mObd();
+function bericht(L,ex){lastRep=['MS43 Tuner · Diagnosebericht',new Date().toLocaleString('de-DE'),'',...L,'',ex||''].join('\n');return'<button id="orp" style="margin-top:10px">'+I('save')+'Bericht speichern</button>'}
+let lastRep='';const repBtn=()=>{if($('orp'))$('orp').onclick=()=>window.sv?.(new Blob([lastRep],{type:'text/plain'}),'ms43_diagnose_'+new Date().toISOString().slice(0,10)+'.txt')};
+/* BMW-Fehlerspeicher */
+async function readB(){await stopLive();const F=await DS2.faults(dq);if(!F.length){$('ofl').innerHTML='<div class="okb">Der BMW-Fehlerspeicher der Motorsteuerung ist leer.</div>';return}
+ const T=[];$('ofl').innerHTML=`<div class="hint" style="margin-top:10px">${F.length} ${F.length===1?'Fehler':'Fehler'} im Speicher, ältester zuerst</div>`+F.map(f=>{const i=f.pc?D.info(f.pc):{t:f.name||'Fehlerpfad '+f.p,u:'Dieser Fehler hat keinen P-Code und ist nur über die BMW-Diagnose sichtbar.'},z=f.da?'liegt gerade an':f.spor?'sporadisch, gerade nicht da':'gespeichert, gerade nicht da';
+  T.push((f.pc||'ohne P-Code')+' / BMW '+f.bmw+' (0x'+f.bmw.toString(16).toUpperCase().padStart(2,'0')+'): '+i.t+'\n   Art: '+f.art+' · '+z+' · Häufigkeit '+f.n+'\n   Mögliche Ursachen: '+i.u);
+  return`<div class="dtc ${f.da?'e':'g'}"><div class="dh"><b>${f.pc||'BMW '+f.bmw}</b><span class="tg ${f.da?'e':'w'}">${z}</span></div><div class="dt">${i.t}</div><div class="du">${i.u}</div><div class="dm">BMW-Code ${f.bmw} (0x${f.bmw.toString(16).toUpperCase().padStart(2,'0')}) · ${f.art} · Häufigkeit ${f.n}</div></div>`}).join('')+bericht(T);repBtn()}
+$('oro').onclick=()=>isB()?op(readB):op(async()=>{await stopLive();await mObd();
  const q1=async()=>hx(await raw('0101',5000).catch(()=>[])).find(h=>h.includes('4101'));let st=await q1(),cnt=0;
  /* Zündung war aus oder Verbindung neu: einmal neu aufbauen. Ohne Antwort niemals „keine Fehler“ melden. */
  if(!st){mode='';await mObd();st=await q1()}if(!st)throw new Error('keine Antwort vom Auto. Der Fehlerspeicher wurde nicht gelesen.');let head='';
@@ -133,11 +159,10 @@ $('oro').onclick=()=>op(async()=>{stopLive();await mObd();
  if(f){const c=f.slice(f.indexOf('420200')+6,f.indexOf('420200')+10);if(c&&c!=='0000'){const V=[];
   for(const[p,n,fn]of FF){const r=hx(await raw('02'+p+'00',4000).catch(()=>[])).find(h=>h.includes('42'+p+'00'));if(r){const b=by(r.slice(r.indexOf('42'+p+'00')+6));if(b.length)V.push(n+': '+fn(b))}}
   ff=`<div class="dtc g"><div class="dt">Umweltbedingungen beim Speichern von ${D.code(parseInt(c,16))}</div><div class="du">${V.join(' · ')||'keine Daten'}</div></div>`}}
- $('ofl').innerHTML=head+(L3.length?L3.map(c=>card(c,'gespeichert (Modus 03)','e','<span class="tg e">gespeichert</span>')).join(''):cnt?`<div class="dtc e"><div class="dt">${cnt} Fehler gemeldet, aber nicht übertragen</div><div class="du">Bitte nochmal auf „Fehler lesen“ tippen.</div></div>`:'<div class="okb">Keine gespeicherten OBD-Fehler.</div>')+
-  L7.filter(c=>!L3.includes(c)).map(c=>card(c,'noch nicht bestätigt (Modus 07)','','<span class="tg w">ausstehend</span>')).join('')+ff+(L3.length||L7.length?'<button id="orp" style="margin-top:10px">'+I('save')+'Bericht speichern</button>':'');
  const zl=(c,z)=>{const i=D.info(c);return i.c+' ('+z+'): '+i.t+'\n   Mögliche Ursachen: '+i.u},ftx=ff?new DOMParser().parseFromString(ff.replace('</div><div',': </div><div'),'text/html').body.textContent:'';
- const bt=['MS43 Tuner · Diagnosebericht',new Date().toLocaleString('de-DE'),'',...L3.map(c=>zl(c,'gespeichert')),...L7.filter(c=>!L3.includes(c)).map(c=>zl(c,'ausstehend')),'',ftx].join('\n');
- if($('orp'))$('orp').onclick=()=>window.sv?.(new Blob([bt],{type:'text/plain'}),'ms43_diagnose_'+new Date().toISOString().slice(0,10)+'.txt')});
+ const BB=bericht([...L3.map(c=>zl(c,'gespeichert')),...L7.filter(c=>!L3.includes(c)).map(c=>zl(c,'ausstehend'))],ftx);
+ $('ofl').innerHTML=head+(L3.length?L3.map(c=>card(c,'gespeichert (Modus 03)','e','<span class="tg e">gespeichert</span>')).join(''):cnt?`<div class="dtc e"><div class="dt">${cnt} Fehler gemeldet, aber nicht übertragen</div><div class="du">Bitte nochmal auf „Fehler lesen“ tippen.</div></div>`:'<div class="okb">Keine gespeicherten OBD-Fehler.</div>')+
+  L7.filter(c=>!L3.includes(c)).map(c=>card(c,'noch nicht bestätigt (Modus 07)','','<span class="tg w">ausstehend</span>')).join('')+ff+(L3.length||L7.length?BB:'');repBtn()});
 const FF=[['04','Last',b=>Math.round(b[0]*100/255)+' %'],['05','Kühlmittel',b=>b[0]-40+' °C'],['0C','Drehzahl',b=>Math.round((b[0]*256+b[1])/4)+' U/min'],['0D','Tempo',b=>b[0]+' km/h'],['06','Kurzz.-Trim B1',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['07','Langz.-Trim B1',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['08','Kurzz.-Trim B2',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['09','Langz.-Trim B2',b=>((b[0]-128)*100/128).toFixed(1)+' %']];
 function rdy(b){if(b.length<4)return'';const M=[[0,'Katalysator'],[2,'Tankentlüftung'],[3,'Sekundärluft'],[5,'Lambdasonden'],[6,'Sondenheizung']];
  const t=M.filter(m=>b[2]>>m[0]&1).map(m=>`<span class="tg ${b[3]>>m[0]&1?'w':'g'}">${I(b[3]>>m[0]&1?'clock':'check')}${m[1]}</span>`).join('');
@@ -149,12 +174,13 @@ function pd(L,svc){const can=/^[6-9A-C]$/i.test(proto),out=[];const H=hx(L);
  return[...new Set(out.map(c=>D.code(parseInt(c,16))))]}
 // ---- Löschen
 $('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\nZündung an, Motor aus.\nDanach sind auch die AU-Bereitschaftstests zurückgesetzt. Die laufen erst nach einigen Fahrten wieder durch.'))return;
- op(async()=>{stopLive();let ok=false;
+ op(async()=>{await stopLive();let ok=false;
   await mObd();const h=hx(await raw('04',8000));ok=h.some(x=>x.startsWith('44'));
   if(!ok)throw new Error('Löschen wurde nicht bestätigt (Details im Protokoll)');
   $('ofl').innerHTML=`<div class="okb">Fehlerspeicher gelöscht. Zündung aus und wieder an, dann neu auslesen.</div>`})};
-async function op(f){const bs=[...document.querySelectorAll('#omain button')];bs.forEach(b=>b.disabled=true);$('ofl').innerHTML='<div class="hint" style="margin:10px 0">Bitte warten …</div>';
- try{await run(f)}catch(e){mode='';$('ofl').innerHTML=`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">Zündung an? Dongle richtig eingesteckt? Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;setMode('–');msg('er','Keine Daten vom Auto')}
+let opErr=false;
+async function op(f){opErr=false;const bs=[...document.querySelectorAll('#omain button')];bs.forEach(b=>b.disabled=true);$('ofl').innerHTML='<div class="hint" style="margin:10px 0">Bitte warten …</div>';
+ try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$('ofl').innerHTML=`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
@@ -163,8 +189,8 @@ const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',
  [0x03,'Lambdaregelung','',b=>({1:'wartet (kalt)',2:'aktiv',4:'aus (Last)',8:'aus (Fehler)',16:'aktiv (Sonde gestört)'})[b[0]]||'–',0],
  [0x06,'Kurzz.-Trim B1','%',b=>(b[0]-128)*100/128,1],[0x07,'Langz.-Trim B1','%',b=>(b[0]-128)*100/128,1],[0x08,'Kurzz.-Trim B2','%',b=>(b[0]-128)*100/128,1],[0x09,'Langz.-Trim B2','%',b=>(b[0]-128)*100/128,1]];
 let V={};
-function tiles(){const L=LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':typeof V[p[0]]==='string'?V[p[0]]:V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
- if(V[0x10]!=null&&V[0x0C]>300)t+=`<div><small>Füllung</small><b>${Math.round(V[0x10]*20000/V[0x0C])}<small> mg/Hub</small></b></div>`;
+function tiles(){const L=CL||LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':typeof V[p[0]]==='string'?V[p[0]]:V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
+ if(!CL&&V[0x10]!=null&&V[0x0C]>300)t+=`<div><small>Füllung</small><b>${Math.round(V[0x10]*20000/V[0x0C])}<small> mg/Hub</small></b></div>`;
  if(live&&HZ)t+=`<div><small>Aktualisierung</small><b>${HZ.toFixed(1)}<small> pro s</small></b></div>`;
  if(rec)t+=`<div><small>Aufnahme</small><b>${rec.length}<small> Zeilen</small></b></div>`;$('olt').innerHTML=t}
 /* K-Leitung ist langsam (wenige Werte pro Sekunde): schnelle Größen in jeder Runde, von den trägen reihum je eine.
@@ -179,15 +205,25 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   if(!first)HZ=HZ?HZ*.7+.3*1000/Math.max(1,Date.now()-t0):1000/Math.max(1,Date.now()-t0);first=false;
   if(rec&&ok)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
-function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec()}
+async function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
+ if(baud!==9600&&A.isOpen()){try{await dq(DS2.SLOW)}catch(e){}baud=9600}}
+/* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
+async function startB(){await stopLive();if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}
+ let b;try{b=await dq(DS2.LIVE)}catch(e){await stopLive();if(e.no)throw new Error('Die Motorsteuerung kennt den Logger-Befehl nicht. Dafür muss der Patch „Mehr Logger-Werte“ in der geflashten BIN stecken.');throw e}
+ if(b.length!==DS2.LEN){await stopLive();throw new Error('Unbekanntes Messwert-Format ('+b.length+' Byte).')}}
+async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>dq(DS2.LIVE));if(b.length!==DS2.LEN)throw new Error('Länge');leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
+  catch(e){if(!A.isOpen()){live=false;break}if(++leer>=3){V={};await stopLive();msg('er','Keine Daten vom Steuergerät. Zündung an?');tiles();return}}
+  const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(1)}}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;
- const L=['Zeit (s);'+LV.map(p=>p[1]+' ('+p[2]+')').join(';')+';Füllung (mg/Hub)'].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(2),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
+ const C=CL||LV,L=['Zeit (s);'+C.map(p=>p[1]+' ('+p[2]+')').join(';')+(CL?'':';Füllung (mg/Hub)')].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(2),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
+ if(CL&&window.KLOG){lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<br><button id="okl" class="pr" style="margin-top:12px">Im Klopf-Log auswerten</button></div>';$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()}}
  window.sv?.(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')}
 $('olv').onclick=()=>{if(live){stopLive();return}
+ if(isB()){op(startB).then(()=>{if(opErr)return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML=S.t==='usb'&&baud===9600?'<div class="hint" style="margin:10px 0">Langsame Übertragung. Für volle Geschwindigkeit bei Zündung an und stehendem Motor auf Start tippen, danach den Motor starten.</div>':'';tiles();loopB()});return}
  op(async()=>{await mObd()}).then(()=>{if(mode!=='obd')return;live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML='';tiles();loop()})};
 $('olr').onclick=()=>{if(!rec){rec=[];$('olr').textContent='Aufnahme speichern'}else saveRec()};
 // ---- Terminal
-$('ots').onclick=()=>{const c=$('otc').value.trim();if(!c)return;$('otc').value='';if(!A.isOpen()){lg('# nicht verbunden');return}run(()=>raw(c,6000)).catch(e=>lg('# '+e.message))};
+$('ots').onclick=()=>{const c=$('otc').value.trim();if(!c)return;$('otc').value='';if(!A.isOpen()){lg('# nicht verbunden');return}run(()=>isB()?dq(c.replace(/\s/g,'')).then(b=>lg('= '+b.map(x=>x.toString(16).padStart(2,'0')).join(' '))):raw(c,6000)).catch(e=>lg('# '+e.message))};
 $('otc').onkeydown=e=>{if(e.key==='Enter')$('ots').onclick()};
 $('olgs').onclick=()=>(window.sv||(()=>{}))(new Blob([LOG.join('\n')],{type:'text/plain'}),'ms43_obd_log.txt');
 panel();
