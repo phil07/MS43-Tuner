@@ -46,7 +46,7 @@ async function open(init, arg) {
   return p;
 }
 const tab = (p, t) => p.click(`#nav [data-t=${t}]`);
-const loadBin = p => p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() });
+const loadBin = async p => { await p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() }); await p.waitForFunction(() => W); };
 
 test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
   const p = await open();
