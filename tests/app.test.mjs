@@ -193,7 +193,7 @@ const loadTune = async (p, ...a) => {
   await p.setInputFiles('#fb', { name: 't.bin', mimeType: 'application/octet-stream', buffer: tuneBin(...a) }); await p.waitForFunction(() => W);
   await p.setInputFiles('#fx', { name: 't.xdf', mimeType: 'text/xml', buffer: Buffer.from(tuneXdf()) }); await p.waitForFunction(() => maps.some(m => !m.pl)); await tab(p, 'p');
 };
-const sw = (p, n) => p.locator('#pl .pr2', { hasText: n }), flip = (p, n) => sw(p, n).locator('.sw').click(), isOn = (p, n) => sw(p, n).locator('input').isChecked();
+const sw = (p, n) => p.locator('#pl .pr2').filter({ has: p.locator('b', { hasText: n }) }), flip = (p, n) => sw(p, n).locator('.sw').click(), isOn = (p, n) => sw(p, n).locator('input').isChecked();
 
 test('Abstimmungen sind Patches: einzeln schaltbar, VANOS bleibt im Verstellbereich', async () => {
   const p = await open(); await loadTune(p, 126);
@@ -517,4 +517,23 @@ test('Diagnose: Fehler lesen mit Erklärung, löschen nur über Modus 04', async
   await p.click('#ocl'); await p.waitForFunction(() => /gelöscht/.test(document.getElementById('ofl').textContent));
   assert.ok((await p.evaluate(() => sent)).includes('04'));
   assert.deepEqual(p.errs, []);
+});
+
+test('Patches, die sich aufheben, warnen; eigene Werte nur nach Rückfrage überschreiben', async () => {
+  const p = await open(); let ja = true; const D = []; p.removeAllListeners('dialog'); p.on('dialog', d => { D.push(d.message()); return ja ? d.accept() : d.dismiss(); });
+  await loadTune(p, 126); const kf = n => sw(p, n).first().locator('.kf').allTextContents().then(a => a.join()), wn = () => p.textContent('#wn');
+  await flip(p, 'Mehr Zündung'); await flip(p, 'VANOS-Optimierung'); assert.equal(D.length, 1); assert.doesNotMatch(D[0], /eigene/); assert.equal(await kf('Mehr Zündung'), '');
+  assert.match(await kf('Weniger Kennfelder (nur tco_1)'), /Würde wirkungslos machen: Mehr Zündung.*VANOS-Optimierung/); assert.doesNotMatch(await wn(), /wirkungslos/);
+  await flip(p, 'Weniger Kennfelder (nur tco_1)'); assert.match(await kf('Weniger Kennfelder (nur tco_1)'), /^Macht wirkungslos/); assert.match(await kf('Mehr Zündung'), /Wirkt gerade nicht/); assert.match(await wn(), /^\s*„Weniger Kennfelder \(nur tco_1\)“ macht wirkungslos: Mehr Zündung/); assert.match(await p.textContent('#sth'), /Achtung/);
+  await tab(p, 'f'); await p.click('#go'); assert.match(await p.textContent('#sw'), /macht wirkungslos: Mehr Zündung/); await tab(p, 'p');
+  await flip(p, 'Weniger Kennfelder (nur tco_1)'); assert.doesNotMatch(await wn(), /wirkungslos/); assert.equal(await kf('Mehr Zündung'), '');
+  await flip(p, 'Mehr Zündung'); await flip(p, 'VANOS-Optimierung'); assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i]))); assert.equal(D.length, 1);
+  await flip(p, 'Vollgas-Anreicherung nach Luftmasse'); assert.match(await kf('Vollgas etwas fetter'), /Bringt nichts, solange/); await flip(p, 'Vollgas etwas fetter'); assert.match(await wn(), /„Vollgas-Anreicherung nach Luftmasse“ macht wirkungslos: Vollgas etwas fetter/); await flip(p, 'Vollgas etwas fetter'); await flip(p, 'Vollgas-Anreicherung nach Luftmasse'); assert.equal(D.length, 1);
+  // zwei eigene Werte in Feldern, die „VANOS-Optimierung“ ändert
+  const eig = await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in_pl')), f = [40, 41]; for (const i of f) W[off(m, i)] = 201; save(); ui(); return f.map(i => off(m, i)); }), ist = () => p.evaluate(a => a.map(x => W[x]), eig);
+  ja = false; await flip(p, 'VANOS-Optimierung'); assert.match(D.at(-1), /2 eigene Werte werden überschrieben: VANOS Einlass/); assert.deepEqual(await ist(), [201, 201]); assert.ok(!await isOn(p, 'VANOS-Optimierung'));
+  ja = true; await flip(p, 'VANOS-Optimierung'); assert.ok(await isOn(p, 'VANOS-Optimierung')); assert.notDeepEqual(await ist(), [201, 201]); await p.click('#un'); assert.deepEqual(await ist(), [201, 201]); await p.click('#re');
+  const n = D.length; await flip(p, 'VANOS-Optimierung'); assert.equal(D.length, n);
+  // Einstellwert eines Patches geändert: Ausschalten fragt nach
+  await flip(p, 'Klopf-Anzeige'); await p.evaluate(() => { const m = maps.find(m => m.t === 'c_t_max_knk_mil'); setRaw(m, 0, 77); save(); ui(); }); ja = false; await flip(p, 'Klopf-Anzeige'); assert.match(D.at(-1), /1 eigener Wert wird zurückgesetzt: Leuchtdauer/); assert.ok(await isOn(p, 'Klopf-Anzeige')); assert.deepEqual(p.errs, []);
 });

@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v17
+- Warnung am Schalter und auf der Startseite, wenn ein Patch eine Abstimmung oder ein geändertes Kennfeld wirkungslos macht
+- „Weniger Kennfelder“ legt auch „Mehr Zündung“ still, nicht nur die VANOS-Optimierung. Das zeigt die App jetzt an
+- Startseite: Warnungen stehen jetzt immer ganz oben
+- Rückfrage, bevor ein Patch beim Ein- oder Ausschalten eigene Werte überschreibt, mit Anzahl und Kennfeld
+
 ## v16
 - Fahrt: Felgengröße (15 bis 19 Zoll) und Sprit (Super 95, Super Plus 98, 102 Oktan) wählbar
 - Fahrt: Höchsttempo und 0–100 stimmen jetzt mit den Werksangaben überein. Vorher war die Achsübersetzung beim Schaltgetriebe falsch und der Vollgaslauf zu kurz

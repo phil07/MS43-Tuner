@@ -126,6 +126,7 @@ const pc=pcurve(),wl=[],c=edges(A,'cr'),m=edges(A,'ma'),k=edges(A,'kn');
 if(c)wl.push(['e',`${c}× kritisch: zu mager (λ > 1,00) oder viel zu früh gezündet unter Last.`]);
 if(m)wl.push(['w',`${m}× zu mager bei Vollgas (λ > 0,95) – Motor wird heiß.`]);
 if(k)wl.push(['w',`${k}× Klopfgefahr (Zündung > +3° unter Last) – nur mit 98 Oktan.`]);
+for(const[n,L,b]of window.stillgelegt?.()||[])if(b)wl.push(['w',`„${n}“ macht wirkungslos: ${L.slice(0,4).join(', ')}. Diese Rechnung zählt es trotzdem mit, im Auto ist die Wirkung nicht da.`]);
 if(OK<98&&O&&mehrZ())wl.push(['w','Mehr Zündung eingestellt, aber Super 95 gewählt: Die Klopfregelung nimmt sie wieder zurück. Für diese Abstimmung Super Plus tanken.']);
 if(Math.max(...A.map(o=>o.ld))>1389)wl.push(['e','Last über Seriengrenze 1389 mg/Hub.']);
 if(S.gbn==='AT'){

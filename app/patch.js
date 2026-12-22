@@ -18,6 +18,7 @@ const cs=document.createElement('style');cs.textContent=`
 .ib{min-height:34px;width:34px;padding:0;border-radius:50%;margin-left:4px;vertical-align:middle;border:0;color:var(--m)}.ib.on{color:var(--a)}
 .ids{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12.5px;color:var(--t);white-space:pre-line}
 .tg2 .g{background:rgba(121,194,160,.1);color:var(--ok)}.tg2 .w{background:rgba(222,176,106,.11);color:var(--wa)}.tg2 .e{background:rgba(229,128,128,.12);color:var(--er)}
+.kf{display:flex;gap:8px;margin-top:8px;font-size:13px;line-height:1.45;color:var(--wa)}.kf svg{flex:none;width:17px;height:17px;margin-top:1px}
 #pl h3{color:var(--a);margin:26px 0 0}`;
 document.head.append(cs);
 /* deutsche Kurzbeschreibung, Einordnung (g empfohlen/unkritisch, w mit Bedacht, e Vorsicht, m nicht für E39/Sonderfall), Hinweis */
@@ -87,6 +88,28 @@ function setG(g,on){const L=[];if(on&&!g.low)for(const h of g.X||[]){
 if(h.low){if(main(h).some(p=>p.E.some(e=>e.b&&eqb(e.b,W,e.a)))){put(h,1);L.push('alte Launch Control entfernt')}}
 else if(est(h)!==0){put(h,0);L.push(h.n+' ausgeschaltet')}}
 put(g,on);return L}
+/* Patches, die Kennfelder stilllegen: Das Steuergerät liest danach andere Tabellen (Quelle: MS4X-Wiki, Community Patchlist).
+   m = Kennfelder, die dann nicht mehr benutzt werden */
+const STILL={'map reduction':{m:/^ip_(ti|iga|cam_sp)_tco_2_|^ip_iga_ron_9[18]_pl_ivvt/,s:'Das Steuergerät liest nur noch die Kaltmotor-Kennfelder (tco_1).'},
+'maf based full load enrichment':{m:/^ip_ti_fl__n$/,s:'Der Patch benutzt sein eigenes Vollgas-Kennfeld (Drehzahl × Last).'},
+'maf sensor hack 2048kg/h':{m:/^id_maf_tab__v_maf(_1__v_maf_2)?$/,s:'Der Patch hat eine eigene LMM-Kennlinie.'},'maf sensor hack 4096kg/h':{m:/^id_maf_tab__v_maf(_1__v_maf_2)?$/,s:'Der Patch hat eine eigene LMM-Kennlinie.'},
+'alpha/n':{m:/^id_maf_tab__v_maf(_1__v_maf_2)?$/,s:'Der Luftmassenmesser wird nicht mehr benutzt.'}};
+const nam=m=>LBL[m.t]||fv(m)?.[1]||m.t,kurz=L=>L.slice(0,4).join(', ')+(L.length>4?` und ${L.length-4} weitere`:'');
+/** Was Patch g stilllegt: eingeschaltete Abstimmungen und selbst geänderte Kennfelder */
+function legt(g){const r=!g.T&&STILL[g.k];if(!r)return[];const A=GR.filter(t=>t.T&&!t.no&&est(t)!==0&&t.T.some(i=>r.m.test(maps[i].t))),M=new Set(A.flatMap(t=>t.T));return A.map(t=>t.n).concat(maps.filter((m,i)=>!m.pl&&!M.has(i)&&r.m.test(m.t)&&!same(m)).map(nam))}
+/** aktive Patches, die Abstimmung g wirkungslos machen */
+const durch=g=>g.T?PG.filter(h=>STILL[h.k]&&est(h)===1&&g.T.some(i=>STILL[h.k].m.test(maps[i].t))):[];
+/** Hinweis am Schalter */
+function konf(g,s){if(g.T){const D=durch(g).map(h=>`„${h.n}“`).join(' und ');return!D||g.no?'':s?`Wirkt gerade nicht, weil ${D} eingeschaltet ist.`:`Bringt nichts, solange ${D} eingeschaltet ist.`}
+const L=s<0?[]:legt(g);return L.length?`${s?'Macht wirkungslos':'Würde wirkungslos machen'}: ${kurz(L)}. ${STILL[g.k].s}`:''}
+/** für Startseite und Fahrt: [Patch, Betroffenes, ändert es das Ergebnis der Simulation?] */
+window.stillgelegt=()=>{if(!O||!GR.length)return[];return PG.filter(g=>STILL[g.k]&&est(g)===1).map(g=>[g.n,legt(g),maps.some(m=>!m.pl&&/^ip_iga_ron_98_pl_ivvt|^ip_ti_fl__n$/.test(m.t)&&STILL[g.k].m.test(m.t)&&!same(m))]).filter(x=>x[1].length)};
+/** Eigene Werte, die beim Schalten verloren gehen: weder Original noch von einem Patch gesetzt. Liefert Anzahl und Namen */
+function eigen(g,on,S=new Set(),top=true){const T=taken(g),F=new Map();for(const h of g.X||[])if(est(h)!==0)for(const p of h.P)for(const e of p.E)for(let k=0;k<e.z;k++)F.set(e.a+k,e.p[k]);
+for(const p of g.P)for(const e of p.E){const x=on?e.p:(e.b||org(e));for(let k=0;k<e.z;k++){const a=e.a+k,w=W[a];if(!T.has(a)&&w!==x[k]&&w!==O[a]&&w!==e.p[k]&&!(e.b&&w===e.b[k])&&F.get(a)!==w)S.add(a)}}
+if(on&&!g.low)for(const h of g.X||[])if(!h.low&&est(h)!==0)eigen(h,0,S,false);
+if(!top||!S.size)return{n:0,L:[]};let n=0;const L=[],R=new Set(S);for(const m of maps){const o=off(m,0),z=m.r*m.c*m.b,c=new Set();for(const a of R)if(a>=o&&a<o+z)c.add(Math.floor((a-o)/m.b)),R.delete(a);if(c.size){n+=c.size;L.push(nam(m))}}
+if(R.size){n+=R.size;L.push('Programmcode')}return{n,L}}
 const host=document.getElementById('x4')||document.querySelector('main'),sec=document.createElement('section');sec.className='cd';sec.id='plc';
 sec.innerHTML=`<h2>Patches <small>Abstimmung und MS4X-Community-Patches, einzeln schaltbar</small></h2>
 <div class="hint" id="pn2">Patchliste wird geladen …</div>
@@ -96,7 +119,7 @@ sec.innerHTML=`<h2>Patches <small>Abstimmung und MS4X-Community-Patches, einzeln
 function render(){all();window.limiter?.();const el=$('pl');if(!GR.length&&!PS.length){el.innerHTML='';return}
 if(!O){el.innerHTML='<div class="hint" style="margin-top:10px">Die Schalter erscheinen, sobald deine BIN geladen ist.</div>';return}
 const bad=ver(O)!=='430069';let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r&&(r==='t'||!bad));if(!L.length){if(r==='t'&&!maps.some(m=>!m.pl))h+=`<h3>${tt}</h3><div class="hint" style="margin-top:8px">Erscheint, sobald die Kennfeld-XDF geladen ist.</div>`;continue}h+=`<h3>${tt}${r==='t'&&engine()?` für den ${engine().n}${engine().u?` (${engine().u})`:''}`:''}</h3>`;
-for(const[g,i]of L){const s=g.no?0:est(g),ch=!g.no&&!isOrig(g),pre=!g.no&&s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div>${g.no?`<div class="hint" style="color:var(--wa);margin-top:6px">${esc(g.no)}</div>`:''}<div class="tg2">${g.tg?`<span class="${g.tw?'w':r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre||g.no?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre||g.no?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(!g.T&&sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
+for(const[g,i]of L){const s=g.no?0:est(g),kf=konf(g,s),ch=!g.no&&!isOrig(g),pre=!g.no&&s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div>${g.no?`<div class="hint" style="color:var(--wa);margin-top:6px">${esc(g.no)}</div>`:''}${kf?`<div class="kf">${I('alert')}<span>${esc(kf)}</span></div>`:''}<div class="tg2">${g.tg?`<span class="${g.tw?'w':r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre||g.no?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre||g.no?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(!g.T&&sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
 if(bad)h+='<div class="wl" style="margin-top:16px"><div class="e">Die Community-Patches gibt es nur für eine 512-KB-BIN mit Software 430069.</div></div>';
 el.innerHTML=h+'<div class="hint" style="margin-top:10px">Abstimmungen ändern nur Kennfelder, die MS4X-Patches auch Programmcode. Beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
 el.querySelectorAll('input[data-g]').forEach(c=>{if(est(GR[+c.dataset.g])<0)c.indeterminate=true})}
@@ -111,13 +134,16 @@ $('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await 
 $('pr0').onclick=()=>{DB.set({p:null,pn:null}).catch(full);builtin()};
 $('pl').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.d,x=d.closest('.pv').querySelector('.ids');x.hidden=!x.hidden;x.hidden?OP.delete(i):OP.add(i);d.classList.toggle('on',!x.hidden);return}const b=e.target.closest('[data-o]');if(b)pick(+b.dataset.o)};
 $('pl').onchange=e=>{const c=e.target;if(c.dataset.m!=null&&O){const m=maps[+c.dataset.m],r=inv(m,+String(c.value).replace(',','.'));if(isFinite(r)){setRaw(m,0,r);save();ui();render();st(`${LBL[m.t]||m.t}: ${fmt(P(W,m,0))}`)}return}if(c.dataset.g==null||!O)return;const g=GR[+c.dataset.g],on=c.checked;
-if(on&&g.r==='e'&&!confirm(`${g.n}\n\n${g.d}\n\nWirklich einschalten?`)){c.checked=false;return}
-if(on&&g.r==='m'&&!confirm(`${g.n}: ${g.tg}.\n\n${g.d}\n\nTrotzdem einschalten?`)){c.checked=false;return}
-if(on&&g.q&&!confirm(`${g.n}\n\n${g.q} Eigene Änderungen in den betroffenen Feldern werden überschrieben. Einschalten?`)){c.checked=est(g)===1;return}
-const L=setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}${L.length?' · '+L.join(' · '):''}`)};
-const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!g.no&&!isOrig(g)&&est(g)!==0);if(!A.length)return;$('st').textContent=sumT(NM,A.filter(g=>!g.T).length);
+/* eine Rückfrage für alles: Risiko, Voraussetzung, Verlust eigener Werte */
+const ei=eigen(g,on),Q=[];if(on&&g.r==='e')Q.push(g.d);if(on&&g.r==='m')Q.push(g.tg+'.',g.d);if(on&&g.q)Q.push(g.q);
+if(ei.n)Q.push(`${ei.n===1?'1 eigener Wert wird':ei.n+' eigene Werte werden'} ${on?'überschrieben':'zurückgesetzt'}: ${kurz(ei.L)}. Mit „Rückgängig“ holst du ${ei.n===1?'ihn':'sie'} zurück.`);
+if(Q.length&&!confirm(`${g.n}\n\n${Q.join('\n\n')}\n\n${on?(g.r==='m'?'Trotzdem einschalten?':'Einschalten?'):'Ausschalten?'}`)){render();return}
+const L=setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}${L.length?' · '+L.join(' · '):''}${on&&konf(g,est(g))?' · Achtung, siehe Hinweis am Schalter':''}`)};
+const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!g.no&&!isOrig(g)&&est(g)!==0);const SG=stillgelegt();for(const[n,L]of SG)$('wn').insertAdjacentHTML('beforeend',`<div class="w">„${esc(n)}“ macht wirkungslos: ${esc(kurz(L))}. Eins von beiden ausschalten.</div>`);if(!A.length&&!SG.length)return;$('st').textContent=sumT(NM,A.filter(g=>!g.T).length);
 $('wn').insertAdjacentHTML('beforeend',A.map(g=>{const h=!g.T&&est(g)<0;return`<div class="${h||g.r==='e'||g.r==='m'?'w':'g'}">${h?'Patch nur teilweise aktiv: '+esc(g.n)+'. Bitte aus- und wieder einschalten.':(g.T?'Abstimmung':'Patch')+' aktiv: '+esc(g.n)+(g.tg?' – '+esc(g.tg):'')}</div>`}).join(''));
-if(A.some(g=>g.r==='e'||g.r==='m'||(!g.T&&est(g)<0))&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
+if(SG.length||A.some(g=>g.r==='e'||g.r==='m'||(!g.T&&est(g)<0))&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}
+/* Wichtiges zuerst: kritisch, Achtung, dann der Rest in bisheriger Reihenfolge */
+const rg=x=>x.classList.contains('e')?0:x.classList.contains('w')?1:2,wn=$('wn'),K=[...wn.children];wn.append(...K.map((x,i)=>[rg(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]))};
 const _sx=setXdf;window.tuneState=()=>{all();return GR.filter(g=>g.T).map(g=>({n:g.n,felder:g.P[0].E.length,an:est(g),no:g.no}))};
 window.nachXdf=()=>{merge();ui()};window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
 /* Schalterliste nur zeichnen, wenn sie zu sehen ist; sonst beim Öffnen des Bereichs */
