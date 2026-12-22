@@ -1,6 +1,7 @@
 {
   "name": "ms43-tuner",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "scripts": { "test": "node --test tests/*.test.mjs" },
   "devDependencies": { "playwright-core": "1.63.0" }

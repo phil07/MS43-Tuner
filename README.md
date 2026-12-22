@@ -80,6 +80,13 @@ Jede Änderung an der App auf `main` mit erhöhter Version ergibt automatisch ei
 
 - **Patchliste** (`app/patchlist.xdf`): MS4X Community Patchlist, © MS4x Dev Team, [MS4X-Wiki](https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist). Unverändert beigelegt.
 - **Checksummen:** Algorithmus nach [mscoder](https://github.com/sprytnyk/mscoder), MIT-Lizenz, siehe [THIRD_PARTY.md](THIRD_PARTY.md).
+- **Kennfeld-Definition** für 430069: MS4x Dev Team, [ms4x-net/ms43](https://github.com/ms4x-net/ms43), GPL-3.0. Original in `defs/`.
 - **Fehlercodes:** Zuordnung nach dem [MS4X-Wiki](https://www.ms4x.net/wiki/Diagnostic_Trouble_Code_Translation).
+
+## Lizenz
+
+Copyright © 2026 phil07. Dieses Programm steht unter der [GNU General Public License v3.0](LICENSE) (GPL-3.0-only): Du darfst es nutzen, ändern und weitergeben. Wer es weitergibt, auch verändert, muss den Quellcode unter derselben Lizenz mitliefern. Es gibt keine Gewährleistung.
+
+Ausgenommen sind Fremdanteile mit eigenen Bedingungen, siehe [THIRD_PARTY.md](THIRD_PARTY.md). Das betrifft vor allem die Patchliste `app/patchlist.xdf`: Für sie ist keine Lizenz angegeben, die Rechte liegen beim MS4x Dev Team.
 
 Kein Produkt von BMW, Siemens oder dem MS4x Dev Team.
