@@ -55,7 +55,7 @@ const kl=okt<98&&k.z91?k.zO(n,l)+Math.min(0,k.z91(n,l)-k.zO(n,l))*3/7:Infinity,s
 let e=s.fl3?s.fl3(n,l):ped*100>=s.pf(n)?s.fl(n):0,lam=1;const an2=s.fl3?e>0:ped*100>=s.pf(n);
 if(an2){lam=1/(1+e);/* geänderte Einspritzzeit wirkt nur ohne Lambdaregelung, also bei Volllast */if(s.ti2&&sO.ti2){const a=mix(s.ti1,s.ti2,s.fz,n,l),b=mix(sO.ti1,sO.ti2,sO.fz,n,l);if(a>0&&b>0)lam*=b/a}}
 const fr=k.fr(n,l),T=Kn(n)*k.tqi(n,l)*wz(k.wt,z-k.opt(n,l))*gL(Math.max(.6,Math.min(1.25,lam)))-fr+(p-pO)*hub/125664;
-return{T,l,p,z,g:z-k.zO(n,l),lam,ein:c[0],aus:c[1],voll:v,fett:an2,klopf:soll>kl+.05,red:s.fz>=.5,camRed:s.fi>=.5}}
+return{T,l,p,z,g:z-k.zO(n,l),lam,ein:c[0],aus:c[1],voll:v,fett:an2,/* so viel später als vorgegeben wegen Super 95; mehr = die Abstimmung will früher als die Serie */spaeter:Math.max(0,soll-z),mehr:soll>k.zO(n,l)+.3,red:s.fz>=.5,camRed:s.fi>=.5}}
 const brems=n=>k.fr(n,40);
 return{punkt,brems,orig:(n,p)=>punkt(n,p,sO),puc:sB.puc?sB.puc(90):1300,k,sB}}
 window.MOTOR={bau,wirk,gL,feld,linie,wert,da:()=>!!koerper()};

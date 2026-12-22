@@ -2,6 +2,9 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v23
+- Selbst fahren: Mit Super 95 steht jetzt „Super 95: Zündung … später“ statt „Klopfregelung nimmt Zündung zurück“. Das ist auch mit der Original-BIN normal und keine Warnung mehr. Gewarnt wird nur, wenn mehr Zündung aus einer Abstimmung mit Super 95 verpufft
+
 ## v22
 - Neu unter Diagnose: Kennfelder aus dem Steuergerät auslesen und als BIN sichern (64 KB), mit K+DCAN-Kabel oder Deep-OBD-Stecker. Es wird nur gelesen
 - Die ausgelesene BIN wird mit Checksummen geprüft und mit der geöffneten BIN verglichen. So siehst du auch, ob ein Flash richtig angekommen ist
