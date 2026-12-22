@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v18
+- Fahrt: Stark gesenkte Drehzahlbegrenzer werden richtig gerechnet. Vorher wurden Werte unter 4000 U/min ignoriert, und bei 4000 bis 5500 U/min blieb das Schaltgetriebe bei Vollgas in den unteren Gängen hängen
+- Fahrt: Ohne Drehzahlbegrenzer wird bei Vollgas geschaltet, sobald der nächste Gang mehr Kraft bringt, statt bis 8000 U/min zu drehen
+- Fahrt: Tempobegrenzer auf 60 km/h wird berücksichtigt
+
 ## v17
 - Warnung am Schalter und auf der Startseite, wenn ein Patch eine Abstimmung oder ein geändertes Kennfeld wirkungslos macht
 - „Weniger Kennfelder“ legt auch „Mehr Zündung“ still, nicht nur die VANOS-Optimierung. Das zeigt die App jetzt an

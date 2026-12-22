@@ -69,10 +69,10 @@ const GB={MT:{r:[4.21,2.49,1.66,1.24,1],e:.9,st:.35},AT:{r:[3.67,2,1.41,1,.74],e
 const kon=(t,B)=>{const m=fm(t);const v=m&&B?P(B,m,m.r*m.c-1):NaN;return isFinite(v)&&v>0?v:null};
 /** alles, was die Fahrt braucht: Auto, Räder, Grenzen aus der BIN B */
 function wagen(g,B,zoll){const e=(O&&engine())||ENG[0],c=FZ[e.n],a=g==='AT'?1:0,f=FE.find(x=>x.z===zoll),x=GB[g];const nm=kon(a?'id_n_max_max_at__gear':'id_n_max_max_mt__gear',B),ns=kon(a?'id_n_max_at__gear':'id_n_max_mt__gear',B),vm=kon(a?'c_vs_max_at_1':'c_vs_max_mt_1',B);
-const h=nm&&nm>4000?Math.min(nm,8000):6800,so=ns&&ns>4000&&ns<h?ns:h-150;return{...x,a,c,f,FD:c.fd[a],RW:f.d/2000*.966,MS:c.m+4*f.m,rot:4*f.m*.75,fr:.012*f.f,h,s:Math.min(so,h-50),vl:(kon('c_n_min_vs_max',B)||0)>=8000?400:vm&&vm>60?vm:255}}
+const h=nm&&nm>=2000?Math.min(nm,8000):6800,so=ns&&ns>=2000&&ns<h?ns:h-150;return{...x,a,c,f,FD:c.fd[a],RW:f.d/2000*.966,MS:c.m+4*f.m,rot:4*f.m*.75,fr:.012*f.f,h,s:Math.min(so,h-50),vl:(kon('c_n_min_vs_max',B)||0)>=8000?400:vm&&vm>=20?vm:255}}
 const Fr=(w,v)=>.6*w.cA*v*v+(v>.1?w.fr*w.MS*9.81:0),upm=(w,g,v)=>v/(2*Math.PI*w.RW)*60*w.r[g]*w.FD;
 /** höchstes Tempo (m/s), bei dem die Antriebskraft noch reicht; k = 'f' (jetzt) oder 'f0' (Original) */
-function vmax(w,T,k){let best=0;for(let g=2;g<5;g++)for(let v=30;v<95;v+=.1){const n=upm(w,g,v);if(n>w.h)break;if(n<1500)continue;const M=tb(n)*at(T,n)[k]*(n>w.s?Math.max(0,(w.h-n)/(w.h-w.s)):1);if(M*w.r[g]*w.FD*w.e/w.RW>=Fr(w,v))best=Math.max(best,v)}return Math.min(best,w.vl/3.6)}
+function vmax(w,T,k){let best=0;for(let g=0;g<5;g++)for(let v=8;v<95;v+=.1){const n=upm(w,g,v);if(n>w.h)break;if(n<1500)continue;const M=tb(n)*at(T,n)[k]*(n>w.s?Math.max(0,(w.h-n)/(w.h-w.s)):1);if(M*w.r[g]*w.FD*w.e/w.RW>=Fr(w,v))best=Math.max(best,v)}return Math.min(best,w.vl/3.6)}
 /** Luftwiderstand so abgleichen, dass der Serienzustand (16 Zoll, 98 Oktan) das Werkstempo erreicht */
 const CA={};function abgleich(g){const e=(O&&engine())||ENG[0],key=e.n+g;if(CA[key])return CA[key];const w={...wagen(g,null,16),vl:400},T=Array.from({length:73},()=>({f0:1})),z=w.c.v[w.a]/3.6;let lo=.55,hi=.75;for(let i=0;i<18;i++){w.cA=(lo+hi)/2;vmax(w,T,'f0')>z?lo=w.cA:hi=w.cA}
 /* 250 km/h sind abgeregelt: dort zählt der gemeinsame Wert der Baureihe */return CA[key]=z*3.6>=250?.655:Math.max(.58,Math.min(.74,w.cA))}
@@ -81,6 +81,7 @@ const tgt=(k,t)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0]){const[a,x]=k[i-1],[b
 const lp=(a,p)=>a[0]+(a[1]-a[0])*p;
 function sim(pid,gbn){const pr=PR[pid],g=auto(gbn,W||O),{FD,RW,MS}=g,T=prep(),dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
 let v=(pr.v0||0)/3.6,gi=0,sh=0,cd=0,tc=pr.cold?20:90,I=0,t100=0,ruhe=0;
+const zug=(gr,n)=>tb(n)*at(T,n).f*g.r[gr]*(n>g.s?Math.max(0,(g.h-n)/(g.h-g.s)):1);
 const lk=gr=>v/(2*Math.PI*RW)*60*g.r[gr]*FD;
 if(v>0)while(gi<4&&lk(gi+1)>(pr.full?1800:2000))gi++;
 for(let k=0;k<=N;k++){const t=k*dt,vt=pr.full?99:tgt(pr.k,t)/3.6,L=lk(gi);
@@ -88,7 +89,7 @@ let rpm,ped,Fb=0;
 const Fres=Fr(g,v);
 if(pr.full)ped=1;else if(vt<.3&&v<.5){ped=0;Fb=v>0?MS*3:0;I=0}
 else{const e=vt-v;if(e<-1){ped=0;Fb=MS*Math.min(4,-e*1.2);I=0}else{I=Math.max(-5,Math.min(5,I+e*dt));const ff=Fres*RW/(FD*g.r[gi]*g.e*250);ped=Math.max(0,Math.min(1,ff+.28*e+.05*I))}}
-if(gbn==='MT')rpm=pr.full&&gi===0?Math.max(L,3500):L<1100?(ped>0?Math.max(L,1100+1400*ped):750):L;
+if(gbn==='MT')rpm=pr.full&&gi===0?Math.max(L,Math.min(3500,g.s-300)):L<1100?(ped>0?Math.max(L,1100+1400*ped):750):L;
 else{const lock=gi>=2&&(ped<.4||pr.full);rpm=Math.max(L*(lock?1:1.15),700+1600*ped)}
 rpm=Math.min(rpm,g.h);
 const e=at(T,rpm),wf=Math.max(0,Math.min(1,(ped-.6)/.4)),f=1+(e.f-1)*wf;
@@ -103,8 +104,10 @@ let F=Tt*g.r[gi]*FD*g.e/RW;F=Math.min(F,MS*9.81*.6);if(v*3.6>=g.vl)F=Math.min(F,
 v=Math.max(0,v+(F-Fres-Fb)/mr*dt);if(!t100&&v*3.6>=100)t100=t+dt;
 tc=Math.min(90,tc+dt*(.25+.6*ped));
 if(sh<=0){const L2=lk(gi);
-if(gbn==='MT'){if(gi<4&&(pr.full?L2>=g.s-50:L2>2300+3800*ped)){gi++;sh=pr.full?.22:g.st;ev.push(k)}else if(gi>0&&(L2<1300||(ped>.9&&L2<3500&&L2*g.r[gi-1]/g.r[gi]<5600))){gi--;sh=g.st;ev.push(k)}}
-else if(cd<=0){if(gi<4&&(pr.full?rpm>=g.s-60&&(gi<3||tb(L2*g.r[4]/g.r[3])*g.r[4]*FD*g.e/RW>Fres):rpm>lp(g.up[gi],ped)||rpm>=g.s-100)){gi++;sh=g.st;cd=1.5;ev.push(k)}else if(gi>0&&L2<lp(g.dn[gi-1],ped)&&L2*g.r[gi-1]/g.r[gi]*1.15<Math.min(g.s-400,lp(g.up[gi-1],ped)-700)){gi--;sh=g.st;cd=1.5;ev.push(k)}}}cd-=dt;
+/* Vollgas: schalten, wenn der nächste Gang mehr schiebt, spätestens am Begrenzer */
+const nx=pr.full&&gi<4&&L2>5000&&zug(gi+1,L2*g.r[gi+1]/g.r[gi])>zug(gi,L2);
+if(gbn==='MT'){if(gi<4&&(pr.full?nx||L2>=g.s-50:L2>Math.min(2300+3800*ped,g.s-50))){gi++;sh=pr.full?.22:g.st;ev.push(k)}else if(gi>0&&(L2<1300||(ped>.9&&L2<3500&&L2*g.r[gi-1]/g.r[gi]<Math.min(5600,g.s-600)))){gi--;sh=g.st;ev.push(k)}}
+else if(cd<=0){if(gi<4&&(pr.full?(nx||rpm>=g.s-60)&&(gi<3||tb(L2*g.r[4]/g.r[3])*g.r[4]*FD*g.e/RW>Fres):rpm>lp(g.up[gi],ped)||rpm>=g.s-100)){gi++;sh=g.st;cd=1.5;ev.push(k)}else if(gi>0&&L2<lp(g.dn[gi-1],ped)&&L2*g.r[gi-1]/g.r[gi]*1.15<Math.min(g.s-400,lp(g.up[gi-1],ped)-700)){gi--;sh=g.st;cd=1.5;ev.push(k)}}}cd-=dt;
 let l=ped>.75?e.lt:1;if(pr.cold&&tc<60)l=Math.min(l,.9+.1*(tc-20)/40);
 const ig=e.g*wf,fl=ped>.75,kn=fl&&ig>(OK>98?4.5:3),ma=fl&&l>.95,cr=fl&&(l>1||ig>6);
 out.push({v:v*3.6,rpm,gi,ped,l,kw:Math.max(0,Te)*rpm/9549,ld:ped>.02?120+480*ped*tb(rpm)/300:90,s:cr?2:(kn||ma)?1:0,kn,ma,cr});
@@ -125,7 +128,7 @@ $('ss').innerHTML=(S.pr.full?tile('Höchsttempo',`${S.vm.toFixed(0)} <small>km/h
 const pc=pcurve(),wl=[],c=edges(A,'cr'),m=edges(A,'ma'),k=edges(A,'kn');
 if(c)wl.push(['e',`${c}× kritisch: zu mager (λ > 1,00) oder viel zu früh gezündet unter Last.`]);
 if(m)wl.push(['w',`${m}× zu mager bei Vollgas (λ > 0,95) – Motor wird heiß.`]);
-if(k)wl.push(['w',`${k}× Klopfgefahr (Zündung > +3° unter Last) – nur mit 98 Oktan.`]);
+if(k)wl.push(['w',`${k}× Klopfgefahr (Zündung > +3° unter Last) – nur mit mindestens 98 Oktan.`]);
 for(const[n,L,b]of window.stillgelegt?.()||[])if(b)wl.push(['w',`„${n}“ macht wirkungslos: ${L.slice(0,4).join(', ')}. Diese Rechnung zählt es trotzdem mit, im Auto ist die Wirkung nicht da.`]);
 if(OK<98&&O&&mehrZ())wl.push(['w','Mehr Zündung eingestellt, aber Super 95 gewählt: Die Klopfregelung nimmt sie wieder zurück. Für diese Abstimmung Super Plus tanken.']);
 if(Math.max(...A.map(o=>o.ld))>1389)wl.push(['e','Last über Seriengrenze 1389 mg/Hub.']);

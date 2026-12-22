@@ -537,3 +537,15 @@ test('Patches, die sich aufheben, warnen; eigene Werte nur nach Rückfrage über
   // Einstellwert eines Patches geändert: Ausschalten fragt nach
   await flip(p, 'Klopf-Anzeige'); await p.evaluate(() => { const m = maps.find(m => m.t === 'c_t_max_knk_mil'); setRaw(m, 0, 77); save(); ui(); }); ja = false; await flip(p, 'Klopf-Anzeige'); assert.match(D.at(-1), /1 eigener Wert wird zurückgesetzt: Leuchtdauer/); assert.ok(await isOn(p, 'Klopf-Anzeige')); assert.deepEqual(p.errs, []);
 });
+
+test('Fahrt: verstellte Begrenzer werden richtig gerechnet', async () => {
+  ein = true; try {
+    const p = await open(); await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl));
+    const f = (n, v, g) => p.evaluate(([n, v, g]) => { const s = (t, x) => { const m = maps.find(m => m.t === t); for (let i = 0; i < m.r * m.c; i++) setRaw(m, i, inv(m, x)); }; for (const k of ['mt', 'at']) { s(`id_n_max_${k}__gear`, n); s(`id_n_max_max_${k}__gear`, n); s(`c_vs_max_${k}_1`, v); } s('c_n_min_vs_max', 800); return simTest(g, 16, 98); }, [n, v, g]);
+    for (const g of ['MT', 'AT']) {
+      for (const n of [3008, 3520, 4512, 5504, 8160]) { const r = await f(n, 250, g); assert.ok(r.t100 > 0 && r.gang === 5 && r.rpm <= n && Math.abs(r.vEnde - r.vm) < 4, `${g} ${n} ${JSON.stringify(r)}`); if (n < 4000) assert.ok(r.vm < 170); }
+      const t = await f(6688, 60, g); assert.ok(Math.abs(t.vm - 60) < .5 && t.vEnde < 61.5, JSON.stringify(t));
+    }
+    assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
