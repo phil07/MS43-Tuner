@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v21
+- Neu unter Fahrt: „Messfahrten“. Vollgaszüge aus einer Aufzeichnung auswerten, Vorher und Nachher vergleichen, mit ehrlicher Angabe der Messgenauigkeit
+- Drehmoment aus der Beschleunigung und gemessene Luftfüllung, umgerechnet auf 20 °C und 1013 hPa. Gang wird automatisch erkannt
+- Abgleich: Leistung, Selbst fahren und Probefahrt rechnen auf Wunsch mit deinem Motor und deinem Gewicht
+- Diagnose: Aufnahme direkt mit „Als Messfahrt auswerten“ übernehmen, Zeitstempel auf die Millisekunde
+
 ## v20
 - Selbst fahren: + und − reagieren jetzt auch, während ein Finger auf dem Gas liegt
 - Selbst fahren im Querformat: Drehzahlmesser und Pedale nebeneinander

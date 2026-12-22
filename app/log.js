@@ -58,7 +58,7 @@ const rs=res(m);let n=0;for(let y=0;y<m.r;y++)for(let x=0;x<m.c;x++){const k=G[y
 /* nur einmal je Log: ein zweiter Druck würde dieselbe Rücknahme doppelt abziehen */
 G=null;$('lfx').style.display='none';save();ui();st(`Zündung in ${n} Feldern zurückgenommen – danach erneut loggen`);window.goTab?.('s',1)}
 function take(t,name){try{D=pcsv(t);auto();form();$('li').textContent=`${name}: ${D.R.length} Zeilen, ${D.H.length} Spalten · erkannt: Drehzahl „${D.H[M.r]||'–'}“, Last „${D.H[M.l]||'–'}“, Klopfen: ${M.k.map(k=>D.H[k]).join(', ')||'–'}`;ana()}catch(x){D=null;$('li').textContent='Log nicht lesbar: '+x}}
-window.KLOG=take;
+window.KLOG=take;window.CSVLES=pcsv;
 $('lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();e.target.value='';take(t,f.name)};
 $('lm').onchange=e=>{const t=e.target;if(t.id==='lmr')M.r=+t.value;else if(t.id==='lml')M.l=+t.value;else if(t.dataset.k!=null){const k=+t.dataset.k;M.k=t.checked?[...M.k,k]:M.k.filter(x=>x!==k);sign()}ana()};
 $('lfx').onclick=fixk;

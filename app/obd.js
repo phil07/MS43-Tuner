@@ -203,7 +203,7 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   for(const p of Q){if(!live)break;ok+=await get(p)}
   if(live&&!ok&&++leer>=3){stopLive();mode='';setMode('–');msg('er','Keine Daten vom Auto. Zündung an?');tiles();return}if(ok)leer=0;
   if(!first)HZ=HZ?HZ*.7+.3*1000/Math.max(1,Date.now()-t0):1000/Math.max(1,Date.now()-t0);first=false;
-  if(rec&&ok)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
+  /* Drehzahl kommt zuerst: Zeitpunkt vom Anfang der Runde */if(rec&&ok)rec.push([t0,...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
 let slowP=null;
 async function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
@@ -216,8 +216,9 @@ async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{
   catch(e){if(!A.isOpen()){live=false;break}if(++leer>=3){V={};await stopLive();msg('er','Keine Daten vom Steuergerät. Zündung an?');tiles();return}}
   const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(10)}}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;
- const C=CL||LV,L=['Zeit (s);'+C.map(p=>p[1]+' ('+p[2]+')').join(';')+(CL?'':';Füllung (mg/Hub)')].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(2),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
- if(CL&&window.KLOG){lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<br><button id="okl" class="pr" style="margin-top:12px">Im Klopf-Log auswerten</button></div>';$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()}}
+ const C=CL||LV,L=['Zeit (s);'+C.map(p=>p[1]+' ('+p[2]+')').join(';')+(CL?'':';Füllung (mg/Hub)')].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(3),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
+ lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<div class="row" style="margin-top:12px"><button id="okm" class="pr">Als Messfahrt auswerten</button>'+(CL?'<button id="okl">Im Klopf-Log auswerten</button>':'')+'</div></div>';$('okm').onclick=()=>window.MESS(lastCsv,'Aufnahme vom Auto');
+ if(CL)$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()};
  window.sv?.(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')}
 $('olv').onclick=()=>{if(live){stopLive();return}
  if(isB()){op(startB).then(()=>{if(opErr)return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML=S.t==='usb'&&baud===9600?'<div class="hint" style="margin:10px 0">Langsame Übertragung. Für volle Geschwindigkeit bei Zündung an und stehendem Motor auf Start tippen, danach den Motor starten.</div>':'';tiles();loopB()});return}

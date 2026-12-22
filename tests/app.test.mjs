@@ -343,7 +343,7 @@ test('Live-Daten: Stopp speichert die Aufnahme, ausbleibende Werte bleiben nicht
   const p = await open(elm); await p.evaluate(() => { window.ELM = {}; const c = MS43OBD.cmd; window.aus = false; MS43OBD.cmd = (id, k) => k === '010C' && !aus ? setTimeout(() => OBD.ev('res', { id, t: '410C1F40\r' }), 2) : c(id, k); });
   await tab(p, 'd'); await p.click('#op button[data-a="AA"]'); await p.click('#oc'); await p.click('#olv'); await p.waitForFunction(() => /2000/.test(olt.textContent));
   await p.click('#olr'); await p.waitForFunction(() => /[3-9] Zeilen/.test(olt.textContent));
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#olv')]); const L = readFileSync(await d.path(), 'utf8').split('\n'); assert.ok(L.length > 3); assert.match(L[1], /^0[.,]00;2000;/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#olv')]); const L = readFileSync(await d.path(), 'utf8').split('\n'); assert.ok(L.length > 3); assert.match(L[1], /^0[.,]000;2000;/);
   await p.click('#olv'); await p.waitForFunction(() => /2000/.test(olt.textContent)); await p.evaluate(() => { aus = true; });
   await p.waitForFunction(() => !/2000/.test(olt.textContent) && /Keine Daten vom Auto/.test(ost.textContent)); assert.deepEqual(p.errs, []);
 });
@@ -589,5 +589,35 @@ test('Selbst fahren: Werksbeschleunigung, Begrenzer, Schubabschaltung, Schalten,
     // echtes Pedal, Kennfeld-Anzeige, Umrechnung der Kennfelder bleibt heil
     await p.click('#drs'); await p.locator('#dga').scrollIntoViewIfNeeded(); const b = await p.locator('#dga').boundingBox(); await p.mouse.move(b.x + 30, b.y + 10); await p.mouse.down(); await p.waitForFunction(() => parseFloat(document.querySelector('#dti div:last-child b').textContent) > 15); assert.match(await p.textContent('#dst'), /Volllast/); await p.mouse.up(); assert.equal(await p.getAttribute('#dga', 'aria-valuenow'), '0');
     await p.click('#dkw [data-k=in]'); assert.ok(await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in_pl')); return Math.abs(P(O, m, 5) - 110) < .4; })); await p.click('#dop'); assert.equal(await p.evaluate(() => TAB), 'k'); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
+
+test('Messfahrten: bekanntes Ergebnis wird gefunden, Vergleich ehrlich, Abgleich wirkt und bleibt gespeichert', async () => {
+  ein = true; try {
+    const p = await open(); await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl)); await motorBin(p); await tab(p, 'f'); const gen = () => p.addScriptTag({ path: new URL('./messfahrt.js', import.meta.url).pathname }); await gen();
+    const leer = () => p.evaluate(() => { while (document.querySelector('[data-x]')) document.querySelector('[data-x]').click(); }), fahr = (w, o) => p.evaluate(([w, o]) => { document.querySelector(`#mfw [data-w=${w}]`).click(); return MESS(fahrt(o), 'Test'); }, [w, o]);
+    const fk = g => p.evaluate(g => { const G = messTest()[g], mo = FAHRT.serie(), F = Object.entries(G.K).map(([n, k]) => k.T / mo(+n)); return F.reduce((a, b) => a + b, 0) / F.length; }, g);
+    for (const [hz, gang, st] of [[10, 3, 0], [3, 3, 0], [10, 4, 0]]) { await leer(); assert.equal(await fahr('v', { hz, gang, st, fak: .93, seed: hz }), 1); const f = await fk('V'); assert.ok(Math.abs(f - .93) < .008, `${hz} Hz Gang ${gang}: ${f}`); assert.equal(await p.$eval('#mfh [data-k=gang]', x => +x.value), gang); }
+    // gleiche Fahrten: kein Unterschied; +4 %: messbar besser; je eine Fahrt: keine Aussage
+    await leer(); await fahr('v', { hz: 10, fak: .95, seed: 1 }); await fahr('n', { hz: 10, fak: .99, seed: 2 }); assert.match(await p.textContent('#mfv'), /Noch keine sichere Aussage/);
+    for (const x of [3, 4]) { await fahr('v', { hz: 10, fak: .95, seed: x }); await fahr('n', { hz: 10, fak: .99, seed: x + 5 }); } assert.match(await p.textContent('#mfv'), /Messbar besser/); assert.match(await p.textContent('#mfs'), /Drehmoment\+4,\d %/);
+    await leer(); for (const x of [1, 2, 3]) { await fahr('v', { hz: 10, fak: .95, seed: x }); await fahr('n', { hz: 10, fak: .95, seed: x + 5 }); } assert.match(await p.textContent('#mfv'), /Kein messbarer Unterschied/);
+    // dieselbe Datei zählt nicht doppelt; ohne Tempo muss der Gang gewählt werden; Unbrauchbares wird abgelehnt
+    assert.equal(await fahr('v', { hz: 10, fak: .95, seed: 1 }), 0); await leer(); await fahr('v', { hz: 10, fak: .9, seed: 1, ohneV: true }); assert.match(await p.textContent('#mfh'), /Bitte den Gang wählen/); assert.ok(!await p.isVisible('#mfa')); await p.selectOption('#mfh [data-k=gang]', '3'); assert.ok(Math.abs(await fk('V') - .9) < .01);
+    assert.equal(await p.evaluate(() => MESS('Zeit (s);Drehzahl\n' + [...Array(40).keys()].map(i => i + ';800').join('\n').replace(/;800/g, ';800;1'), 'Leerlauf')), 0); assert.match(await p.textContent('#mfi'), /nichts übernommen/);
+    // Spalten wie in den echten Aufzeichnungen: K+DCAN (DS2) und ELM327
+    const ergebnis = await p.evaluate(() => { const R = fahrt({ hz: 5, fak: .9, seed: 7 }).split('\n').slice(1).map(r => r.split(';')), bau = (H, f) => [H.join(';'), ...R.map(r => H.map((h, i) => i ? f(h, r) : r[0]).join(';'))].join('\n');
+      const ds = bau(['Zeit (s)', ...DS2.LV.map(x => `${x[1]} (${x[2]})`)], (h, r) => /^Drehzahl/.test(h) ? r[1] : /^Tempo/.test(h) ? r[2] : /^Fahrpedal/.test(h) ? r[3] : /^Last/.test(h) ? r[4] : /^Ansaug/.test(h) ? r[5] : '7');
+      const el = bau(['Zeit (s)', 'Drehzahl (U/min)', 'Tempo (km/h)', 'Kühlmittel (°C)', 'Ansaugluft (°C)', 'Luftmasse (g/s)', 'Last (%)', 'Zündwinkel (° v. OT)', 'Drosselklappe (%)', 'Füllung (mg/Hub)'], (h, r) => /^Drehzahl/.test(h) ? r[1] : /^Tempo/.test(h) ? r[2] : /^Dross/.test(h) ? r[3] : /^Füll/.test(h) ? r[4] : /^Ansaug/.test(h) ? r[5] : '7');
+      return [ds, el].map(t => { while (document.querySelector('[data-x]')) document.querySelector('[data-x]').click(); const n = MESS(t, 'x'), K = messTest().V.K[4000]; return [n, messTest().V.A[0].r.gang, messTest().V.A[0].r.temp, K.T / FAHRT.serie()(4000), K.l > 300]; }); });
+    for (const [n, g, t, f, l] of ergebnis) { assert.equal(n, 1); assert.equal(g, 3); assert.equal(t, 24); assert.ok(Math.abs(f - .9) < .03); assert.ok(l); }
+    await leer(); await fahr('v', { hz: 10, fak: .9, seed: 1 });
+    // falscher Gang → Abgleich gesperrt
+    await p.selectOption('#mfh [data-k=gang]', '5'); assert.match(await p.textContent('#mfv'), /Werte passen nicht/); assert.ok(!await p.isVisible('#mfa')); await p.selectOption('#mfh [data-k=gang]', '3');
+    // Abgleich: Simulation braucht im 3. Gang genauso lange wie die Messung
+    const kw = () => p.evaluate(() => parseFloat(document.querySelectorAll('#ps b')[1].textContent)), k0 = await kw(), cA = await p.evaluate(() => simTest('MT', 16, 98).cA); await p.click('#mfa'); const k1 = await kw(); assert.ok(Math.abs(k1 / k0 - .9) < .015, `${k0} → ${k1}`); assert.match(await p.textContent('#sfz'), /abgeglichen/); assert.equal(await p.evaluate(() => simTest('MT', 16, 98).cA), cA);
+    const [a, b] = await p.evaluate(() => { const u = v => FAHRT.upm(FAHRT.wagen(), 2, v), z = (R, x) => { const i = R.findIndex(r => r[1] >= x); return R[i - 1][0] + (R[i][0] - R[i - 1][0]) * (x - R[i - 1][1]) / (R[i][1] - R[i - 1][1]); }; const S = []; driveTest(.01, { neu: 1, au: false }); driveSchalte(1); driveTest(.5, {}); driveSchalte(1); driveTest(60, { au: false, gas: 1, fn: z => S.push([z.t, u(z.v)]) }); const M = fahrt({ hz: 10, fak: .9, seed: 1, ta: 20, rausch: 0 }).split('\n').slice(1).map(r => r.replace(/,/g, '.').split(';').map(Number)).filter(r => r[3] > 50); return [S, M].map(R => z(R, 5500) - z(R, 2500)); });
+    assert.ok(Math.abs(a / b - 1) < .03, `Simulation ${a} s, Messung ${b} s`);
+    await p.waitForFunction(() => DB.get('mf').then(x => x?.on)); await p.reload(); await p.waitForFunction(() => window.messTest?.()?.V); await tab(p, 'f'); await p.waitForFunction(() => /abgeglichen/.test(sfz.textContent)); await p.click('#mfa'); assert.doesNotMatch(await p.textContent('#sfz'), /abgeglichen/); assert.deepEqual(p.errs, []);
   } finally { ein = false; }
 });
