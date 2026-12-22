@@ -12,7 +12,7 @@ const cs=document.createElement('style');cs.textContent=`
 .dtc.e{border-left-color:var(--er)}.dtc.g{border-left-color:var(--m)}
 .dtc .dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dtc .dh b{font-size:17px;font-weight:600}
 .dtc .dt{font-weight:600;margin-top:6px}.dtc .du{color:var(--m);font-size:13px;margin-top:6px;line-height:1.45}
-.dtc .dm{color:var(--m);font:11px var(--mo);margin-top:8px;word-break:break-all}
+.dtc .dm{color:var(--m);font:11px var(--mo);margin-top:8px;overflow-wrap:anywhere}
 .tg{font-size:11px;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.05);color:var(--m)}
 .tg.e{background:rgba(229,128,128,.12);color:var(--er)}.tg.w{background:rgba(222,176,106,.11);color:var(--wa)}.tg.g{background:rgba(121,194,160,.1);color:var(--ok)}
 .okb{background:var(--p);border:1px solid var(--b);border-left:3px solid var(--ok);border-radius:10px;padding:14px;margin:8px 0}
@@ -118,6 +118,7 @@ async function mObd(){if(mode==='obd')return;msg('cn','Suche OBD-Protokoll (bis 
  const PN={1:'SAE J1850 PWM',2:'SAE J1850 VPW',3:'ISO 9141-2',4:'ISO 14230 (5 Baud)',5:'ISO 14230 (schnell)',6:'CAN 11/500',7:'CAN 29/500',8:'CAN 11/250',9:'CAN 29/250'};
  setMode('OBD · '+(PN[proto]||proto));
  if(SUP.has(0x20)){const r2=await raw('0120',4000).catch(()=>[]);const h2=hx(r2).find(h=>h.includes('4120'));if(h2)sup(h2.slice(h2.indexOf('4120')+4),0x20)}
+ if(!SUP.has(0x0C))X1='';else{const t=await raw('010C1',2500).catch(()=>[]);X1=hx(t).some(h=>h.includes('410C'))?'1':''}
  msg('ok','Verbunden · OBD')}
 function sup(h,base){for(let i=0;i<32;i++)if(parseInt(h.substr(i>>2,1),16)>>(3-(i&3))&1)SUP.add(base+i+1)}
 // ---- Fehler lesen
@@ -126,14 +127,17 @@ $('oro').onclick=()=>op(async()=>{stopLive();await mObd();
  /* Zündung war aus oder Verbindung neu: einmal neu aufbauen. Ohne Antwort niemals „keine Fehler“ melden. */
  if(!st){mode='';await mObd();st=await q1()}if(!st)throw new Error('keine Antwort vom Auto. Der Fehlerspeicher wurde nicht gelesen.');let head='';
  if(st){const b=by(st.slice(st.indexOf('4101')+4));const mil=b[0]>>7,n=b[0]&127;cnt=n;
-  head=`<div class="${mil?'dtc e':'okb'}" style="${mil?'':'margin-top:8px'}">${mil?'<b>Motorkontrollleuchte AN</b>':'Motorkontrollleuchte aus'} · ${n} abgasrelevante(r) Fehler gemeldet${rdy(b)}</div>`}
+  head=`<div class="${mil?'dtc e':'okb'}" style="${mil?'':'margin-top:8px'}">${mil?'<b>Motorkontrollleuchte AN</b>':'Motorkontrollleuchte aus'} · ${n===1?'1 abgasrelevanter Fehler':n+' abgasrelevante Fehler'} gemeldet${rdy(b)}</div>`}
  const L3=pd(await raw('03',8000),'43'),L7=pd(await raw('07',8000).catch(()=>[]),'47');
  let ff='';const f=hx(await raw('020200',5000).catch(()=>[])).find(h=>h.includes('420200'));
  if(f){const c=f.slice(f.indexOf('420200')+6,f.indexOf('420200')+10);if(c&&c!=='0000'){const V=[];
   for(const[p,n,fn]of FF){const r=hx(await raw('02'+p+'00',4000).catch(()=>[])).find(h=>h.includes('42'+p+'00'));if(r){const b=by(r.slice(r.indexOf('42'+p+'00')+6));if(b.length)V.push(n+': '+fn(b))}}
   ff=`<div class="dtc g"><div class="dt">Umweltbedingungen beim Speichern von ${D.code(parseInt(c,16))}</div><div class="du">${V.join(' · ')||'keine Daten'}</div></div>`}}
  $('ofl').innerHTML=head+(L3.length?L3.map(c=>card(c,'gespeichert (Modus 03)','e','<span class="tg e">gespeichert</span>')).join(''):cnt?`<div class="dtc e"><div class="dt">${cnt} Fehler gemeldet, aber nicht übertragen</div><div class="du">Bitte nochmal auf „Fehler lesen“ tippen.</div></div>`:'<div class="okb">Keine gespeicherten OBD-Fehler.</div>')+
-  L7.filter(c=>!L3.includes(c)).map(c=>card(c,'noch nicht bestätigt (Modus 07)','','<span class="tg w">ausstehend</span>')).join('')+ff});
+  L7.filter(c=>!L3.includes(c)).map(c=>card(c,'noch nicht bestätigt (Modus 07)','','<span class="tg w">ausstehend</span>')).join('')+ff+(L3.length||L7.length?'<button id="orp" style="margin-top:10px">'+I('save')+'Bericht speichern</button>':'');
+ const zl=(c,z)=>{const i=D.info(c);return i.c+' ('+z+'): '+i.t+'\n   Mögliche Ursachen: '+i.u},ftx=ff?new DOMParser().parseFromString(ff.replace('</div><div',': </div><div'),'text/html').body.textContent:'';
+ const bt=['MS43 Tuner · Diagnosebericht',new Date().toLocaleString('de-DE'),'',...L3.map(c=>zl(c,'gespeichert')),...L7.filter(c=>!L3.includes(c)).map(c=>zl(c,'ausstehend')),'',ftx].join('\n');
+ if($('orp'))$('orp').onclick=()=>window.sv?.(new Blob([bt],{type:'text/plain'}),'ms43_diagnose_'+new Date().toISOString().slice(0,10)+'.txt')});
 const FF=[['04','Last',b=>Math.round(b[0]*100/255)+' %'],['05','Kühlmittel',b=>b[0]-40+' °C'],['0C','Drehzahl',b=>Math.round((b[0]*256+b[1])/4)+' U/min'],['0D','Tempo',b=>b[0]+' km/h'],['06','Kurzz.-Trim B1',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['07','Langz.-Trim B1',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['08','Kurzz.-Trim B2',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['09','Langz.-Trim B2',b=>((b[0]-128)*100/128).toFixed(1)+' %']];
 function rdy(b){if(b.length<4)return'';const M=[[0,'Katalysator'],[2,'Tankentlüftung'],[3,'Sekundärluft'],[5,'Lambdasonden'],[6,'Sondenheizung']];
  const t=M.filter(m=>b[2]>>m[0]&1).map(m=>`<span class="tg ${b[3]>>m[0]&1?'w':'g'}">${I(b[3]>>m[0]&1?'clock':'check')}${m[1]}</span>`).join('');
@@ -155,15 +159,25 @@ async function op(f){const bs=[...document.querySelectorAll('#omain button')];bs
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
  [0x10,'Luftmasse','g/s',b=>(b[0]*256+b[1])/100,1],[0x04,'Last','%',b=>b[0]*100/255,0],[0x0E,'Zündwinkel','° v. OT',b=>b[0]/2-64,1],[0x11,'Drosselklappe','%',b=>b[0]*100/255,0],
+ [0x14,'Sonde vor Kat B1','V',b=>b[0]/200,2],[0x18,'Sonde vor Kat B2','V',b=>b[0]/200,2],[0x15,'Sonde nach Kat B1','V',b=>b[0]/200,2],[0x19,'Sonde nach Kat B2','V',b=>b[0]/200,2],
+ [0x03,'Lambdaregelung','',b=>({1:'wartet (kalt)',2:'aktiv',4:'aus (Last)',8:'aus (Fehler)',16:'aktiv (Sonde gestört)'})[b[0]]||'–',0],
  [0x06,'Kurzz.-Trim B1','%',b=>(b[0]-128)*100/128,1],[0x07,'Langz.-Trim B1','%',b=>(b[0]-128)*100/128,1],[0x08,'Kurzz.-Trim B2','%',b=>(b[0]-128)*100/128,1],[0x09,'Langz.-Trim B2','%',b=>(b[0]-128)*100/128,1]];
 let V={};
-function tiles(){const L=LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
+function tiles(){const L=LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':typeof V[p[0]]==='string'?V[p[0]]:V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
  if(V[0x10]!=null&&V[0x0C]>300)t+=`<div><small>Füllung</small><b>${Math.round(V[0x10]*20000/V[0x0C])}<small> mg/Hub</small></b></div>`;
+ if(live&&HZ)t+=`<div><small>Aktualisierung</small><b>${HZ.toFixed(1)}<small> pro s</small></b></div>`;
  if(rec)t+=`<div><small>Aufnahme</small><b>${rec.length}<small> Zeilen</small></b></div>`;$('olt').innerHTML=t}
-async function loop(){let leer=0;while(live){let ok=0;for(const p of LV){if(!live)break;if(SUP&&!SUP.has(p[0]))continue;const id=p[0].toString(16).toUpperCase().padStart(2,'0');
-  try{const h=hx(await run(()=>raw('01'+id,2500))).find(x=>x.includes('41'+id));if(h){V[p[0]]=p[3](by(h.slice(h.indexOf('41'+id)+4)));ok++}else V[p[0]]=null}catch(e){V[p[0]]=null;if(!A.isOpen()){live=false;break}}}
+/* K-Leitung ist langsam (wenige Werte pro Sekunde): schnelle Größen in jeder Runde, von den trägen reihum je eine.
+   Die angehängte „1“ (erwartete Antworten) erspart dem ELM327 die Wartezeit; nur wenn der Dongle das kann (X1). */
+const FAST=[0x0C,0x10,0x04,0x0E,0x11];let HZ=0,X1='';
+async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),F=L.filter(p=>FAST.includes(p[0])),R=L.filter(p=>!FAST.includes(p[0]));let first=true;HZ=0;
+ const get=async p=>{const id=p[0].toString(16).toUpperCase().padStart(2,'0');
+  try{const h=hx(await run(()=>raw('01'+id+X1,2500))).find(x=>x.includes('41'+id));if(h){V[p[0]]=p[3](by(h.slice(h.indexOf('41'+id)+4)));return 1}V[p[0]]=null}catch(e){V[p[0]]=null;if(!A.isOpen())live=false}return 0};
+ while(live){let ok=0;const t0=Date.now(),Q=first?L:F.concat(R.length?[R[sl++%R.length]]:[]);
+  for(const p of Q){if(!live)break;ok+=await get(p)}
   if(live&&!ok&&++leer>=3){stopLive();mode='';setMode('–');msg('er','Keine Daten vom Auto. Zündung an?');tiles();return}if(ok)leer=0;
-  if(rec&&ok)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(30)}}
+  if(!first)HZ=HZ?HZ*.7+.3*1000/Math.max(1,Date.now()-t0):1000/Math.max(1,Date.now()-t0);first=false;
+  if(rec&&ok)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
 function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec()}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;

@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v12
+- Diagnose: Alle 249 Fehlercodes, die das MS43 melden kann, haben jetzt einen deutschen Text (25 fehlten, darunter DISA und Drosselklappe)
+- Fehlercodes werden immer mit dem richtigen Buchstaben angezeigt, Texte zur Sekundärluft genauer
+- Live-Daten deutlich schneller: Drehzahl, Luftmasse, Last, Zündung und Drosselklappe in jeder Runde, träge Werte reihum
+- Neu: Spannung der Lambdasonden, Zustand der Lambdaregelung und Aktualisierungen pro Sekunde
+- Diagnosebericht als Textdatei speichern
+
 ## v11
 Fehlersuche in der ganzen App:
 - Diagnose: Antwortet das Auto nicht, steht dort nicht mehr „Keine gespeicherten Fehler“

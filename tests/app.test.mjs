@@ -346,6 +346,20 @@ test('Live-Daten: Stopp speichert die Aufnahme, ausbleibende Werte bleiben nicht
   await p.waitForFunction(() => !/2000/.test(olt.textContent) && /Keine Daten vom Auto/.test(ost.textContent)); assert.deepEqual(p.errs, []);
 });
 
+test('Fehlercodes: jeder Code der MS43-Tabelle hat Text und Buchstaben P, auch mit internen Marken', async () => {
+  const L = '0010 0011 0012 0013 0014 0015 0030 0031 0032 0036 0037 0038 0050 0051 0052 0056 0057 0058 0070 0101 0102 0103 0111 0112 0113 0116 0117 0118 0121 0122 0123 0125 0128 0131 0132 0133 0134 0135 0136 0137 0138 0139 0140 0141 0151 0152 0153 0154 0155 0156 0157 0158 0159 0160 0161 0171 0172 0174 0175 0197 0198 0201 0202 0203 0204 0205 0206 0221 0222 0223 0231 0232 0261 0262 0264 0265 0267 0268 0270 0271 0273 0274 0276 0277 0300 0301 0302 0303 0304 0305 0306 0313 0327 0335 0336 0339 0340 0341 0344 0350 0351 0352 0353 0354 0355 0356 0365 0366 0369 0411 0413 0414 0420 0421 0430 0431 0441 0442 0443 0444 0445 0455 0456 0460 0461 0477 0478 0480 0491 0492 0500 0505 0532 0533 0571 0598 0599 0600 0604 1087 1088 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 1114 1119 111E 111F 1171 1172 1173 1178 1301 1302 1303 1304 1305 1306 1314 1327 1413 1414 1419 1444 1447 1448 1449 1500 1501 1502 1503 1504 1506 1507 1508 1512 1513 1515 1565 1567 1602 1603 1604 1605 1610 1611 1612 1613 1624 1625 1632 1633 1634 1635 1636 1637 1638 1639 1653 1654 1660 1661 1662 1666 1670 1675 1694 1695 2058 2088 2089 2090 2091 2096 2097 2098 2099 2120 2121 2122 2123 2127 2128 2177 2178 2179 2180 2183 2184 2185 2228 2229 2270 2271 2272 2273 2401 2402 2419 2420 2440 3199'.split(' ');
+  const p = await open(); const bad = await p.evaluate(L => L.filter(c => { const n = parseInt(c, 16); return [0, 1, 2, 3].some(m => { const k = MS43DTC.code(n | m << 14), i = MS43DTC.info(k); return k !== 'P' + c || !i.ms43 || /Keine Beschreibung/.test(i.t); }); }), L);
+  assert.equal(L.length, 249); assert.deepEqual(bad, []);
+});
+
+test('Live-Daten: schnelle Größen öfter als träge, Dongle ohne Kurzabfrage geht auch', async () => {
+  for (const kurz of [true, false]) {
+    const p = await open(elm); await p.evaluate(k => { window.ELM = {}; window.Z = {}; const c = MS43OBD.cmd; MS43OBD.cmd = (id, q) => { const m = /^01(0C|10|04|0E|11|05|0F|06|07|03|0D|14|15)(1?)$/.exec(q); if (!m || (m[2] && !k)) return c(id, m ? 'ATX' : q) ; Z[m[1]] = (Z[m[1]] || 0) + 1; setTimeout(() => OBD.ev('res', { id, t: '41' + m[1] + '0200\r' }), 2); }; }, kurz);
+    await tab(p, 'd'); await p.click('#op button[data-a="AA"]'); await p.click('#oc'); await p.click('#olv'); await p.waitForFunction(() => (Z['0C'] || 0) > 14);
+    const z = await p.evaluate(() => Z), sent = await p.evaluate(() => olt.textContent); assert.ok(z['0C'] > 3 * z['05'], JSON.stringify(z)); assert.match(sent, /Lambdaregelungaktiv/); assert.match(sent, /pro s/); assert.deepEqual(p.errs, []);
+  }
+});
+
 test('Klopf-Log: Rücknahme wirkt je Log nur einmal', async () => {
   const p = await open(); await loadTune(p, 126); await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_iga')); for (let i = 0; i < 192; i++) O[off(m, i)] = 60; W = Uint8Array.from(O); O = Uint8Array.from(O); ui(); }); await tab(p, 'f');
   await p.setInputFiles('#lf', { name: 'l.csv', mimeType: 'text/csv', buffer: Buffer.from('Drehzahl;Last (mg/stk);Knock retard\n' + Array.from({ length: 20 }, () => '3000;450;-2,25').join('\n')) });
@@ -372,6 +386,7 @@ test('Diagnose: Fehler lesen mit Erklärung, löschen nur über Modus 04', async
   await p.waitForFunction(() => /P0171/.test(document.getElementById('ofl').textContent));
   const t = await p.textContent('#ofl');
   for (const re of [/Motorkontrollleuchte AN/, /Gemisch zu mager/, /P0300/, /P0174ausstehend/]) assert.match(t, re);
+  const [rp] = await Promise.all([p.waitForEvent('download'), p.click('#orp')]); const rt = readFileSync(await rp.path(), 'utf8'); assert.match(rt, /P0171 \(gespeichert\): Gemisch zu mager/); assert.match(rt, /P0174 \(ausstehend\)/);
   await p.click('#ocl'); await p.waitForFunction(() => /gelöscht/.test(document.getElementById('ofl').textContent));
   assert.ok((await p.evaluate(() => sent)).includes('04'));
   assert.deepEqual(p.errs, []);

@@ -198,10 +198,34 @@ Object.assign(T,{
 '1178':[O2v(1,'vor')+': Signalsprung unplausibel','Sonde, Kabel.'],
 '1171':['Umgebungsdrucksensor: gelernter Wert falsch','DME intern.'],'1172':['Umgebungsdrucksensor: unplausibel','DME intern.'],'1173':['Umgebungsdrucksensor: unplausibel','DME intern.']
 });
+/* Aus dem Abgleich mit allen c_dtc_*-Einträgen der 430069-BINs ergänzt */
+Object.assign(T,{
+'0070':['Außentemperatur (über CAN): Signal fehlt oder unplausibel','Wert kommt vom Kombiinstrument. Außentemperaturfühler (vorn im Stoßfänger), Stecker, Kombiinstrument auslesen.'],
+'0111':['Ansauglufttemperatur (im HFM): Signal unplausibel','HFM-Stecker, Sensor im HFM. Vergleich: Bei kaltem Motor müssen Ansaugluft und Kühlmittel etwa gleich warm sein.'],
+'111E':['Ansauglufttemperatur: unplausibel hoch','HFM-Stecker, Sensor im HFM. Nach langem Stand mit Außentemperatur vergleichen.'],
+'111F':['Ansauglufttemperatur: unplausibel niedrig','HFM-Stecker, Sensor im HFM. Nach langem Stand mit Außentemperatur vergleichen.'],
+'0221':['Drosselklappe Poti 2: unplausibel zum Luftmassenmesser','Falschluft, HFM, Drosselklappe verschmutzt oder defekt, Stecker der Drosselklappe.'],
+'0222':['Drosselklappe Poti 2: Signal zu niedrig','Stecker/Kabel der elektrischen Drosselklappe, Drosselklappe defekt.'],
+'0223':['Drosselklappe Poti 2: Signal zu hoch','Stecker/Kabel der elektrischen Drosselklappe, Drosselklappe defekt.'],
+'0344':['Nockenwellen-Sensor Einlass: Signal zeitweise unterbrochen','Sensor, Stecker und Kabel an der Einlassseite prüfen.'],
+'0369':['Nockenwellen-Sensor Auslass: Signal zeitweise unterbrochen','Sensor, Stecker und Kabel an der Auslassseite prüfen.'],
+'0442':['Tankleck klein (DMTL)','Tankdeckel und Dichtung, Schläuche der Tankentlüftung, Aktivkohlefilter, DMTL-Pumpe.'],
+'0455':['Tankleck groß (DMTL)','Tankdeckel zu? Danach Schläuche der Tankentlüftung, Tankentlüftungsventil, Aktivkohlefilter.'],
+'0460':['Tankfüllstand (über CAN): Signal fehlt oder unplausibel','Wert kommt vom Kombiinstrument. Tankgeber und Kombiinstrument auslesen.'],
+'0461':['Tankfüllstand: ändert sich nicht wie erwartet','Tankgeber hängt oder ist defekt (der E39 hat zwei), Kombiinstrument auslesen.'],
+'1512':['DISA-Klappe: Signal zu niedrig','Stecker und Kabel am DISA-Ventil (Ansaugbrücke), DISA defekt. Klappe und Welle auf Bruch prüfen.'],
+'1513':['DISA-Klappe: Signal zu hoch','Kurzschluss nach Plus, DISA-Ventil defekt. Klappe und Welle auf Bruch prüfen.'],
+'1515':['Motor-Abstellzeit: unplausibel','Zeitwert vom Kombiinstrument. Tritt oft nach Batterietausch oder Unterspannung auf; löschen und beobachten.'],
+'2058':['Heizung '+O2v(2,'nach')+': Strom zu hoch','Kurzschluss im Heizkreis, Sonde defekt. Gehört in der MS43 zur Sondenheizung, auch wenn die Norm unter diesem Code etwas anderes nennt.'],
+'2183':['Kühlmitteltemperatur Kühleraustritt: Signal unplausibel','Sensor am unteren Kühlerschlauch, Stecker, Thermostat.'],
+'2440':['Sekundärluft-Ventil: schließt nicht','Ventil am Auslass, Unterdruckschlauch und Magnetventil prüfen.'],
+'3199':['Kühlmitteltemperatur-Sensor: Wert ändert sich nicht','Sensor hängt oder defekt, Stecker, Thermostat, Kühlmittelstand.']});
+Object.assign(T['0411'],{0:'Sekundärluftsystem: falscher Durchfluss'});Object.assign(T['0491'],{0:'Sekundärluft '+B1+': Durchfluss zu gering'});Object.assign(T['0492'],{0:'Sekundärluft '+B2+': Durchfluss zu gering'});
+T['1419']=['Sekundärluft-Massenmesser: Signal fehlt oder hängt','Stecker und Kabel des Sensors, Sensor defekt. Nicht in jedem M54 verbaut.'];
 const GR=c=>{const n=parseInt(c.slice(1,2),16),g=c[0];if(g!=='P')return{U:'Netzwerk/Kommunikation',B:'Karosserie',C:'Fahrwerk'}[g]||'';
 if(n===1)return'herstellerspezifisch (BMW)';
 return['Kraftstoff/Luft, Hilfsemission','Kraftstoff- und Luftmessung','Einspritzung','Zündung / Aussetzer','Abgasnachbehandlung','Geschwindigkeit, Leerlauf','Steuergerät / Ausgänge','Getriebe','Getriebe','Getriebe'][+c[2]]||''};
-const ACT=new Set('0010 0011 0012 0013 0014 0015 0030 0031 0032 0036 0037 0038 0050 0051 0052 0056 0057 0058 0101 0102 0103 0112 0113 0116 0117 0118 0121 0122 0123 0125 0128 0131 0132 0133 0134 0135 0136 0137 0138 0139 0140 0141 0151 0152 0153 0154 0155 0156 0157 0158 0159 0160 0161 0171 0172 0174 0175 0197 0198 0231 0232 0300 0313 0327 0335 0336 0339 0340 0341 0350 0365 0366 0411 0413 0414 0420 0421 0430 0431 0441 0443 0444 0445 0456 0477 0478 0480 0491 0492 0500 0505 0532 0533 0571 0598 0599 0600 0604 1087 1088 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 1114 1119 1171 1172 1173 1178 1314 1327 1413 1414 1419 1444 1447 1448 1449 1500 1501 1502 1503 1504 1506 1507 1508 1565 1567 1602 1603 1604 1605 1610 1611 1612 1613 1624 1625 1632 1633 1634 1635 1636 1637 1638 1639 1653 1654 1660 1661 1662 1666 1670 1675 1694 1695 2088 2089 2090 2091 2096 2097 2098 2099 2120 2121 2122 2123 2127 2128 2177 2178 2179 2180 2184 2185 2228 2229 2270 2271 2272 2273 2401 2402 2419 2420'.split(' ')
+const ACT=new Set('0070 0111 0221 0222 0223 0344 0369 0442 0455 0460 0461 111E 111F 1512 1513 1515 2058 2183 2440 3199 0010 0011 0012 0013 0014 0015 0030 0031 0032 0036 0037 0038 0050 0051 0052 0056 0057 0058 0101 0102 0103 0112 0113 0116 0117 0118 0121 0122 0123 0125 0128 0131 0132 0133 0134 0135 0136 0137 0138 0139 0140 0141 0151 0152 0153 0154 0155 0156 0157 0158 0159 0160 0161 0171 0172 0174 0175 0197 0198 0231 0232 0300 0313 0327 0335 0336 0339 0340 0341 0350 0365 0366 0411 0413 0414 0420 0421 0430 0431 0441 0443 0444 0445 0456 0477 0478 0480 0491 0492 0500 0505 0532 0533 0571 0598 0599 0600 0604 1087 1088 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 1114 1119 1171 1172 1173 1178 1314 1327 1413 1414 1419 1444 1447 1448 1449 1500 1501 1502 1503 1504 1506 1507 1508 1565 1567 1602 1603 1604 1605 1610 1611 1612 1613 1624 1625 1632 1633 1634 1635 1636 1637 1638 1639 1653 1654 1660 1661 1662 1666 1670 1675 1694 1695 2088 2089 2090 2091 2096 2097 2098 2099 2120 2121 2122 2123 2127 2128 2177 2178 2179 2180 2184 2185 2228 2229 2270 2271 2272 2273 2401 2402 2419 2420'.split(' ')
  .concat([1,2,3,4,5,6].flatMap(i=>['030'+i,'020'+i,'0'+(261+3*(i-1)),'0'+(262+3*(i-1)),'035'+i,'130'+i])));
 /** v: 16-Bit-Code (SAE). In der DME-Tabelle sind Bit 14/15 interne Marken – die MS43 setzt nur P-Codes. */
 function code(v){const k=(v&0x3FFF).toString(16).toUpperCase().padStart(4,'0');return(ACT.has(k)?'P':'PCBU'[v>>14&3])+k}
