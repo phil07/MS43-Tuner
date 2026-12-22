@@ -466,7 +466,7 @@ test('Fahrt: Werksangaben getroffen, Felgen und Sprit wirken und bleiben gespeic
   const p = await open(); await loadTune(p, 126); await tab(p, 'f');
   const s = (...a) => p.evaluate(a => simTest(...a), a), mt = await s('MT', 16, 98), at = await s('AT', 16, 98);
   assert.ok(mt.vm >= 249 && mt.vm <= 256 && Math.abs(mt.t100 - 7.1) < .25, JSON.stringify(mt)); assert.ok(Math.abs(at.vm - 244) < 2 && Math.abs(at.t100 - 7.6) < .25, JSON.stringify(at)); assert.ok(Math.abs(mt.vEnde - mt.vm) < 4 && mt.gang === 5);
-  const s95 = await s('AT', 16, 95), z18 = await s('MT', 18, 98); assert.ok(s95.kw < at.kw - 3 && s95.vm < at.vm && s95.t100 > at.t100); assert.ok(z18.t100 > mt.t100 && z18.t100 < mt.t100 + .5); assert.equal((await s('MT', 16, 102)).kw, mt.kw);
+  const s95 = await s('AT', 16, 95), z18 = await s('MT', 18, 98); assert.ok(s95.kw < at.kw && s95.kw > at.kw * .95 && s95.vm <= at.vm && s95.t100 >= at.t100); assert.ok(z18.t100 > mt.t100 && z18.t100 < mt.t100 + .5); assert.equal((await s('MT', 16, 102)).kw, mt.kw);
   await p.click('#sf [data-f="18"]'); await p.click('#so [data-o="95"]'); await p.click('#sp [data-p=vl]'); assert.match(await p.textContent('#ss'), /Höchsttempo\d+ km\/hWerk 250/); assert.match(await p.textContent('#ss'), /0–100 km\/h\d+,\d sWerk 7,1/); assert.match(await p.textContent('#sfr'), /265\/35 R18/); assert.match(await p.textContent('#sfz'), /530i/);
   await tab(p, 'p'); await flip(p, 'Mehr Zündung'); await tab(p, 'f'); await p.click('#go'); assert.match(await p.textContent('#sw'), /aber Super 95 gewählt/); assert.match(await p.textContent('#ps'), /Gewinn\+0/); await p.click('#so [data-o="98"]'); assert.doesNotMatch(await p.textContent('#sw'), /Super 95/); assert.doesNotMatch(await p.textContent('#ps'), /Gewinn\+0 /);
   await p.reload(); await p.waitForFunction(() => window.TAB); await tab(p, 'f'); assert.equal(await p.textContent('#sf .on'), '18″'); assert.deepEqual(p.errs, []);
@@ -547,5 +547,41 @@ test('Fahrt: verstellte Begrenzer werden richtig gerechnet', async () => {
       const t = await f(6688, 60, g); assert.ok(Math.abs(t.vm - 60) < .5 && t.vEnde < 61.5, JSON.stringify(t));
     }
     assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
+
+// künstliche BIN mit allen Tabellen des Motormodells: glatte Verläufe, M54B30-Achsen
+const motorBin = p => p.evaluate(() => {
+  const ax = new Set(), G = t => maps.find(m => !m.pl && m.t === t) || maps.find(m => !m.pl && m.t.startsWith(t)), roh = (o, b, le, v) => { for (let k = 0; k < b; k++) O[o + (le ? k : b - 1 - k)] = Math.floor(v / 256 ** k) % 256; };
+  const achse = (A, L) => { if (A.o == null || ax.has(A.o)) return; ax.add(A.o); const x0 = A.f(0), x1 = A.f(100); L.forEach((v, i) => roh(A.o - base + i * A.b, A.b, A.le, Math.max(0, Math.min(2 ** (8 * A.b) - 1, Math.round((v - x0) / (x1 - x0) * 100))))); };
+  const setz = (t, X, Y, f) => { const m = G(t); if (!m) throw Error('fehlt ' + t); if (X) achse(m.X, X); if (Y) achse(m.Y, Y); for (let r = 0; r < m.r; r++) for (let c = 0; c < m.c; c++) setRaw(m, r * m.c + c, inv(m, f(+lab(m.Y, r), +lab(m.X, c))), O); };
+  const N = [600, 1000, 1200, 1500, 1600, 2000, 2500, 3000, 3500, 3900, 4100, 4500, 4800, 5500, 6000, 6500], LL = [50, 75, 100, 125, 175, 250, 325, 400, 450, 500, 550, 600], N20 = [320, 600, 900, 1000, 1200, 1500, 1600, 2000, 2250, 2500, 3000, 3500, 3900, 4100, 4500, 4800, 5100, 5500, 6000, 6500], L16 = [50, 75, 100, 125, 175, 250, 300, 325, 350, 375, 400, 450, 500, 550, 600, 700];
+  setz('c_cam_op_in', 0, 0, () => 239.875); setz('c_cam_op_ex', 0, 0, () => 227.875); setz('c_cam_ini_in', 0, 0, () => 126); setz('c_cam_ini_ex', 0, 0, () => -105); setz('c_cam_adj_rng_max_in', 0, 0, () => 40); setz('c_cam_adj_rng_max_ex', 0, 0, () => 25);
+  for (const t of [1, 2]) { setz(`ip_cam_sp_tco_${t}_in_pl`, LL, N, () => 110); setz(`ip_cam_sp_tco_${t}_ex_pl`, LL, N, () => -100); setz(`ip_cam_sp_tco_${t}_in_fl`, 0, N, () => 110); setz(`ip_cam_sp_tco_${t}_ex_fl`, 0, N, () => -100); setz(`ip_ti_tco_${t}_pl_ivvt_1`, LL, N, () => 5); }
+  const nr = G('ip_nr_ip_maf'), VO = [3, 9, 15, 24, 36, 48, 60, 68]; achse(nr.r > 1 ? nr.Y : nr.X, VO); for (let i = 0; i < 8; i++) setRaw(nr, i, inv(nr, i + 1), O);
+  for (let k = 1; k <= 8; k++) setz(`ip_maf_vo_${k}__`, [320, 704, 992, 1248, 1504, 2016, 2496, 3008, 4000, 4992, 6016, 7008], [50, 100, 200, 300, 600, 900, 1050, 1250], (p) => p * (.54 + .01 * k));
+  setz('ip_tqi_maf', [60, 98, 300, 600], [512, 704, 992, 1248, 1504, 1728, 2016, 2528, 3008, 3296, 4064, 4512, 4832, 5600, 6016, 6400], (n, l) => l * .55); setz('ip_tqfr__n', [33, 150, 400, 670], [640, 1408, 2016, 2592, 3104, 4416, 5408, 6208], n => 15 + n / 200);
+  setz('ip_iga_optm_tco_2', LL, N, (n, l) => 35 - l / 40); const zl = (n, l) => 35 - l / 40; setz('ip_iga_ron_98_pl', L16, N20, zl); setz('ip_iga_ron_91_pl', L16, N20, (n, l) => zl(n, l) - 9); setz('ip_iga_tco_1_pl', L16, N20, (n, l) => zl(n, l) - 6); setz('ip_fac_pl_ivvt', 0, 0, () => 0); setz('ip_fac_cam_sp_in_pl', 0, 0, () => 0); setz('ip_fac_cam_sp_ex_pl', 0, 0, () => 0);
+  setz('ip_ti_fl__n', 0, N, () => .1); setz('id_pvs_fl__n', 0, N, () => 66); setz('id_pvs_fl_ivvt__n', 0, N, () => 70);
+  const T = [0, 5, 10, 15, 20, 25, 30, 36, 42, 50, 60, 70]; setz('ip_tps_sp_pvs__pvs__n', [96, 416, 576, 1184, 1408, 1600, 2016, 2496, 3488, 4512, 5504, 6496], T, p => p * 1.1); setz('ip_maf_1_diag', [0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 24, 28, 32, 36, 40, 50, 70], [512, 704, 992, 1248, 1504, 1728, 2016, 2528, 3008, 3296, 4064, 4512, 4832, 5600, 6016, 6400], (n, d) => 20 + 500 * Math.min(1, d / 40));
+  setz('ip_n_min_puc__tco', 0, 0, () => 1200); for (const a of ['mt', 'at']) { setz(`id_n_max_${a}__gear`, 0, 0, () => 6528); setz(`id_n_max_max_${a}__gear`, 0, 0, () => 6656); setz(`c_vs_max_${a}_1`, 0, 0, () => 250); } setz('c_vs_max_add', 0, 0, () => 5); setz('c_n_min_vs_max', 0, 0, () => 800); setz('c_n_max_hys_max', 0, 0, () => 320);
+  O = Uint8Array.from(O); W = Uint8Array.from(O); save(); ui(); return engine()?.n;
+});
+
+test('Selbst fahren: Werksbeschleunigung, Begrenzer, Schubabschaltung, Schalten, VANOS-Wirkung', async () => {
+  ein = true; try {
+    const p = await open(); await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl)); await tab(p, 'f'); assert.ok(await p.isVisible('#dno')); assert.ok(!await p.isVisible('#dja'));
+    assert.equal(await motorBin(p), 'M54B30'); await p.evaluate(() => dispatchEvent(new Event('resize'))); assert.ok(await p.isVisible('#dja')); const d = (s, a) => p.evaluate(([s, a]) => driveTest(s, a), [s, a]);
+    for (const [g, t] of [['MT', 7.1], ['AT', 7.6]]) { await p.click(`#gb [data-g=${g}]`); const r = await d(20, { neu: 1, au: true, gas: 1 }); assert.ok(Math.abs(r.t100 - t) < .4, `${g} ${r.t100}`); assert.ok(r.gi >= 2); }
+    await p.click('#gb [data-g=MT]'); let r = await d(10, { neu: 1, au: false, gas: 1 }); assert.equal(r.gi, 0); assert.ok(r.n < 6800 && r.vm < 68 && r.vm > 55, JSON.stringify(r)); assert.match(await p.textContent('#dst'), /Begrenzer/);
+    r = await d(1, { au: false }); assert.ok(r.schub && r.T < 0); await p.evaluate(() => driveSchalte(1)); r = await d(12, { au: false, gas: 1 }); assert.equal(r.gi, 1); await p.evaluate(() => driveSchalte(-1)); r = await d(.1, { au: false, gas: 1 }); assert.equal(r.gi, 1); assert.match(r.msg, /überdrehen/);
+    r = await d(15, { au: true, br: 1 }); assert.equal(r.v, 0); assert.equal(r.gi, 0); r = await d(4, { neu: 1, au: true, gas: 1, br: 1 }); assert.equal(r.v, 0); assert.ok(r.n > 6000 && r.n < 6800);
+    // Motormodell: Serie ohne Unterschied; mehr Überschneidung → mehr Füllung bei offener Klappe; Teillast kaum Wirkung
+    const m = await p.evaluate(() => { const D = () => { const M = FAHRT.motor(); return [.2, .6, 1].map(q => M.punkt(3000, q).T - M.orig(3000, q).T); }, s = (t, f) => { const m = maps.find(m => !m.pl && m.t.startsWith(t)); for (let i = 0; i < m.r * m.c; i++) setRaw(m, i, inv(m, f(P(O, m, i)))); }, o = {}, z = () => { W = Uint8Array.from(O); };
+      o.serie = D(); s('ip_cam_sp_tco_2_in_pl', () => 90); o.pl = D(); z(); s('ip_cam_sp_tco_2_in_fl', () => 90); o.fl = D(); z(); s('ip_iga_ron_98_pl', v => v - 10); o.spaet = D(); z(); s('ip_iga_ron_98_pl', v => v + 1.5); o.frueh = D(); z(); for (const t of ['ip_fac_pl_ivvt', 'ip_fac_cam_sp_in_pl', 'ip_fac_cam_sp_ex_pl']) s(t, () => 1); o.kalt = D(); z(); return o; });
+    const J = JSON.stringify(m); assert.ok(m.serie.every(x => Math.abs(x) < 1e-6), J); assert.ok(m.pl[1] > 5 && Math.abs(m.pl[0]) < 1.5 && Math.abs(m.pl[2]) < 1e-6, J); assert.ok(m.fl[2] > 5 && Math.abs(m.fl[0]) < 1e-6, J); assert.ok(m.spaet[2] < -5 && m.frueh[2] > 0 && m.frueh[2] < 3, J); assert.ok(m.kalt[2] < -2, J);
+    // echtes Pedal, Kennfeld-Anzeige, Umrechnung der Kennfelder bleibt heil
+    await p.click('#drs'); await p.locator('#dga').scrollIntoViewIfNeeded(); const b = await p.locator('#dga').boundingBox(); await p.mouse.move(b.x + 30, b.y + 10); await p.mouse.down(); await p.waitForFunction(() => parseFloat(document.querySelector('#dti div:last-child b').textContent) > 15); assert.match(await p.textContent('#dst'), /Volllast/); await p.mouse.up(); assert.equal(await p.getAttribute('#dga', 'aria-valuenow'), '0');
+    await p.click('#dkw [data-k=in]'); assert.ok(await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in_pl')); return Math.abs(P(O, m, 5) - 110) < .4; })); await p.click('#dop'); assert.equal(await p.evaluate(() => TAB), 'k'); assert.deepEqual(p.errs, []);
   } finally { ein = false; }
 });

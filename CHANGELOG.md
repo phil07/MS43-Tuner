@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v19
+- Neu unter Fahrt: „Selbst fahren“ mit Gas, Bremse und Gängen in Echtzeit. Begrenzer je Gang, Schubabschaltung, Gaspedal-Kennlinie und Launch Control kommen aus der BIN
+- Aktives Kennfeld live: zeigt, welche Felder von Zündung und VANOS du gerade fährst und welche du geändert hast
+- Neues Motormodell aus BMWs eigenen Tabellen in der BIN (Füllung, Moment, Reibung, Zündwirkungsgrad), abgeglichen auf die Werkskurven. VANOS-Änderungen werden jetzt mitgerechnet
+- Leistung: Mehr Zündung bringt laut diesen Tabellen deutlich weniger, als die App bisher angezeigt hat. Auch der Verlust mit Super 95 fällt kleiner aus
+
 ## v18
 - Fahrt: Stark gesenkte Drehzahlbegrenzer werden richtig gerechnet. Vorher wurden Werte unter 4000 U/min ignoriert, und bei 4000 bis 5500 U/min blieb das Schaltgetriebe bei Vollgas in den unteren Gängen hängen
 - Fahrt: Ohne Drehzahlbegrenzer wird bei Vollgas geschaltet, sobald der nächste Gang mehr Kraft bringt, statt bis 8000 U/min zu drehen

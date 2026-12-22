@@ -40,7 +40,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Community-Patchliste** | MS4X Community Patchlist v2.9.2 eingebaut. Jede Maßnahme hat einen eigenen Schalter, eine Einordnung für den E39 und ihre Einstellwerte |
 | **Checksummen** | Alle fünf Checksummen werden beim Speichern korrigiert und nachgeprüft (Software 430069 / 43X001) |
 | **Abstimmung** | Zündung für Super Plus 98, Vollgas-Anreicherung und VANOS-Optimierung, einzeln schaltbar unter Patches. Erkennt M54B22, M54B25, M54B30 und den M52TUB28 nach Umbau auf MS43 (ab Werk MS42); die VANOS-Werte sind nur für den M54B30 veröffentlicht und werden für die anderen übertragen |
-| **Simulation** | Leistungskurve und Probefahrt mit Schaltgetriebe oder Automatik, als Modellrechnung |
+| **Simulation** | Leistungskurve, Probefahrt und Selbstfahren mit Gas, Bremse und Gängen; Motormodell aus den Tabellen der BIN, als Schätzung |
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |
 | **BMW-Diagnose (DS2)** | Wie INPA: BMW-Fehlerspeicher der Motorsteuerung mit Häufigkeit und Zustand, schnelle Messwerte mit Klopfrücknahme je Zylinder, direkt ins Klopf-Log. Über K+DCAN-Kabel (USB, OTG-Adapter) oder Bluetooth-Stecker mit [Deep-OBD-Firmware](https://github.com/uholeschak/ediabaslib/blob/master/docs/Replacement_firmware_for_ELM327.md) |

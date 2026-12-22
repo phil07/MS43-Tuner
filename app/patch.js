@@ -81,6 +81,8 @@ const main=g=>{const C=g.P.filter(p=>/^\s*\[PATCH\]/i.test(p.t));return C.length
 function taken(g){const S=new Set();for(const h of g.X||[])if(!h.low&&est(h)===1)for(const p of h.P)for(const e of p.E)for(let k=0;k<e.z;k++)S.add(e.a+k);return S}
 const same2=(x,e,T)=>{for(let k=0;k<e.z;k++)if(!(T&&T.has(e.a+k))&&x[k]!==W[e.a+k])return false;return true},org=e=>O.subarray(e.a,e.a+e.z);
 function est(g){let on=0,off=0,n=0;const T=g.low?taken(g):null;for(const p of main(g))for(const e of p.E){n++;if(same2(e.p,e,T))on++;else if(same2(e.b||org(e),e,T))off++}return on===n?1:off===n?0:-1}
+/** Ist Patch k in BIN B eingespielt? */
+window.patchIn=(k,B)=>{const g=PG.find(g=>g.k===k);return!!g&&!!B&&main(g).every(p=>p.E.every(e=>eqb(e.p,B,e.a)))};
 const isOrig=g=>{const T=g.low?taken(g):null;return g.P.every(p=>p.E.every(e=>same2(org(e),e,T)))};
 function put(g,on){const T=taken(g);for(const p of g.P)for(const e of p.E){const x=on?e.p:(e.b||org(e));for(let k=0;k<e.z;k++)if(!T.has(e.a+k))W[e.a+k]=x[k]}}
 /** Schalten. Liefert die Namen der Patches, die dafür mit geändert wurden */

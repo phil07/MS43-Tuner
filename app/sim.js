@@ -20,11 +20,11 @@ sec.innerHTML=`<section class="cd"><h2>Auto und Sprit <small id="sfz"></small></
 <div id="sv" style="margin-top:12px"></div><div class="wl" id="sw"></div>
 <div class="st4" id="ss" style="margin-top:12px"></div><canvas id="tc"></canvas>
 <div class="lgd"><span><i style="background:var(--a)"></i>Lambda</span><span><i style="background:var(--a2)"></i>Leistung</span><span><i style="background:var(--ok)"></i>Last</span><span><i style="background:#a4a8af"></i>Tempo</span><span><i style="background:rgba(229,128,128,.6);height:10px"></i>kritisch</span><span><i style="background:rgba(222,176,106,.5);height:10px"></i>Achtung</span></div>
-<details><summary class="hint">Wie wird gerechnet?</summary><div class="nt">Verhaltensmodell, keine echte Steuergeräte- oder Getriebe-Emulation. Drehzahl- und Lastachsen kommen aus der BIN (über die Achsen-Verknüpfung der XDF). Drehmoment nach den Werksangaben des erkannten Motors (M54B22, M54B25, M54B30, M52TUB28). Vollgas = oberste Lastspalten von ${IG}, Lambda bei Vollgas = 1/(1+${FL}). Fahrzeug: E39 Limousine mit dem erkannten Motor. Höchsttempo mit Serienzustand, 16 Zoll und Super Plus ist auf die Werksangabe abgeglichen, Änderungen daran sind gerechnet. Tempo- und Drehzahlbegrenzer kommen aus der BIN. Felgen: Abrollumfang aus der Reifengröße, Gewichte sind typische Werte. Sprit: Mit Super 95 regelt das Steuergerät zwischen den Kennfeldern für 98 und 91 Oktan; mehr Oktan als 98 bringt nur mit mehr Zündung etwas.</div></details></section>`;
+<details><summary class="hint">Wie wird gerechnet?</summary><div class="nt">Verhaltensmodell, keine echte Steuergeräte- oder Getriebe-Emulation. Drehzahl- und Lastachsen kommen aus der BIN (über die Achsen-Verknüpfung der XDF). Der Serienzustand folgt den Werksangaben des erkannten Motors (M54B22, M54B25, M54B30, M52TUB28). Änderungen an Zündung, Gemisch und VANOS bei Vollgas werden mit den Motortabellen gerechnet, die BMW in der BIN hinterlegt hat (Füllung, Moment, Reibung, Zündwirkungsgrad). Fahrzeug: E39 Limousine mit dem erkannten Motor. Höchsttempo mit Serienzustand, 16 Zoll und Super Plus ist auf die Werksangabe abgeglichen, Änderungen daran sind gerechnet. Tempo- und Drehzahlbegrenzer kommen aus der BIN. Felgen: Abrollumfang aus der Reifengröße, Gewichte sind typische Werte. Sprit: Mit Super 95 regelt das Steuergerät zwischen den Kennfeldern für 98 und 91 Oktan; mehr Oktan als 98 bringt nur mit mehr Zündung etwas.</div></details></section>`;
 host.append(sec);
 const fm=n=>maps.find(m=>m.t===n);
-const BC=[[800,190],[1000,215],[1500,245],[2000,265],[2500,285],[3000,300],[3500,300],[4000,292],[4500,286],[5000,281],[5500,278],[5900,275],[6200,262],[6500,245],[6800,220],[7200,190]];
-const tb0=r=>{if(r<=BC[0][0])return BC[0][1];for(let i=1;i<BC.length;i++)if(r<=BC[i][0]){const[a,x]=BC[i-1],[b,y]=BC[i];return x+(y-x)*(r-a)/(b-a)}return 190};
+const BC=[[800,190],[1000,215],[1500,245],[2000,265],[2500,285],[3000,300],[3500,300],[4000,292],[4500,286],[5000,281],[5500,278],[5900,275],[6200,262],[6500,245],[6800,220],[7200,190],[8000,110]];
+const tb0=r=>{if(r<=BC[0][0])return BC[0][1];for(let i=1;i<BC.length;i++)if(r<=BC[i][0]){const[a,x]=BC[i-1],[b,y]=BC[i];return x+(y-x)*(r-a)/(b-a)}return 110};
 const tb=r=>tb0(r)*ekf(r);
 function ri(m,r){const A=m.Y,n=m.r;if(A.u==='rpm'&&A.o!=null){const v=[...Array(n).keys()].map(i=>lab(A,i));if(v.every(isFinite)){if(r<=v[0])return 0;for(let i=1;i<n;i++)if(r<=v[i])return i-1+(r-v[i-1])/((v[i]-v[i-1])||1);return n-1}}return Math.max(0,Math.min(n-1,(r-600)/6200*(n-1)))}
 const FLC=m=>{const c=[];if(m.X.u===LU)for(let k=0;k<m.c;k++)if(lab(m.X,k)>=LT*1.25)c.push(k);return c.length?c:[...Array(Math.min(4,m.c)).keys()].map(k=>m.c-1-k)};
@@ -38,9 +38,12 @@ if(OK<98){const t=n&&n.r*n.c>i?P(O,n,i):NaN,g=isFinite(t)?Math.min(0,t-o)*3/7:-2
 function mehrZ(){const o=OK;OK=98;let m=0;for(let r=2000;r<=6500;r+=250)m=Math.max(m,igD(W,r));OK=o;return m>.3}
 function lam(B,r){const m=fm(FL);if(!m||!B)return 1/1.1;const v=rowv(m,r,R=>P(B,m,R*m.c));return isFinite(v)&&v>-.5?1/(1+v):1/1.1}
 const gL=l=>1-1.5*(l-.88)**2;
-const tf=(g,lo,lt)=>(1+(g>=0?.015*Math.min(g,4)+.004*Math.max(0,g-4):.025*g))*gL(lt)/gL(lo);
-function prep(){const a=[];for(let n=0;n<=72;n++){const r=n*100,g=igD(W,r),g0=igD(O,r),lo=lam(O,r),lt=lam(W,r);a.push({g,g0,lo,lt,f:tf(g,lo,lt),f0:tf(g0,lo,lo)})}return a}
-const at=(T,r)=>T[Math.max(0,Math.min(72,Math.round(r/100)))];
+/* ohne Motortabellen in der BIN: nur Zündung und Gemisch, Wirkungsgrad der Zündung nach BMW-Tabelle */
+const tf=(g,lo,lt)=>MOTOR.wirk(g)*gL(lt)/gL(lo);
+/** Vollgas je 100 U/min: f = Moment jetzt, f0 = Moment Original, beide gegenüber der Werkskurve (98 Oktan) */
+let MD=null;function prep(){const a=[];MD=O&&W?MOTOR.bau(W,OK,tb):null;if(MD){for(let n=0;n<=80;n++){const r=Math.max(500,n*100),w=MD.punkt(r,1),o=MD.orig(r,1),b=tb(r);a.push({g:w.g,g0:o.g,lo:o.lam,lt:w.lam,f:w.T/b,f0:o.T/b,l:w.l})}return a}
+for(let n=0;n<=80;n++){const r=n*100,g=igD(W,r),g0=igD(O,r),lo=lam(O,r),lt=lam(W,r);a.push({g,g0,lo,lt,f:tf(g,lo,lt),f0:tf(g0,lo,lo)})}return a}
+const at=(T,r)=>T[Math.max(0,Math.min(80,Math.round(r/100)))];
 function cv(c,h){const d=devicePixelRatio||1,w=c.clientWidth||600;c.width=w*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.font='11px system-ui';return[x,w,h]}
 function ln(x,A,X,Y,col,lw,dash){x.beginPath();A.forEach((v,i)=>{i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v))});x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash||[]);x.stroke();x.setLineDash([])}
 function grid(x,w,h,p,n){x.strokeStyle='#242a37';x.lineWidth=1;for(let i=0;i<=n;i++){const y=p.t+(h-p.t-p.b)*i/n;x.beginPath();x.moveTo(p.l,y);x.lineTo(w-p.r,y);x.stroke()}}
@@ -129,7 +132,7 @@ const pc=pcurve(),wl=[],c=edges(A,'cr'),m=edges(A,'ma'),k=edges(A,'kn');
 if(c)wl.push(['e',`${c}× kritisch: zu mager (λ > 1,00) oder viel zu früh gezündet unter Last.`]);
 if(m)wl.push(['w',`${m}× zu mager bei Vollgas (λ > 0,95) – Motor wird heiß.`]);
 if(k)wl.push(['w',`${k}× Klopfgefahr (Zündung > +3° unter Last) – nur mit mindestens 98 Oktan.`]);
-for(const[n,L,b]of window.stillgelegt?.()||[])if(b)wl.push(['w',`„${n}“ macht wirkungslos: ${L.slice(0,4).join(', ')}. Diese Rechnung zählt es trotzdem mit, im Auto ist die Wirkung nicht da.`]);
+for(const[n,L,b]of window.stillgelegt?.()||[])if(b||MD)wl.push(['w',`„${n}“ macht wirkungslos: ${L.slice(0,4).join(', ')}. ${MD?'Das ist hier schon eingerechnet.':'Diese Rechnung zählt es trotzdem mit, im Auto ist die Wirkung nicht da.'}`]);
 if(OK<98&&O&&mehrZ())wl.push(['w','Mehr Zündung eingestellt, aber Super 95 gewählt: Die Klopfregelung nimmt sie wieder zurück. Für diese Abstimmung Super Plus tanken.']);
 if(Math.max(...A.map(o=>o.ld))>1389)wl.push(['e','Last über Seriengrenze 1389 mg/Hub.']);
 if(S.gbn==='AT'){
@@ -141,11 +144,13 @@ let pf='st',last=null;
 const HO={95:'Vom Werk zugelassen. Das Steuergerät nimmt Zündung zurück, dadurch etwas weniger Leistung. Mehr Zündung in der Abstimmung bringt damit nichts.',98:'Dafür nennt BMW die Leistung. Grundlage der Serien-Kennfelder.',102:'Mit Serien-Zündung keine Mehrleistung, das Steuergerät stellt nicht früher als sein Kennfeld. Bei mehr Zündung gibt es mehr Abstand zum Klopfen.'};
 function wahl(){const e=(O&&engine())||ENG[0],f=FE.find(x=>x.z===fz);$('sfz').textContent='E39 '+FZ[e.n].n+' Limousine, Motor '+e.n;$('sfr').textContent=f.n;$('sf').innerHTML=FE.map(x=>`<button data-f="${x.z}"${x.z===fz?' class="on"':''}>${x.z}″</button>`).join('');
 $('gb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.g===gb));$('so').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.o===OK));$('soh').textContent=HO[OK]}
-const neu=()=>{try{localStorage[KS]=JSON.stringify({g:gb,f:fz,o:OK})}catch(e){}wahl();pcurve();run()};
+const neu=()=>{try{localStorage[KS]=JSON.stringify({g:gb,f:fz,o:OK})}catch(e){}wahl();pcurve();run();window.driveNeu?.()};
 $('gb').onclick=e=>{const b=e.target.closest('button');if(b){gb=b.dataset.g;neu()}};$('sf').onclick=e=>{const b=e.target.closest('button');if(b){fz=+b.dataset.f;neu()}};$('so').onclick=e=>{const b=e.target.closest('button');if(b){OK=+b.dataset.o;neu()}};
 const run=()=>{last=sim(pf,gb);show(last)};
+/* für „Selbst fahren“ (drive.js) */
+window.FAHRT={sec,tb,Fr,upm,cv,kon,wagen:()=>auto(gb,W||O),motor:()=>O&&W?MOTOR.bau(W,OK,tb):null,get gb(){return gb},get okt(){return OK}};
 $('go').onclick=run;$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;pf=b.dataset.p;$('sp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));run()};
-const _w=warns;window.warns=function(){_w();if(!window.TAB||TAB==='f')try{wahl();pcurve()}catch(e){}};
+const _w=warns;window.warns=function(){_w();if(!window.TAB||TAB==='f')try{wahl();pcurve();window.driveNeu?.()}catch(e){}};
 addEventListener('resize',()=>{if(TAB!=='f')return;wahl();pcurve();if(last)run()});
 wahl();pcurve();READY.then(()=>{wahl();run()});
 window.simTest=(g,f,o,p)=>{const a=[gb,fz,OK];gb=g;fz=f;OK=o;const S=sim(p||'vl',g);[gb,fz,OK]=a;return{vm:S.vm,vm0:S.vm0,t100:S.t100,vEnde:S.out.at(-1).v,gang:S.out.at(-1).gi+1,rpm:S.out.at(-1).rpm,kw:Math.max(...S.out.map(o=>o.kw)),d:S.pr.d,cA:S.g.cA,h:S.g.h,s:S.g.s,vl:S.g.vl}};
