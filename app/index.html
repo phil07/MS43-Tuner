@@ -42,22 +42,28 @@ h3{font-size:14px;font-weight:600;margin:24px 0 10px}
 #ex{display:none}.on-b #ex{display:flex}#exh{display:none}.on-b #exh{display:block}
 #hd>small{color:var(--m);font:12px var(--mo);word-break:break-all}
 .em{padding:28px 10px;text-align:center;color:var(--m)}
-#tb{overflow:auto;margin:14px -18px;padding:0 18px}
+#tb{overflow:auto;margin:14px -18px 12px;max-height:54vh;overscroll-behavior-x:contain;-webkit-user-select:none;user-select:none}
+#tb tr:first-child td{position:sticky;top:0;z-index:2;background:var(--p2)}#tb td.rh,#tb td.cn{position:sticky;left:0;z-index:1;background:var(--p2);padding-left:18px;min-width:64px}#tb tr:first-child td.cn{z-index:3}#tb td.rh{box-shadow:-3px 0 var(--p2)}#tb td.cn{box-shadow:-3px 0 var(--p2),0 -3px var(--p2)}#tb td.h{cursor:pointer}
+td.z{color:#6d727b}
+#gw{margin-top:14px}#gr{touch-action:pan-y;margin:0 0 6px}#vb{margin-top:16px;justify-content:space-between}#gb2.on{border-color:var(--a);color:var(--a)}
+.lb{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--m);margin:22px 0 8px}.lb span{color:var(--t)}#pn .st4{margin-top:20px}
+.sg.wd{display:flex}.sg.wd button{flex:1;min-width:0;padding:6px 4px;font-size:14px}
+.stp label{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--b);border-radius:10px;background:var(--p);min-height:52px}.stp label:focus-within{border-color:var(--a)}
+.stp label input#am{border:0;background:none;outline:none;min-height:0;width:110px;text-align:center;font-size:24px;font-weight:600;padding:4px}.stp label span{color:var(--m);font-size:18px}.stp label span:empty{display:none}
+.stp.fx{grid-template-columns:1fr 120px}.stp.fx button{font-size:15px;font-weight:600}
+.qk{display:grid;grid-template-columns:repeat(4,1fr)}.qk button{padding:4px}.tk{margin-top:0}
 table{border-collapse:separate;border-spacing:1px;font-size:12.5px}
 td{border-radius:3px;padding:9px 8px;text-align:right;min-width:50px;cursor:pointer;color:#fff}
 td.h{background:none;color:var(--m);font-size:11.5px;cursor:default}td.hl{color:var(--wa)}
-td.s{outline:2px solid #fff;outline-offset:-1px}
+td.s{outline:2px solid #fff;outline-offset:-2px;border-radius:0}
 td.u{box-shadow:inset 0 -4px #8fe3b8}td.d{box-shadow:inset 0 -4px #ff9d9d}
-.lg2{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--m);position:sticky;left:0;max-width:calc(100vw - 60px)}.lg2 span{display:inline-flex;align-items:center;gap:7px}.lg2 i{width:84px;height:8px;border-radius:4px}.lg2 .u,.lg2 .d{width:16px;height:4px;background:#8fe3b8}.lg2 .d{background:#ff9d9d}
+.lg2{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--m)}.lg2 span{display:inline-flex;align-items:center;gap:7px}.lg2 i{width:84px;height:8px;border-radius:4px}.lg2 .u,.lg2 .d{width:16px;height:4px;background:#8fe3b8}.lg2 .d{background:#ff9d9d}
 .st4{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 0}
 .st4 div{padding:0 6px 0 14px;border-left:1px solid var(--b);min-width:0}.st4 div:nth-child(3n+1){padding-left:0;border:0}
 .st4 small{display:block;font-size:12.5px;color:var(--m)}
 .st4 b{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.st4 b small{display:inline;font-size:12.5px;font-weight:400;letter-spacing:0}
 .stp{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;margin:20px 0 8px}
 .stp button{font-size:24px;font-weight:400;padding:0;min-height:52px}
-.stp div{text-align:center}.stp div b{font-size:28px;font-weight:600;letter-spacing:-.02em}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--er),var(--b) 50%,var(--ok));outline:none;margin:18px 0 20px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--t);border:0}
 input[type=checkbox]{accent-color:var(--a);width:20px;height:20px}
 input[type=text],input[type=number],select{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:10px 12px;font:inherit;outline:none;min-height:44px;min-width:0;max-width:100%}
 input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--a)}
@@ -107,7 +113,7 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 <div class="hint" style="margin-top:8px">Erwartung: nur wenige PS mehr. Danach mit INPA oder einem Logger die Klopfrücknahme bei Vollgas prüfen – nimmt sie mehr als 1–2° zurück, den Vorschlag wieder zurücknehmen.</div></section>
 <div id="x4"></div>
 <section class="cd"><h2>Wichtige Kennfelder <small>Zum Ansehen und Ändern antippen</small></h2><div id="fav"></div></section>
-<section class="cd" id="ed"><div id="hd"></div><div id="tb"></div><div id="pn"></div></section>
+<section class="cd" id="ed"><div id="hd"></div><div class="row" id="vb"><div class="sg"><button data-v="w">Werte</button><button data-v="d">Änderung</button><button data-v="p">in %</button></div><button id="gb2">Diagramm</button></div><div id="gw"><canvas id="gr"></canvas><div class="hint" id="gt"></div></div><div id="tb"></div><div id="tl"></div><div id="pn"></div></section>
 <div id="x2"></div>
 <div id="x3"></div>
 <details class="cd"><summary>Alle Kennfelder, Vergleich, Checksummen</summary>
@@ -121,7 +127,7 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 </details>
 </main>
 <footer>Simulation und Analyse, kein Ersatz für Prüfstand. Vor dem Flashen die gespeicherte BIN zusätzlich mit mscoder oder MS4x Flasher prüfen. Mehr Zündung nur mit Super Plus (98 Oktan). Änderungen an Abgaswerten können die Betriebserlaubnis betreffen.</footer>
-<script src="icons.js"></script><script src="version.js"></script><script src="store.js"></script>
+<script src="icons.js"></script><script src="edit.js"></script><script src="version.js"></script><script src="store.js"></script>
 <script>
 document.querySelectorAll('[data-ic]').forEach(e=>e.outerHTML=I(e.dataset.ic));
 const $=i=>document.getElementById(i),K='ms43v2_';
@@ -139,7 +145,7 @@ const ver=B=>B&&B.length===0x80000&&['430069','43X001'].find(v=>String.fromCharC
 const calc=(B,c)=>c.z===4?SUM(B,c):CRC(B,c),sto=(B,c)=>c.z===4?r32(B,c.o):r16(B,c.o);
 function check(B){return CK.map(c=>{let v,e='';try{v=calc(B,c)}catch(x){e=String(x)}return{c,st:sto(B,c),v,ok:!e&&v===sto(B,c),e}})}
 function fix(B){if(!ver(B))throw'Korrektur nur für 512-KB-BIN mit Software 430069 / 43X001.';const C=Uint8Array.from(B);for(const c of CK){const v=calc(C,c);for(let k=0;k<c.z;k++)C[c.o+k]=(v>>>(8*k))&255}const bad=check(C).filter(x=>!x.ok);if(bad.length)throw'Nach der Korrektur weiter falsch: '+bad.map(x=>x.c.n).join(', ');return C}
-let FN='ms43',AE=false;
+let FN='ms43';
 function sv(b,n){if(window.MS43A){const r=new FileReader();r.onload=()=>MS43A.save(n,r.result.split(',')[1],b.type);r.readAsDataURL(b);return}
 const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4e3)}
 function exp(){if(!O)return;if($('stc').className=='e'&&!confirm('Es gibt kritische Warnungen. Trotzdem speichern?'))return;
@@ -160,7 +166,7 @@ const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rd=f=>new Promise((y,n)=>{const r=new FileReader();r.onload=()=>y(new Uint8Array(r.result));r.onerror=n;r.readAsArrayBuffer(f)});
 const rv=(B,o,n,le,sg)=>{if(!B||o<0||o+n>B.length)return NaN;let v=0;for(let k=0;k<n;k++)v=v*256+B[o+(le?n-1-k:k)];if(sg&&v>=2**(8*n-1))v-=2**(8*n);return v};
 const TF=ed=>{const t=parseInt(ed?.getAttribute('mmedtypeflags')||'0',16);return{le:!!(t&2)||DLE,sg:!!(t&1)||DSG}};
-const FXC={},fx=eq=>FXC[eq]||(FXC[eq]=fx0(eq)),fx0=eq=>{if(!eq||!/^[X0-9+\-*\/.() ]+$/.test(eq)||/X[0-9.]/.test(eq))return x=>x;try{return new Function('X','return '+eq)}catch(e){return x=>x}};
+const FXC={},fx=eq=>FXC[eq]||(FXC[eq]=fx0(eq)),fx0=eq=>{eq=(eq||'').replace(/\bX0*\b/gi,'X');if(!eq||!/^(?:X|\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[+\-*\/() ])+$/i.test(eq))return x=>x;try{return new Function('X','return '+eq)}catch(e){return x=>x}};
 const desc=(e,n)=>{if(!e)return{o:null,n,u:'',q:''};const li=e.querySelector('embedinfo[type="3"]')?.getAttribute('linkobjid'),L=li&&LK[parseInt(li,16)],src=L?L.querySelector('XDFAXIS[id="z"]'):e,ed=src?.querySelector('EMBEDDEDDATA');return{o:ed?.hasAttribute('mmedaddress')?XB+parseInt(ed.getAttribute('mmedaddress'),16):null,b:ed?((+ed.getAttribute('mmedelementsizebits'))||DBY*8)/8:DBY,q:src?.querySelector('MATH')?.getAttribute('equation')||'',u:e.querySelector('units')?.textContent||'',n,...TF(ed)}};
 const off=(m,i)=>m.a-base+i*m.b;
 const lab=(d,i)=>d.o==null?i:d.f(rv(O,d.o-base+i*d.b,d.b,d.le,d.sg));
@@ -168,7 +174,7 @@ const fa=v=>isFinite(v)?String(+v.toFixed(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2
 const ldv=(m,i)=>m.X.u==LU?lab(m.X,i%m.c):m.Y.u==LU?lab(m.Y,Math.floor(i/m.c)):NaN;
 const P=(B,m,i)=>m.f(rv(B,off(m,i),m.b,m.le,m.sg));
 const inv=(m,p)=>{const f0=m.f(0),s=m.f(1)-f0;return s?(p-f0)/s:NaN};
-const res=m=>Math.abs(m.f(1)-m.f(0))||1,spn=(m,o)=>/iga/.test(m.t)?10:Math.max(40*res(m),Math.min(20,Math.abs(o)*.5));
+const res=m=>Math.abs(m.f(1)-m.f(0))||1;
 function setRaw(m,i,v){const o=off(m,i),N=2**(8*m.b);v=Math.round(v);v=m.sg?Math.max(-N/2,Math.min(N/2-1,v)):Math.max(0,Math.min(N-1,v));if(v<0)v+=N;if(o<0||o+m.b>W.length)return;for(let k=0;k<m.b;k++){W[o+(m.le?k:m.b-1-k)]=v%256;v=Math.floor(v/256)}}
 function parse(t){
 const d=new DOMParser().parseFromString(t,'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
@@ -205,7 +211,7 @@ if(u.length!==524288&&u.length!==65536)return st('Die BIN hat '+u.length+' Byte 
 O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);ui();return true}
 function setXdf(t){const L=parse(t);if(!L.length){st('In der XDF wurden keine Kennfelder gefunden.');return false}
 if(/<XDFPATCH\b/.test(t)&&!L.some(m=>fv(m))){st('Das ist eine Patchliste. Hier wird die Kennfeld-XDF gebraucht (MS430069, 512 KB).');return false}
-maps=L;cur=null;sel=-1;DB.set({x:t,mc:{v:APP_VERSION,L:dry(L)}}).catch(full);list();ui();return true}
+maps=L;cur=null;edReset();DB.set({x:t,mc:{v:APP_VERSION,L:dry(L)}}).catch(full);list();ui();return true}
 const fk=f=>f.name+f.size+'_'+f.lastModified;
 async function ldB(f){if(!f)return;const k=fk(f);if(k===kb)return;kb=k;const u=await rd(f);if(O&&W.some((v,i)=>v!==O[i])&&!confirm('Neue BIN laden? Deine Änderungen an der bisherigen BIN gehen dabei verloren.'))return;const n=FN;FN=f.name;if(!setBin(u))FN=n}
 async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window.setXdf(await f.text()))$('nx').textContent=f.name}
@@ -221,24 +227,6 @@ $('list').innerHTML=L.slice(0,400).map(([m,i])=>`<div data-i="${i}">${esc(m.t)} 
 /* Farbskala mit fester Bedeutung: blau = niedrigster, grün/gelb = mittlerer, rot = höchster Wert des Kennfelds */
 const HS=[[0,212,42,30],[.35,165,36,27],[.6,82,36,28],[.8,38,56,33],[1,6,52,40]];
 function heat(t){t=Math.max(0,Math.min(1,t));let i=1;while(i<HS.length-1&&t>HS[i][0])i++;const a=HS[i-1],b=HS[i],k=(t-a[0])/(b[0]-a[0]),m=n=>(a[n]+(b[n]-a[n])*k).toFixed(1);return`hsl(${m(1)} ${m(2)}% ${m(3)}%)`}
-function redrawTb(){const m=cur;if(!m||!O)return $('tb').innerHTML='';
-const n=m.r*m.c,V=[];let lo=1/0,hi=-1/0;for(let i=0;i<n;i++){const v=P(W,m,i);V.push(v);if(isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
-let h='<table><tr><td class="h"></td>';for(let c=0;c<m.c;c++){const v=lab(m.X,c);h+=`<td class="h${m.X.u==LU&&v>=LT?' hl':''}">${fa(v)}</td>`}h+='</tr>';
-for(let r=0;r<m.r;r++){const v=lab(m.Y,r);h+=`<tr><td class="h${m.Y.u==LU&&v>=LT?' hl':''}">${fa(v)}</td>`;
-for(let c=0;c<m.c;c++){const i=r*m.c+c,p=V[i],d=p-P(O,m,i),t=hi>lo?(p-lo)/(hi-lo):.5;
-h+=`<td data-i="${i}" style="background:${heat(isFinite(t)?t:0)}" class="${i===sel?'s':''} ${d>1e-6?'u':d<-1e-6?'d':''}">${fmt(p)}</td>`}h+='</tr>'}
-const ax=a=>a.u?` ${a.u==LU?'Last mg/Hub':a.u==='rpm'?'Drehzahl U/min':a.u}`:'';$('tb').innerHTML=h+'</table>'+(m.r*m.c>1?`<div class="lg2"><span>${fmt(lo)}<i style="background:linear-gradient(90deg,${[0,.2,.4,.6,.8,1].map(heat).join()})"></i>${fmt(hi)}</span><span><i class="u"></i>erhöht</span><span><i class="d"></i>verringert</span></div><div class="hint" style="margin-top:6px;position:sticky;left:0">Spalten:${ax(m.X)||' –'} · Zeilen:${ax(m.Y)||' –'}${m.X.u==LU||m.Y.u==LU?` · <span style="color:var(--wa)">orange</span> = hohe Last ab ${LT} mg/Hub`:''}</div>`:'')}
-const sg=v=>(v>0?'+':'')+fmt(v);
-function tiles(){const m=cur,i=sel>=0?sel:0,p=P(W,m,i),o=P(O,m,i);return`<div class="st4"><div><small>Jetzt</small><b id="tv">${fmt(p)}</b></div><div><small>Original</small><b>${fmt(o)}</b></div><div><small>Änderung</small><b id="td">${sg(p-o)}</b></div></div>`}
-function pnl(){const m=cur;if(!m||!O)return $('pn').innerHTML='';
-const one=m.r*m.c===1;if(one)sel=0;
-if(sel<0)return $('pn').innerHTML=`<div class="em" style="padding:12px">Zum Ändern ein Feld in der Tabelle antippen.</div>`;
-const o0=P(O,m,sel),sp=+spn(m,o0).toPrecision(3),dv=Math.max(-sp,Math.min(sp,P(W,m,sel)-o0))||0;
-$('pn').innerHTML=`${tiles()}<div class="stp"><button id="mi" aria-label="Weniger">−</button><div><small class="hint">Änderung zum Original</small><br><b id="dv">${sg(dv)}</b></div><button id="pu" aria-label="Mehr">+</button></div><input type="range" id="dl" min="${-sp}" max="${sp}" step="${res(m)}" value="${dv}"><div class="row">${one?'':'<label class="c"><input type="checkbox" id="al"'+(AE?' checked':'')+'> ganzes Kennfeld gleich ändern</label>'}<button id="rs">Kennfeld zurücksetzen</button></div><details><summary class="hint">Technische Details</summary><div class="hint" style="font-family:var(--mo);margin-top:6px">Zeile ${fa(lab(m.Y,Math.floor(sel/m.c)))} · Spalte ${fa(lab(m.X,sel%m.c))} · Raw 0x<span id="tr">${rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase()}</span> · Adresse ${hx(off(m,sel)+base)} · ${m.b*8}-bit</div></details>`}
-function delta(d){const m=cur;if(!m||!O||sel<0)return;const all=$('al')?.checked,ids=all?[...Array(m.r*m.c).keys()]:[sel];
-for(const i of ids){const v=inv(m,P(O,m,i)+d);if(isFinite(v))setRaw(m,i,v)}
-const p=P(W,m,sel),o=P(O,m,sel);$('tv').textContent=fmt(p);$('td').textContent=sg(p-o);$('dv').textContent=sg(p-o);if($('tr'))$('tr').textContent=rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase();redrawTb();warns()}
-function resetMap(){const m=cur;if(!m||!O)return;const s=off(m,0),e=s+m.r*m.c*m.b;if(s>=0&&e<=W.length){W.set(O.subarray(s,e),s);save();ui()}}
 function reg(a){a+=base;return a<0x10000?'Boot':a<0x70000?'Prog':'Cal'}
 function mapOf(x){return maps.filter(m=>{const s=m.a-base;return x.a<s+m.r*m.c*m.b&&x.b>=s}).slice(0,2).map(m=>m.t).join(', ')}
 function warns(){const o=[];let n=0;
@@ -270,7 +258,7 @@ const VS=[{t:'ip_iga_ron_98_pl_ivvt__n__maf',fn:(m,i)=>{const r=lab(m.Y,Math.flo
 function vor(on){if(!O)return;if(on&&!confirm('Nur mit Super Plus (98 Oktan) fahren. Eigene Änderungen in diesen Feldern werden überschrieben. Vorschlag anwenden?'))return;let n=0;
 for(const v of VS){const m=maps.find(x=>x.t===v.t);if(!m)continue;for(let i=0;i<m.r*m.c;i++){const t=v.fn(m,i);if(t==null)continue;if(on){const r=inv(m,t);if(isFinite(r)){setRaw(m,i,r);n++}}else{const o=off(m,i);W.set(O.subarray(o,o+m.b),o);n++}}}
 save();ui();$('go')?.click();st(on?`Vorschlag angewendet: ${n} Werte geändert`:'Vorschlag zurückgenommen');window.goTab?.('s')}
-function pick(i){cur=maps[i];sel=-1;AE=false;ui();window.goTab?.('k');$('ed').scrollIntoView({behavior:'smooth',block:'start'})}
+function pick(i){cur=maps[i];edReset();ui();window.goTab?.('k');$('ed').scrollIntoView({behavior:'smooth',block:'start'})}
 $('fb').onchange=e=>ldB(e.target.files[0]);$('fx').onchange=e=>ldX(e.target.files[0]);
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
@@ -281,10 +269,7 @@ $('sc').onchange=list;
 $('qc').onclick=e=>{const b=e.target.closest('button');if(b){$('fl').value=b.dataset.q;$('fl').oninput()}};
 $('fav').onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)};
 $('list').onclick=e=>{const d=e.target.closest('[data-i]');if(d)pick(+d.dataset.i)};
-$('tb').onclick=e=>{const t=e.target.closest('td[data-i]');if(t){sel=+t.dataset.i;redrawTb();pnl()}};
-$('pn').oninput=e=>{if(e.target.id==='dl')delta(+e.target.value)};
-$('pn').onchange=e=>{if(e.target.id==='al')AE=e.target.checked;if(e.target.id==='dl')save(),ui()};
-$('pn').onclick=e=>{const id=e.target.id;if(id==='rs')resetMap();if(id==='mi'||id==='pu'){const s=$('dl'),v=Math.max(+s.min,Math.min(+s.max,+s.value+(id==='pu'?1:-1)*res(cur)));s.value=v;delta(v);save();ui()}};
+edInit();
 $('dg').onclick=diff;$('dc').onclick=csv;$('ex').onclick=exp;$('va').onclick=()=>vor(1);$('vu').onclick=()=>vor(0);$('ckd').ontoggle=()=>{if($('ckd').open)$('cw').innerHTML=ckui()};
 $('un').onclick=()=>step(UD,RD,'a','Rückgängig gemacht');$('re').onclick=()=>step(RD,UD,'b','Wiederholt');
 /* Start: gespeicherten Stand laden. Die Module warten auf READY. */

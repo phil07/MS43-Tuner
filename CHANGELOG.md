@@ -2,6 +2,16 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v6
+Neuer Kennfeld-Editor nach dem Vorbild von TunerPro:
+- Werte um einen festen Betrag, um Prozent oder auf einen Festwert ändern
+- Auswahl: Feld, Zeile, Spalte, freier Bereich oder ganzes Kennfeld
+- Werkzeuge: Glätten, Verlauf zwischen Eckwerten, Kopieren und Einfügen, Auswahl auf Original
+- Ansichten: Werte, Änderung und Änderung in Prozent
+- Diagramm: Linie mit Original oder drehbare 3D-Fläche
+- Zeilen- und Spaltenköpfe bleiben beim Scrollen sichtbar
+- Behoben: Einige Konstanten zeigten Rohwerte, weil ihre Formel in der XDF nicht erkannt wurde
+
 ## v5
 - Neue, ruhige Gestaltung: eine Akzentfarbe, einheitliche Symbole, weniger Rahmen
 - Kennfelder als übersichtliche Liste, mit Farblegende (blau = niedrig, rot = hoch) und Markierung für erhöhte und verringerte Werte

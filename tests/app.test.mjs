@@ -89,17 +89,43 @@ const XDF = `<XDFFORMAT><XDFHEADER><BASEOFFSET offset="458752"/><DEFAULTS datasi
 const loadXdf = p => p.setInputFiles('#fx', { name: 'test.xdf', mimeType: 'text/xml', buffer: Buffer.from(XDF) });
 const cells = p => p.evaluate(() => [...W.subarray(0x71000, 0x71006)]);
 
-test('Ganzes Kennfeld bleibt nach +/− gewählt; Rückgängig und Wiederholen', async () => {
+test('Ganzes Kennfeld ändern; Rückgängig und Wiederholen', async () => {
   const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k');
-  await p.click('#fav button'); await p.click('#tb td[data-i="1"]'); await p.check('#al');
+  await p.click('#fav button'); await p.click('#tb td[data-i="1"]'); await p.click('#pn [data-s=a]');
   await p.click('#pu'); await p.click('#pu');
-  assert.ok(await p.isChecked('#al'));
   assert.deepEqual(await cells(p), [2, 2, 2, 2, 2, 2]);
   await p.click('#un'); assert.deepEqual(await cells(p), [1, 1, 1, 1, 1, 1]);
   await p.click('#un'); assert.deepEqual(await cells(p), [0, 0, 0, 0, 0, 0]);
   assert.ok(await p.isDisabled('#un'));
   await p.click('#re'); assert.deepEqual(await cells(p), [1, 1, 1, 1, 1, 1]);
   assert.deepEqual(p.errs, []);
+});
+
+test('Editor: Prozent, Festwert, Zeile, Bereich, Verlauf, Kopieren, Original', async () => {
+  const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k'); await p.click('#fav button');
+  const cell = i => p.click(`#tb td[data-i="${i}"]`), set = async v => { await p.fill('#am', String(v)); };
+  await p.click('#tb td[data-r="0"]'); await p.click('#pn [data-o=f]'); await set('37,5'); await p.click('#fs');      // Zeile 1 auf 37,5 = Rohwert 100
+  assert.deepEqual(await cells(p), [100, 100, 100, 0, 0, 0]);
+  await p.click('#pn [data-o=p]'); await set(10); await p.click('#pu');
+  assert.deepEqual(await cells(p), [110, 110, 110, 0, 0, 0]);
+  await p.click('#tb td[data-c="1"]'); await p.click('#mi');                                                             // Spalte 2: −10 %, 0 bleibt 0
+  assert.deepEqual(await cells(p), [110, 99, 110, 0, 0, 0]);
+  await cell(2); await p.click('#pn [data-t=orig]'); assert.deepEqual(await cells(p), [110, 99, 0, 0, 0, 0]);
+  await p.click('#tb td[data-r="0"]'); await p.click('#pn [data-t=lin]'); assert.deepEqual(await cells(p), [110, 55, 0, 0, 0, 0]);
+  await p.click('#pn [data-t=copy]'); await cell(3); await p.click('#pn [data-t=paste]'); assert.deepEqual(await cells(p), [110, 55, 0, 110, 55, 0]);
+  await cell(1); await p.click('#pn [data-s=b]'); await cell(5); assert.match(await p.textContent('#pn .lb span'), /4 Felder/);
+  await p.click('#pn [data-o=w]'); await set('0.1'); await p.click('#pu');                                              // kleiner als ein halber Schritt
+  assert.deepEqual(await cells(p), [110, 55, 0, 110, 55, 0]); assert.match(await p.textContent('#to'), /kleiner als ein Schritt/);
+  await set('0.75'); await p.click('#pu'); assert.deepEqual(await cells(p), [110, 57, 2, 110, 57, 2]);
+  await p.click('#vb [data-v=d]'); assert.match(await p.textContent('#tb td[data-i="2"]'), /\+0\.75/);
+  await p.click('#gb2'); assert.ok(await p.isVisible('#gr'));
+  assert.deepEqual(p.errs, []);
+});
+
+test('Prozent erhöht auch negative Werte; XDF-Formeln mit X000 und e-Schreibweise', async () => {
+  const p = await open(); await loadBin(p);
+  const r = await p.evaluate(() => { cur = { t: 'x', d: '', a: 0x71000, b: 1, r: 1, c: 2, f: x => x, sg: true, le: true, X: { o: null, u: '' }, Y: { o: null, u: '' } }; W[0x71000] = 256 - 20; W[0x71001] = 20; sel = 0; ED.sc = 'a'; ED.op = 'p'; ED.am.p = '10'; ED.ok = cur; edStep(1); return [P(W, cur, 0), P(W, cur, 1), fx('0.1*X000')(50), fx('0.5*X+1e-007')(4).toFixed(3), fx('x')(3), fx('alert(1)')(9)]; });
+  assert.deepEqual(r, [-18, 22, 5, '2.000', 3, 9]);
 });
 
 test('Dateien und Änderungen überstehen einen Neustart', async () => {

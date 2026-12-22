@@ -34,7 +34,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 
 | Funktion | Beschreibung |
 | --- | --- |
-| **Kennfeld-Editor** | Zündung, Einspritzung, VANOS und alle weiteren Kennfelder der XDF, mit Vergleich zum Original, Warnungen, Rückgängig und Wiederholen |
+| **Kennfeld-Editor** | Feld, Zeile, Spalte, Bereich oder alles ändern: um einen Wert, um Prozent oder auf einen Festwert. Glätten, Verlauf, Kopieren und Einfügen, Vergleich zum Original, 3D-Diagramm, Warnungen, Rückgängig und Wiederholen |
 | **Community-Patchliste** | MS4X Community Patchlist v2.9.2 eingebaut. Jede Maßnahme hat einen eigenen Schalter, eine Einordnung für den E39 und ihre Einstellwerte |
 | **Checksummen** | Alle fünf Checksummen werden beim Speichern korrigiert und nachgeprüft (Software 430069 / 43X001) |
 | **Vorschlag M54B30** | Kleine, umkehrbare Anpassung für Super Plus 98 |
