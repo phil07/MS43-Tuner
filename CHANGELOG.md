@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v4
+- Änderungen gehen nicht mehr verloren, wenn die App direkt danach geschlossen wird
+
+Neu seit v2: fünf Bereiche, Rückgängig und Wiederholen, schnellerer Start, mehr Speicherplatz.
+
 ## v3
 - Fünf Bereiche mit Leiste unten statt einer langen Seite
 - Rückgängig und Wiederholen für alle Änderungen, auch für Patches

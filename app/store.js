@@ -10,5 +10,5 @@ async function migrate(){const L=localStorage,old=['o','w','x','n','p','pn'].fil
 if(await get('o')==null&&await get('x')==null){const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),v={};
 for(const k of old)v[k]=k==='o'||k==='w'?b(L[K+k]):L[K+k];if(!v.pn)delete v.p;await set(v)}
 old.forEach(k=>L.removeItem(K+k))}
-async function start(){await migrate();const[o,w,n,mc]=await Promise.all(['o','w','n','mc'].map(get));return{o,w,n,mc}}
+async function start(){await migrate();const[o,w,n,mc,id]=await Promise.all(['o','w','n','mc','id'].map(get));return{o,w,n,mc,id}}
 return{get,set,clear,start}})();

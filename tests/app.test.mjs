@@ -105,9 +105,25 @@ test('Ganzes Kennfeld bleibt nach +/− gewählt; Rückgängig und Wiederholen',
 test('Dateien und Änderungen überstehen einen Neustart', async () => {
   const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k');
   await p.click('#fav button'); await p.click('#tb td[data-i="0"]'); await p.click('#pu');
+  await p.waitForFunction(async () => (await DB.get('x')) && (await DB.get('o')));
   await p.reload(); await p.waitForFunction(() => O && document.querySelector('#fav button'));
   assert.deepEqual(await cells(p), [1, 0, 0, 0, 0, 0]);
   assert.equal(await p.evaluate(() => P(W, maps.find(m => !m.pl), 0)), 0.375);
+  assert.deepEqual(p.errs, []);
+});
+
+test('Änderung bleibt erhalten, auch wenn die App vor dem Ende des Speicherns schließt', async () => {
+  const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k');
+  await p.waitForFunction(async () => (await DB.get('x')) && (await DB.get('id')));
+  await p.click('#fav button'); await p.click('#tb td[data-i="0"]');
+  await p.evaluate(() => { DB.set = () => new Promise(() => {}); });   // Schreiben wird nie fertig
+  await p.click('#pu'); await p.reload(); await p.waitForFunction(() => O);
+  assert.deepEqual(await cells(p), [1, 0, 0, 0, 0, 0]);
+  await p.waitForFunction(() => !localStorage.ms43v2_j);
+  // Zwischenspeicher einer anderen BIN wird verworfen
+  await p.evaluate(() => { localStorage.ms43v2_j = JSON.stringify({ b: 'fremd', i: [0x71001], v: [9] }); });
+  await p.reload(); await p.waitForFunction(() => O);
+  assert.deepEqual(await cells(p), [1, 0, 0, 0, 0, 0]);
   assert.deepEqual(p.errs, []);
 });
 

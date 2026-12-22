@@ -176,17 +176,23 @@ return hyd(o)}
 function hyd(L){for(const m of L){m.f=fx(m.q);m.X.f=fx(m.X.q);m.Y.f=fx(m.Y.q)}return L}
 const dry=L=>L.map(m=>({...m,f:0,X:{...m.X,f:0},Y:{...m.Y,f:0}}));
 const full=e=>st('Speichern auf dem Gerät fehlgeschlagen: '+(e?.message||e));
+/* IndexedDB schreibt verzögert. Bis das bestätigt ist, liegt die Änderung sofort gesichert im localStorage (KJ). */
+const KJ=K+'j';let BID='',wn=0;
+function putW(){const n=++wn;try{const i=[],v=[];for(let k=0;k<W.length&&i.length<=1e5;k++)if(W[k]!==O[k]){i.push(k);v.push(W[k])}
+if(i.length<=1e5)localStorage[KJ]=JSON.stringify({b:BID,i,v});else localStorage.removeItem(KJ)}catch(e){try{localStorage.removeItem(KJ)}catch(x){}}
+DB.set({w:W}).then(()=>{if(n===wn)localStorage.removeItem(KJ)}).catch(full)}
+function journal(){const t=localStorage[KJ];if(!t)return;try{const j=JSON.parse(t);if(j.b===BID){W=Uint8Array.from(O);j.i.forEach((o,n)=>W[o]=j.v[n]);putW()}else localStorage.removeItem(KJ)}catch(e){localStorage.removeItem(KJ)}}
 /* Verlauf: jede gespeicherte Änderung als Liste geänderter Bytes */
 let UD=[],RD=[],SN=null;
 function hist(){if(!SN||SN.length!==W.length){SN=Uint8Array.from(W);UD=[];RD=[];return}
 const i=[];for(let k=0;k<W.length;k++)if(W[k]!==SN[k])i.push(k);if(!i.length)return;
 UD.push({i:Uint32Array.from(i),a:Uint8Array.from(i,k=>SN[k]),b:Uint8Array.from(i,k=>W[k])});if(UD.length>100)UD.shift();RD=[];SN.set(W)}
 function hbt(){$('un').disabled=!UD.length;$('re').disabled=!RD.length}
-function step(A,B,k,msg){const h=A.pop();if(!h||!W)return;h.i.forEach((o,n)=>{W[o]=SN[o]=h[k][n]});B.push(h);DB.set({w:W}).catch(full);hbt();ui();st(msg)}
-function save(){if(!W)return;hist();hbt();DB.set({w:W}).catch(full)}
+function step(A,B,k,msg){const h=A.pop();if(!h||!W)return;h.i.forEach((o,n)=>{W[o]=SN[o]=h[k][n]});B.push(h);putW();hbt();ui();st(msg)}
+function save(){if(!W)return;hist();hbt();putW()}
 function setBin(u){
 if(u.length!==524288&&u.length!==65536)return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB oder 64 KB.');
-O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;DB.set({o:O,w:W,n:FN}).catch(full);ui();return true}
+O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);ui();return true}
 function setXdf(t){const L=parse(t);if(!L.length){st('In der XDF wurden keine Kennfelder gefunden.');return false}
 if(/<XDFPATCH\b/.test(t)&&!L.some(m=>fv(m))){st('Das ist eine Patchliste. Hier wird die Kennfeld-XDF gebraucht (MS430069, 512 KB).');return false}
 maps=L;cur=null;sel=-1;DB.set({x:t,mc:{v:APP_VERSION,L:dry(L)}}).catch(full);list();ui();return true}
@@ -256,7 +262,7 @@ function pick(i){cur=maps[i];sel=-1;AE=false;ui();window.goTab?.('k');$('ed').sc
 $('fb').onchange=e=>ldB(e.target.files[0]);$('fx').onchange=e=>ldX(e.target.files[0]);
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
-$('cl').onclick=()=>{if(confirm('Gespeicherte Dateien und Änderungen löschen?'))DB.clear().then(()=>location.reload(),full)};
+$('cl').onclick=()=>{if(confirm('Gespeicherte Dateien und Änderungen löschen?'))localStorage.removeItem(KJ),DB.clear().then(()=>location.reload(),full)};
 $('ra').onclick=()=>{if(O&&confirm('Alle Änderungen verwerfen?')){W.set(O);save();ui()}};
 $('fl').oninput=()=>{document.querySelectorAll('#qc button').forEach(b=>b.classList.toggle('on',b.dataset.q===$('fl').value));list()};
 $('sc').onchange=list;
@@ -273,7 +279,7 @@ $('un').onclick=()=>step(UD,RD,'a','Rückgängig gemacht');$('re').onclick=()=>s
 const READY=(async()=>{try{const s=await DB.start();
 if(s.mc&&s.mc.v===APP_VERSION)maps=hyd(s.mc.L);else{const x=await DB.get('x');if(x){maps=parse(x);DB.set({mc:{v:APP_VERSION,L:dry(maps)}}).catch(full)}}
 if(maps.length)$('nx').textContent='gespeichert';
-if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=O.length===65536?0x70000:0;hist()}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
+if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=O.length===65536?0x70000:0;BID=s.id||'';journal();hist()}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
 list();ui();
 if(O&&ver(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
 </script>
