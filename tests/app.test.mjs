@@ -325,9 +325,46 @@ test('Update: gleiche Version, fehlende Release und fehlende APK werden verstän
 });
 
 // ---- Diagnose mit simuliertem ELM327
-const elm = () => { let on = false; const R = { ATI: 'ELM327 v1.5', ATRV: '12.4V', '0100': 'SEARCHING...\r4100BE3EB811', ATDPN: 'A3', '0120': 'NO DATA', '0101': '4101820765A1', '03': '43017103000000', '07': '47017400000000', '020200': '4202000171', '04': '44' };
+const elm = () => { let on = false; const R = { ATI: 'ELM327 v1.5', ATRV: '12.4V', '0100': 'SEARCHING...\r4100BE3EB811', ATDPN: 'A3', '0120': 'NO DATA', '0101': '4101820765A1', '03': '43017103000000', '07': '47017400000000', '020200': '4202000171', '04': '44', ...window.ELM };
   window.sent = []; window.MS43OBD = { perm: () => true, btOn: () => true, isOpen: () => on, paired: () => '[{"n":"OBDII","a":"AA","t":1}]', scan() {}, askPerm() {}, close() { on = false; },
     connect() { setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); }, cmd(id, c) { sent.push(c); setTimeout(() => OBD.ev('res', { id, t: (R[c] ?? (/^AT/.test(c) ? 'OK' : 'NO DATA')) + '\r\r' }), 2); } }; };
+test('Diagnose: ohne Antwort vom Auto nie „keine Fehler“, unvollständige Antwort wird gemeldet', async () => {
+  const p = await open(elm); await tab(p, 'd'); await p.click('#op button[data-a="AA"]'); await p.click('#oc'); await p.click('#oro');
+  await p.waitForFunction(() => /P0171/.test(ofl.textContent));
+  const neu = async o => { await p.evaluate(o => { window.ELM = o; const c = MS43OBD.cmd; MS43OBD.cmd = (id, k) => k in o ? setTimeout(() => OBD.ev('res', { id, t: o[k] + '\r' }), 2) : c(id, k); }, o); await p.click('#oro'); await p.waitForFunction(() => !/Bitte warten/.test(ofl.textContent)); return p.textContent('#ofl'); };
+  assert.match(await neu({ '03': 'NO DATA' }), /2 Fehler gemeldet, aber nicht übertragen/);
+  const t = await neu({ '0101': 'NO DATA', '0100': 'UNABLE TO CONNECT', '03': 'NO DATA', '07': 'NO DATA' }); assert.match(t, /keine Antwort vom Auto/); assert.doesNotMatch(t, /Keine gespeicherten/);
+  assert.deepEqual(p.errs, []);
+});
+
+test('Live-Daten: Stopp speichert die Aufnahme, ausbleibende Werte bleiben nicht stehen', async () => {
+  const p = await open(elm); await p.evaluate(() => { window.ELM = {}; const c = MS43OBD.cmd; window.aus = false; MS43OBD.cmd = (id, k) => k === '010C' && !aus ? setTimeout(() => OBD.ev('res', { id, t: '410C1F40\r' }), 2) : c(id, k); });
+  await tab(p, 'd'); await p.click('#op button[data-a="AA"]'); await p.click('#oc'); await p.click('#olv'); await p.waitForFunction(() => /2000/.test(olt.textContent));
+  await p.click('#olr'); await p.waitForFunction(() => /[3-9] Zeilen/.test(olt.textContent));
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#olv')]); const L = readFileSync(await d.path(), 'utf8').split('\n'); assert.ok(L.length > 3); assert.match(L[1], /^0[.,]00;2000;/);
+  await p.click('#olv'); await p.waitForFunction(() => /2000/.test(olt.textContent)); await p.evaluate(() => { aus = true; });
+  await p.waitForFunction(() => !/2000/.test(olt.textContent) && /Keine Daten vom Auto/.test(ost.textContent)); assert.deepEqual(p.errs, []);
+});
+
+test('Klopf-Log: Rücknahme wirkt je Log nur einmal', async () => {
+  const p = await open(); await loadTune(p, 126); await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_iga')); for (let i = 0; i < 192; i++) O[off(m, i)] = 60; W = Uint8Array.from(O); O = Uint8Array.from(O); ui(); }); await tab(p, 'f');
+  await p.setInputFiles('#lf', { name: 'l.csv', mimeType: 'text/csv', buffer: Buffer.from('Drehzahl;Last (mg/stk);Knock retard\n' + Array.from({ length: 20 }, () => '3000;450;-2,25').join('\n')) });
+  await p.waitForFunction(() => lfx.style.display === ''); await p.evaluate(() => lfx.click()); const w = await p.evaluate(() => b64(W)); assert.ok(await p.evaluate(() => W.some((x, i) => x !== O[i])));
+  await p.evaluate(() => lfx.click()); assert.equal(await p.evaluate(() => b64(W)), w); assert.equal(await p.evaluate(() => lfx.style.display), 'none'); assert.deepEqual(p.errs, []);
+});
+
+test('64-KB-Kalibrierung lässt sich mit richtigen Checksummen speichern', async () => {
+  const p = await open(); await p.setInputFiles('#fb', { name: 'cal.bin', mimeType: 'application/octet-stream', buffer: bin().subarray(0x70000) }); await p.waitForFunction(() => W); await loadXdf(p);
+  await p.evaluate(() => { W[0x1000] = 9; save(); ui(); }); await tab(p, 's'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#ex')]); const o = readFileSync(await d.path());
+  assert.equal(o.length, 65536); assert.equal(o[0x1000], 9); assert.ok(await p.evaluate(a => check(Uint8Array.from(a)).every(x => x.ok), [...o])); assert.deepEqual(p.errs, []);
+});
+
+test('APK: „Gespeichert“ erst nach Bestätigung durch Android', async () => {
+  const p = await open(() => { window.MS43A = { save(n, b) { window.sv1 = [n, b.length]; } }; }); await loadBin(p); await p.evaluate(() => { W[0x71000] = 5; save(); ui(); }); await tab(p, 's');
+  await p.click('#ex'); await p.waitForFunction(() => window.sv1); const st = () => p.evaluate(() => document.getElementById('st').textContent);
+  assert.match(await st(), /Speicherort wählen/); await p.evaluate(() => svDone(false, null)); assert.equal(await st(), 'Nicht gespeichert'); await p.evaluate(() => svDone(true, null)); assert.match(await st(), /Gespeichert: test_mod_cks\.bin/); assert.deepEqual(p.errs, []);
+});
+
 test('Diagnose: Fehler lesen mit Erklärung, löschen nur über Modus 04', async () => {
   const p = await open(elm);
   await tab(p, 'd');

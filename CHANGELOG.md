@@ -2,6 +2,17 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v11
+Fehlersuche in der ganzen App:
+- Diagnose: Antwortet das Auto nicht, steht dort nicht mehr „Keine gespeicherten Fehler“
+- Live-Daten: Stopp oder Verbindungsabbruch speichert eine laufende Aufnahme, veraltete Werte bleiben nicht mehr stehen
+- Klopf-Log: Ein zweiter Druck zieht die Zündung nicht mehr doppelt zurück
+- BIN mit 64 KB lässt sich speichern, Checksummen werden korrigiert
+- „Gespeichert“ erscheint erst, wenn die Datei wirklich geschrieben und geprüft ist
+- Verbindungsaufbau lässt sich zuverlässig abbrechen
+- Dateien werden nicht mehr in das Android-Cloud-Backup übernommen
+- Dieselbe Datei lässt sich nach einem Abbruch erneut wählen
+
 ## v10
 - Behoben: Mit aktiven Patches stand auf der Startseite noch „Original – nichts geändert“
 - Die Startseite nennt jetzt die Zahl der geänderten Kennfelder und Patches

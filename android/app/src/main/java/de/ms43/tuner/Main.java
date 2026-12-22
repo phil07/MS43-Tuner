@@ -11,7 +11,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
 import android.webkit.*;
-import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.OutputStream;
 
@@ -35,7 +34,15 @@ public class Main extends Activity {
   void js(final String type, final String json) {
     runOnUiThread(() -> { if (w != null) w.evaluateJavascript("window.OBD&&OBD.ev(" + JSONObject.quote(type) + "," + json + ")", null); });
   }
-  @Override protected void onDestroy() { if (obd != null) obd.close(); super.onDestroy(); }
+  /** Ergebnis des Speicherns an die Oberfläche melden */
+  void saved(boolean ok, String err) {
+    if (w != null) w.evaluateJavascript("window.svDone&&svDone(" + ok + "," + (err == null ? "null" : JSONObject.quote(err)) + ")", null);
+  }
+  @Override protected void onDestroy() {
+    if (obd != null) { obd.close(); obd.ex.shutdown(); }
+    if (w != null) { ((android.view.ViewGroup) w.getParent()).removeView(w); w.destroy(); w = null; }
+    super.onDestroy();
+  }
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -76,7 +83,7 @@ public class Main extends Activity {
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
         try { startActivityForResult(Intent.createChooser(i, "Datei wählen"), PICK); }
-        catch (Exception e) { cb = null; c.onReceiveValue(null); return false; }
+        catch (Exception e) { cb = null; c.onReceiveValue(null); }
         return true;
       }
     });
@@ -88,7 +95,8 @@ public class Main extends Activity {
           i.addCategory(Intent.CATEGORY_OPENABLE);
           i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
           i.putExtra(Intent.EXTRA_TITLE, name);
-          startActivityForResult(i, SAVE);
+          try { startActivityForResult(i, SAVE); }
+          catch (Exception e) { pend = null; saved(false, "Keine Dateien-App gefunden"); }
         });
       }
     }, "MS43A");
@@ -105,16 +113,24 @@ public class Main extends Activity {
       if (cb != null) cb.onReceiveValue(u == null ? null : new Uri[]{u});
       cb = null;
     } else if (rq == SAVE) {
-      if (u != null && pend != null) {
-        try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
-          o.write(pend);
-          Toast.makeText(this, "Gespeichert", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-          Toast.makeText(this, "Speichern fehlgeschlagen: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-      } else Toast.makeText(this, "Nicht gespeichert", Toast.LENGTH_SHORT).show();
-      pend = null;
+      byte[] b = pend; pend = null;
+      if (u == null) saved(false, null);
+      else if (b == null) saved(false, "unterbrochen, bitte nochmal speichern");
+      else try {
+        try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { o.write(b); }
+        if (!same(u, b)) saved(false, "Die Datei ist unvollständig. Bitte nochmal speichern.");
+        else saved(true, null);
+      } catch (Exception e) { saved(false, String.valueOf(e.getMessage())); }
     }
+  }
+  /** Geschriebene Datei zurücklesen. Kann der Speicherort nicht gelesen werden (z. B. Cloud), gilt das Schreiben als Erfolg. */
+  boolean same(Uri u, byte[] b) {
+    try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+      java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(b.length);
+      byte[] t = new byte[65536]; int k;
+      while ((k = in.read(t)) != -1) o.write(t, 0, k);
+      return java.util.Arrays.equals(o.toByteArray(), b);
+    } catch (Exception e) { return true; }
   }
 
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); w.saveState(o); }

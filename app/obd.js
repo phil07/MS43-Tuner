@@ -73,7 +73,7 @@ function msg(c,t){const e=$('ost');e.className='ost '+(c||'');e.querySelector('s
 let scanning=false;
 function panel(){[...$('ot').children].forEach(b=>b.classList.toggle('on',b.dataset.t===S.t));const p=$('op');
  if(S.t==='wifi'){p.innerHTML=`<div class="hint">1. Dongle einstecken, Zündung an. 2. Android-WLAN mit dem Dongle verbinden (heißt z. B. „WiFi_OBDII“ oder „V-LINK“). Meldet Android „kein Internet“, dann „Verbunden bleiben“ wählen. 3. Hier verbinden.</div>
-<div class="row" style="margin-top:8px"><input type="text" id="oh" value="${S.h}" style="flex:2" inputmode="decimal"><input type="number" id="opt" value="${S.p}" style="flex:1;width:90px"></div>
+<div class="row" style="margin-top:8px"><input type="text" id="oh" value="${esc(S.h)}" style="flex:2" inputmode="decimal"><input type="number" id="opt" value="${S.p}" style="flex:1;width:90px"></div>
 <div class="row" style="margin-top:6px"><button class="pre" data-h="192.168.0.10" data-p="35000">192.168.0.10 : 35000</button><button class="pre" data-h="192.168.4.1" data-p="35000">192.168.4.1 : 35000</button></div>`;
   p.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{S.h=b.dataset.h;S.p=+b.dataset.p;save();panel()});
   $('oh').onchange=e=>{S.h=e.target.value.trim();save()};$('opt').onchange=e=>{S.p=+e.target.value||35000;save()};return}
@@ -122,15 +122,17 @@ async function mObd(){if(mode==='obd')return;msg('cn','Suche OBD-Protokoll (bis 
 function sup(h,base){for(let i=0;i<32;i++)if(parseInt(h.substr(i>>2,1),16)>>(3-(i&3))&1)SUP.add(base+i+1)}
 // ---- Fehler lesen
 $('oro').onclick=()=>op(async()=>{stopLive();await mObd();
- const st=hx(await raw('0101',5000)).find(h=>h.includes('4101'));let head='';
- if(st){const b=by(st.slice(st.indexOf('4101')+4));const mil=b[0]>>7,n=b[0]&127;
+ const q1=async()=>hx(await raw('0101',5000).catch(()=>[])).find(h=>h.includes('4101'));let st=await q1(),cnt=0;
+ /* Zündung war aus oder Verbindung neu: einmal neu aufbauen. Ohne Antwort niemals „keine Fehler“ melden. */
+ if(!st){mode='';await mObd();st=await q1()}if(!st)throw new Error('keine Antwort vom Auto. Der Fehlerspeicher wurde nicht gelesen.');let head='';
+ if(st){const b=by(st.slice(st.indexOf('4101')+4));const mil=b[0]>>7,n=b[0]&127;cnt=n;
   head=`<div class="${mil?'dtc e':'okb'}" style="${mil?'':'margin-top:8px'}">${mil?'<b>Motorkontrollleuchte AN</b>':'Motorkontrollleuchte aus'} · ${n} abgasrelevante(r) Fehler gemeldet${rdy(b)}</div>`}
- const L3=pd(await raw('03',8000),'43'),L7=pd(await raw('07',8000),'47');
+ const L3=pd(await raw('03',8000),'43'),L7=pd(await raw('07',8000).catch(()=>[]),'47');
  let ff='';const f=hx(await raw('020200',5000).catch(()=>[])).find(h=>h.includes('420200'));
  if(f){const c=f.slice(f.indexOf('420200')+6,f.indexOf('420200')+10);if(c&&c!=='0000'){const V=[];
   for(const[p,n,fn]of FF){const r=hx(await raw('02'+p+'00',4000).catch(()=>[])).find(h=>h.includes('42'+p+'00'));if(r){const b=by(r.slice(r.indexOf('42'+p+'00')+6));if(b.length)V.push(n+': '+fn(b))}}
   ff=`<div class="dtc g"><div class="dt">Umweltbedingungen beim Speichern von ${D.code(parseInt(c,16))}</div><div class="du">${V.join(' · ')||'keine Daten'}</div></div>`}}
- $('ofl').innerHTML=head+(L3.length?L3.map(c=>card(c,'gespeichert (Modus 03)','e','<span class="tg e">gespeichert</span>')).join(''):'<div class="okb">Keine gespeicherten OBD-Fehler.</div>')+
+ $('ofl').innerHTML=head+(L3.length?L3.map(c=>card(c,'gespeichert (Modus 03)','e','<span class="tg e">gespeichert</span>')).join(''):cnt?`<div class="dtc e"><div class="dt">${cnt} Fehler gemeldet, aber nicht übertragen</div><div class="du">Bitte nochmal auf „Fehler lesen“ tippen.</div></div>`:'<div class="okb">Keine gespeicherten OBD-Fehler.</div>')+
   L7.filter(c=>!L3.includes(c)).map(c=>card(c,'noch nicht bestätigt (Modus 07)','','<span class="tg w">ausstehend</span>')).join('')+ff});
 const FF=[['04','Last',b=>Math.round(b[0]*100/255)+' %'],['05','Kühlmittel',b=>b[0]-40+' °C'],['0C','Drehzahl',b=>Math.round((b[0]*256+b[1])/4)+' U/min'],['0D','Tempo',b=>b[0]+' km/h'],['06','Kurzz.-Trim B1',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['07','Langz.-Trim B1',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['08','Kurzz.-Trim B2',b=>((b[0]-128)*100/128).toFixed(1)+' %'],['09','Langz.-Trim B2',b=>((b[0]-128)*100/128).toFixed(1)+' %']];
 function rdy(b){if(b.length<4)return'';const M=[[0,'Katalysator'],[2,'Tankentlüftung'],[3,'Sekundärluft'],[5,'Lambdasonden'],[6,'Sondenheizung']];
@@ -148,7 +150,7 @@ $('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\n
   if(!ok)throw new Error('Löschen wurde nicht bestätigt (Details im Protokoll)');
   $('ofl').innerHTML=`<div class="okb">Fehlerspeicher gelöscht. Zündung aus und wieder an, dann neu auslesen.</div>`})};
 async function op(f){const bs=[...document.querySelectorAll('#omain button')];bs.forEach(b=>b.disabled=true);$('ofl').innerHTML='<div class="hint" style="margin:10px 0">Bitte warten …</div>';
- try{await run(f)}catch(e){$('ofl').innerHTML=`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">Zündung an? Dongle richtig eingesteckt? Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(mode!=='obd')setMode('–')}
+ try{await run(f)}catch(e){mode='';$('ofl').innerHTML=`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">Zündung an? Dongle richtig eingesteckt? Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;setMode('–');msg('er','Keine Daten vom Auto')}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
@@ -158,15 +160,18 @@ let V={};
 function tiles(){const L=LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
  if(V[0x10]!=null&&V[0x0C]>300)t+=`<div><small>Füllung</small><b>${Math.round(V[0x10]*20000/V[0x0C])}<small> mg/Hub</small></b></div>`;
  if(rec)t+=`<div><small>Aufnahme</small><b>${rec.length}<small> Zeilen</small></b></div>`;$('olt').innerHTML=t}
-async function loop(){while(live){for(const p of LV){if(!live)break;if(SUP&&!SUP.has(p[0]))continue;const id=p[0].toString(16).toUpperCase().padStart(2,'0');
-  try{const h=hx(await run(()=>raw('01'+id,2500))).find(x=>x.includes('41'+id));if(h){V[p[0]]=p[3](by(h.slice(h.indexOf('41'+id)+4)))}}catch(e){if(!A.isOpen()){live=false;break}}}
-  if(rec)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(30)}}
-function stopLive(){live=false;if($('olv'))$('olv').textContent='Start'}
-$('olv').onclick=()=>{if(live){stopLive();$('olr').disabled=true;return}
+async function loop(){let leer=0;while(live){let ok=0;for(const p of LV){if(!live)break;if(SUP&&!SUP.has(p[0]))continue;const id=p[0].toString(16).toUpperCase().padStart(2,'0');
+  try{const h=hx(await run(()=>raw('01'+id,2500))).find(x=>x.includes('41'+id));if(h){V[p[0]]=p[3](by(h.slice(h.indexOf('41'+id)+4)));ok++}else V[p[0]]=null}catch(e){V[p[0]]=null;if(!A.isOpen()){live=false;break}}}
+  if(live&&!ok&&++leer>=3){stopLive();mode='';setMode('–');msg('er','Keine Daten vom Auto. Zündung an?');tiles();return}if(ok)leer=0;
+  if(rec&&ok)rec.push([Date.now(),...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(30)}}
+/* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
+function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec()}
+function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;
+ const L=['Zeit (s);'+LV.map(p=>p[1]+' ('+p[2]+')').join(';')+';Füllung (mg/Hub)'].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(2),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
+ window.sv?.(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')}
+$('olv').onclick=()=>{if(live){stopLive();return}
  op(async()=>{await mObd()}).then(()=>{if(mode!=='obd')return;live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML='';tiles();loop()})};
-$('olr').onclick=()=>{if(!rec){rec=[];$('olr').textContent='Aufnahme speichern';return}
- const L=['Zeit (s);'+LV.map(p=>p[1]+' ('+p[2]+')').join(';')+';Füllung (mg/Hub)'].concat(rec.map(r=>[((r[0]-rec[0][0])/1000).toFixed(2),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):v)].join(';')));
- rec=null;$('olr').textContent='Aufzeichnen';(window.sv||(()=>{}))(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')};
+$('olr').onclick=()=>{if(!rec){rec=[];$('olr').textContent='Aufnahme speichern'}else saveRec()};
 // ---- Terminal
 $('ots').onclick=()=>{const c=$('otc').value.trim();if(!c)return;$('otc').value='';if(!A.isOpen()){lg('# nicht verbunden');return}run(()=>raw(c,6000)).catch(e=>lg('# '+e.message))};
 $('otc').onkeydown=e=>{if(e.key==='Enter')$('ots').onclick()};

@@ -33,6 +33,8 @@ public class Obd {
   final LinkedBlockingQueue<Byte> q = new LinkedBlockingQueue<>();
   final Handler ui = new Handler(Looper.getMainLooper());
   volatile boolean open;
+  volatile int gen; // steigt bei jedem Verbinden/Trennen; überholte Versuche erkennen sich daran
+  volatile CountDownLatch bleWait;
   BluetoothSocket bs; Socket ts; OutputStream out; Thread rd;
   BluetoothGatt gatt; BluetoothGattCharacteristic wch; boolean wNoResp;
   BluetoothLeScanner sc; ScanCallback scb;
@@ -97,30 +99,34 @@ public class Obd {
   /** type: bt | ble | wifi */
   @JavascriptInterface public void connect(final String type, final String addr, final int port) {
     close();
+    final int g = gen;
     state("connecting", null);
     ex.execute(() -> {
+      if (g != gen) return;
       try {
         q.clear();
         if ("wifi".equals(type)) cWifi(addr, port);
         else if ("ble".equals(type)) cBle(addr);
-        else cBt(addr);
+        else cBt(addr, g);
+        if (g != gen) { closeQuiet(); return; }
         open = true;
         state("open", null);
-      } catch (Exception e) { closeQuiet(); state("closed", err(e)); }
+      } catch (Exception e) { closeQuiet(); if (g == gen) state("closed", err(e)); }
     });
   }
 
   void startReader(final InputStream in) {
+    final int g = gen;
     rd = new Thread(() -> {
       byte[] b = new byte[512];
       try { int n; while ((n = in.read(b)) > 0) for (int i = 0; i < n; i++) q.offer(b[i]); }
       catch (Exception ignored) {}
-      if (open) { closeQuiet(); state("closed", "Verbindung verloren"); }
+      if (open && g == gen) { closeQuiet(); state("closed", "Verbindung verloren"); }
     });
     rd.setDaemon(true); rd.start();
   }
 
-  void cBt(String addr) throws Exception {
+  void cBt(String addr, int g) throws Exception {
     BluetoothAdapter a = ad();
     if (a == null || !a.isEnabled()) throw new Exception("Bluetooth ist aus");
     try { if (scb != null) stopScan(); a.cancelDiscovery(); } catch (Exception ignored) {}
@@ -128,9 +134,11 @@ public class Obd {
     try { bs = d.createRfcommSocketToServiceRecord(SPP); bs.connect(); }
     catch (Exception e1) {
       try { if (bs != null) bs.close(); } catch (Exception ignored) {}
+      if (g != gen) throw e1;
       try { bs = d.createInsecureRfcommSocketToServiceRecord(SPP); bs.connect(); }
       catch (Exception e2) {
         try { if (bs != null) bs.close(); } catch (Exception ignored) {}
+        if (g != gen) throw e2;
         bs = (BluetoothSocket) d.getClass().getMethod("createRfcommSocket", int.class).invoke(d, 1);
         bs.connect();
       }
@@ -160,11 +168,12 @@ public class Obd {
     if (a == null || !a.isEnabled()) throw new Exception("Bluetooth ist aus");
     if (scb != null) ui.post(this::stopScan);
     final CountDownLatch ok = new CountDownLatch(1);
+    bleWait = ok;
     final String[] fail = {null};
     BluetoothDevice d = a.getRemoteDevice(addr);
     BluetoothGattCallback cb = new BluetoothGattCallback() {
       @Override public void onConnectionStateChange(BluetoothGatt g, int st, int ns) {
-        if (ns == BluetoothProfile.STATE_CONNECTED) { g.requestMtu(185); }
+        if (ns == BluetoothProfile.STATE_CONNECTED) { if (!g.requestMtu(185)) g.discoverServices(); }
         else if (ns == BluetoothProfile.STATE_DISCONNECTED) {
           if (ok.getCount() > 0) { fail[0] = "BLE-Verbindung fehlgeschlagen (" + st + ")"; ok.countDown(); }
           else if (open) { closeQuiet(); state("closed", "Verbindung verloren"); }
@@ -231,21 +240,23 @@ public class Obd {
         StringBuilder sb = new StringBuilder();
         long end = System.currentTimeMillis() + Math.max(300, timeoutMs);
         boolean got = false;
-        while (System.currentTimeMillis() < end) {
+        while (open && System.currentTimeMillis() < end) {
           Byte b = q.poll(50, TimeUnit.MILLISECONDS);
           if (b == null) continue;
           if (b == '>') { got = true; break; }
           if (b != 0) sb.append((char) (b & 0xff));
         }
         r.put("t", sb.toString());
-        if (!got) r.put("e", "Zeitüberschreitung");
+        if (!got) r.put("e", open ? "Zeitüberschreitung" : "getrennt");
       } catch (Exception e) { try { r.put("e", err(e)); } catch (Exception ignored) {} }
       ev.send("res", r.toString());
     });
   }
 
   @JavascriptInterface public void close() {
+    gen++;
     open = false;
+    CountDownLatch l = bleWait; if (l != null) l.countDown();
     closeQuiet();
   }
   void closeQuiet() {

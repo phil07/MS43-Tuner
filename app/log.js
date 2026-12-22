@@ -14,7 +14,7 @@ sec.innerHTML=`<h2>Klopf-Log <small>CSV vom Logger auswerten (RomRaider, TunerPr
 <div class="row" style="margin-top:12px"><button id="lfx" style="display:none">Zündung in klopfenden Feldern zurücknehmen</button></div>
 <details id="lmd"><summary class="hint">Spalten zuordnen</summary><div id="lm" style="margin-top:8px"></div></details>`;
 host.append(sec);
-let D=null,M={r:-1,l:-1,k:[]},SG={},G=null;
+let D=null,M={r:-1,l:-1,k:[]},SG={},G=null,GO=null,GM=null;
 const num=v=>{v=String(v).trim().replace(/^"|"$/g,'');if(/^-?\d+,\d+$/.test(v))v=v.replace(',','.');return v===''?NaN:+v};
 function pcsv(t){const L=t.split(/\r?\n/).filter(l=>l.trim());if(L.length<3)throw'Zu wenige Zeilen';
 let best=null;for(const d of[';','\t',',']){for(let h=0;h<Math.min(15,L.length-2);h++){const H=L[h].split(d);if(H.length<3)continue;const R=L[h+1].split(d).map(num);if(R.length===H.length&&R.filter(isFinite).length>=R.length/2){best={d,h};break}}if(best)break}
@@ -44,7 +44,7 @@ else if(mx<1)lv=vd('','check','Kein nennenswertes Klopfen','Die Zündung passt s
 else if(mx<=2&&pc(p2)<5)lv=vd('w','alert','Leichtes Klopfen','Bis 2° Rücknahme. Beobachten – bei Bedarf die markierten Felder zurücknehmen.');
 else lv=vd('e','stop','Deutliches Klopfen','Mehr als 2° Rücknahme. Zündung in den markierten Feldern zurücknehmen!');
 if(!hasL&&n)lv+='<div class="hint" style="margin-top:6px">Ohne Lastspalte zählen alle Zeilen ab 1500 U/min.</div>';$('lv').innerHTML=lv;
-G=null;$('lg').innerHTML='';$('lfx').style.display='none';
+G=null;GO=O;GM=maps;$('lg').innerHTML='';$('lfx').style.display='none';
 if(m&&O&&n&&hasL){const RY=[...Array(m.r).keys()].map(i=>lab(m.Y,i)),CX=[...Array(m.c).keys()].map(i=>lab(m.X,i));G=Array.from({length:m.r},()=>Array(m.c).fill(null));
 for(const r of A){const y=near(RY,r[M.r]),x=near(CX,r[M.l]),k=kr(r);G[y][x]=Math.max(G[y][x]??0,k)}
 const col=k=>k==null?'transparent':k<.5?'hsl(155 22% 24%)':k<1?'hsl(110 18% 28%)':k<=2?'hsl(38 45% 34%)':'hsl(0 42% 40%)';
@@ -52,10 +52,12 @@ let h='<div class="hint">Max. Klopfrücknahme je Feld der Zündung 98 (Zeilen U/
 for(let y=0;y<m.r;y++){if(!G[y].some(v=>v!=null))continue;h+=`<tr><td class="h">${fa1(RY[y])}</td>`+G[y].map(k=>`<td style="background:${col(k)}">${k==null?'':fa1(k)}</td>`).join('')+'</tr>'}
 $('lg').innerHTML=h+'</table>';if(mx>=1)$('lfx').style.display=''}}
 const vd=(c,i,t,s)=>`<div class="vd ${c}"><div class="ic">${I(i)}</div><div><b>${t}</b><div class="hint">${s}</div></div></div>`;
-function fixk(){const m=maps.find(x=>x.t===IGM);if(!G||!m||!O)return;if(!confirm('Zündung 98 in allen Feldern mit mehr als 1° Klopfrücknahme um den gemessenen Wert später stellen?'))return;
+function fixk(){const m=maps.find(x=>x.t===IGM);if(!G||!m||!O)return;if(GO!==O||GM!==maps){ana();return st('Auswertung an die neue BIN angepasst, bitte prüfen')}
+if(!confirm('Zündung 98 in allen Feldern mit mehr als 1° Klopfrücknahme um den gemessenen Wert später stellen?'))return;
 const rs=res(m);let n=0;for(let y=0;y<m.r;y++)for(let x=0;x<m.c;x++){const k=G[y][x];if(k==null||k<1)continue;const i=y*m.c+x,v=inv(m,P(W,m,i)-Math.ceil(k/rs)*rs);if(isFinite(v)){setRaw(m,i,v);n++}}
-save();ui();st(`Zündung in ${n} Feldern zurückgenommen – danach erneut loggen`);window.goTab?.('s',1)}
-$('lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{D=pcsv(await f.text());auto();form();$('li').textContent=`${f.name}: ${D.R.length} Zeilen, ${D.H.length} Spalten · erkannt: Drehzahl „${D.H[M.r]||'–'}“, Last „${D.H[M.l]||'–'}“, Klopfen: ${M.k.map(k=>D.H[k]).join(', ')||'–'}`;ana()}catch(x){D=null;$('li').textContent='Log nicht lesbar: '+x}};
+/* nur einmal je Log: ein zweiter Druck würde dieselbe Rücknahme doppelt abziehen */
+G=null;$('lfx').style.display='none';save();ui();st(`Zündung in ${n} Feldern zurückgenommen – danach erneut loggen`);window.goTab?.('s',1)}
+$('lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();e.target.value='';D=pcsv(t);auto();form();$('li').textContent=`${f.name}: ${D.R.length} Zeilen, ${D.H.length} Spalten · erkannt: Drehzahl „${D.H[M.r]||'–'}“, Last „${D.H[M.l]||'–'}“, Klopfen: ${M.k.map(k=>D.H[k]).join(', ')||'–'}`;ana()}catch(x){D=null;$('li').textContent='Log nicht lesbar: '+x}};
 $('lm').onchange=e=>{const t=e.target;if(t.id==='lmr')M.r=+t.value;else if(t.id==='lml')M.l=+t.value;else if(t.dataset.k!=null){const k=+t.dataset.k;M.k=t.checked?[...M.k,k]:M.k.filter(x=>x!==k);sign()}ana()};
 $('lfx').onclick=fixk;
 

@@ -145,17 +145,24 @@ function SUM(B,c){let t=r32(B,c.s);for(let i=0;i<2;i++){const[s,e]=rng(r32(B,c.r
 const CK=[{n:'Summe Programm',o:0x6FDAE,s:0x6FDB2,r:0x6FDBE,z:4},{n:'Summe Kalibrierung',o:0x72FFC,s:0x6FDB8,r:0x6FDCE,z:4},{n:'CRC Boot',o:0x3C24,s:0x3FE6,bt:1,z:2},{n:'CRC Kalibrierung',o:0x73FE0,s:0x6ED5A,p:1,z:2},{n:'CRC Programm',o:0x6FDE0,s:0x6ED42,p:1,z:2}];
 const ver=B=>B&&B.length===0x80000&&['430069','43X001'].find(v=>String.fromCharCode(...B.subarray(0x70042,0x70048))===v);
 const calc=(B,c)=>c.z===4?SUM(B,c):CRC(B,c),sto=(B,c)=>c.z===4?r32(B,c.o):r16(B,c.o);
-function check(B){return CK.map(c=>{let v,e='';try{v=calc(B,c)}catch(x){e=String(x)}return{c,st:sto(B,c),v,ok:!e&&v===sto(B,c),e}})}
-function fix(B){if(!ver(B))throw'Korrektur nur für 512-KB-BIN mit Software 430069 / 43X001.';const C=Uint8Array.from(B);for(const c of CK){const v=calc(C,c);for(let k=0;k<c.z;k++)C[c.o+k]=(v>>>(8*k))&255}const bad=check(C).filter(x=>!x.ok);if(bad.length)throw'Nach der Korrektur weiter falsch: '+bad.map(x=>x.c.n).join(', ');return C}
+/* 64-KB-Kalibrierung: Die Tabellen für Summe und CRC stehen im Programmteil und fehlen hier. Sie sind in allen 430069-BINs gleich. */
+const ok64=B=>!!B&&B.length===65536&&String.fromCharCode(...B.subarray(0x42,0x48))==='430069',can=B=>ver(B)||ok64(B);
+const wide=B=>{if(!ok64(B))return B;const C=new Uint8Array(0x80000).fill(255),d=new DataView(C.buffer);C.set(B,0x70000);[[0x6FDB8,0xA5A5A5A5],[0x6FDCE,0x712C6],[0x6FDD2,0x71316],[0x6FDD6,0x7EB94],[0x6FDDA,0x7EE16],[0x6ED5A,0x7000C]].forEach(([o,v])=>d.setUint32(o,v,true));return C};
+const cks=B=>ok64(B)?[CK[1],CK[3]]:CK;
+function check(B){const F=wide(B);return cks(B).map(c=>{let v,e='';try{v=calc(F,c)}catch(x){e=String(x)}return{c,st:sto(F,c),v,ok:!e&&v===sto(F,c),e}})}
+function fix(B){if(!can(B))throw'Checksummen lassen sich nur bei Software 430069 oder 43X001 (512 KB) korrigieren.';const L=cks(B),W6=B.length===65536;let C=W6?wide(B):Uint8Array.from(B);for(const c of L){const v=calc(C,c);for(let k=0;k<c.z;k++)C[c.o+k]=(v>>>(8*k))&255}if(W6)C=C.slice(0x70000);const bad=check(C).filter(x=>!x.ok);if(bad.length)throw'Nach der Korrektur weiter falsch: '+bad.map(x=>x.c.n).join(', ');return C}
 let FN='ms43';
-function sv(b,n){if(window.MS43A){const r=new FileReader();r.onload=()=>MS43A.save(n,r.result.split(',')[1],b.type);r.readAsDataURL(b);return}
+/* In der APK wählt man erst danach den Speicherort: Erfolg erst melden, wenn Android ihn bestätigt */
+let svM='';function svSay(t){if(window.MS43A){svM=t;st('Speicherort wählen …')}else st(t)}
+window.svDone=(ok,e)=>st(ok?svM||'Gespeichert':e?'Speichern fehlgeschlagen: '+e:'Nicht gespeichert');
+function sv(b,n){svM='Gespeichert: '+n;if(window.MS43A){const r=new FileReader();r.onload=()=>MS43A.save(n,r.result.split(',')[1],b.type);r.readAsDataURL(b);return}
 const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4e3)}
 function exp(){if(!O)return;if($('stc').className=='e'&&!confirm('Es gibt kritische Warnungen. Trotzdem speichern?'))return;
-try{const C=fix(W),n=FN.replace(/\.bin$/i,'')+'_mod_cks.bin';sv(new Blob([C],{type:'application/octet-stream'}),n);st('Gespeichert: '+n+' · alle 5 Checksummen korrigiert und nachgeprüft')}catch(e){alert('Nicht gespeichert: '+e)}}
+try{const C=fix(W),n=FN.replace(/\.bin$/i,'')+'_mod_cks.bin';sv(new Blob([C],{type:'application/octet-stream'}),n);svSay('Gespeichert: '+n+' · '+cks(W).length+' Checksummen korrigiert und nachgeprüft')}catch(e){alert('Nicht gespeichert: '+e)}}
 const cv4=(x)=>x.c.z===4?x.v?.toString(16).toUpperCase().padStart(8,'0'):x.v?.toString(16).toUpperCase().padStart(4,'0');
-function ckui(){if(!O)return'';if(!ver(O))return'<div class="m">Checksummen-Korrektur nur bei 512-KB-BIN mit Software 430069 / 43X001 möglich.</div>';
+function ckui(){if(!O)return'';if(!can(O))return'<div class="m">Checksummen-Korrektur nur bei Software 430069 oder 43X001 möglich.</div>';
 const A=check(O),B=check(W),oo=A.every(x=>x.ok),ww=B.every(x=>x.ok);
-return(oo?'<div class="g">Original-BIN: alle 5 Checksummen gültig</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
+return(oo?'<div class="g">Original-BIN: alle Checksummen gültig</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
 `<div class="${ww?'g':'w'}">Arbeitsstand: ${ww?'alle gültig':'muss beim Speichern korrigiert werden'}</div>`+
 '<table style="margin-top:8px;font-size:11.5px">'+B.map(x=>`<tr><td class="h" style="text-align:left">${x.c.n}: ${x.ok?'gültig':'falsch'}</td><td class="h">${hx(x.c.o)}</td><td class="h">${x.e?esc(x.e):cv4(x)}</td></tr>`).join('')+'</table><div class="m">Algorithmus nach mscoder (MIT): CRC16/ARC und 32-Bit-Wortsummen, Little-Endian, Bereiche und Startwerte aus den Tabellen der BIN.</div>'}
 let toT;const st=m=>{$('st').textContent=m;if(window.TAB&&TAB!=='s'){const t=$('to');t.textContent=m;t.classList.add('on');clearTimeout(toT);toT=setTimeout(()=>t.classList.remove('on'),3500)}};
@@ -215,8 +222,8 @@ function setXdf(t){const L=parse(t);if(!L.length){st('In der XDF wurden keine Ke
 if(/<XDFPATCH\b/.test(t)&&!L.some(m=>fv(m))){st('Das ist eine Patchliste. Hier wird die Kennfeld-XDF gebraucht (MS430069, 512 KB).');return false}
 maps=L;cur=null;edReset();DB.set({x:t,mc:{v:APP_VERSION,L:dry(L)}}).catch(full);list();ui();return true}
 const fk=f=>f.name+f.size+'_'+f.lastModified;
-async function ldB(f){if(!f)return;const k=fk(f);if(k===kb)return;kb=k;const u=await rd(f);if(O&&W.some((v,i)=>v!==O[i])&&!confirm('Neue BIN laden? Deine Änderungen an der bisherigen BIN gehen dabei verloren.'))return;const n=FN;FN=f.name;if(!setBin(u))FN=n}
-async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window.setXdf(await f.text()))$('nx').textContent=f.name}
+async function ldB(f){if(!f)return;const k=fk(f);if(k===kb)return;kb=k;const u=await rd(f);if(O&&W.some((v,i)=>v!==O[i])&&!confirm('Neue BIN laden? Deine Änderungen an der bisherigen BIN gehen dabei verloren.')){kb='';$('fb').value='';return}const n=FN;FN=f.name;if(!setBin(u)){FN=n;kb='';$('fb').value=''}}
+async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window.setXdf(await f.text()))$('nx').textContent=f.name;else{kx='';$('fx').value=''}}
 const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(O[k]!==W[k])return false;return true};
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
 const fv=m=>FAV.find(f=>f[0]===m.t);
@@ -280,7 +287,7 @@ if(s.mc&&s.mc.v===APP_VERSION)maps=hyd(s.mc.L);else{const x=await DB.get('x');if
 if(maps.length)$('nx').textContent='gespeichert';
 if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=O.length===65536?0x70000:0;BID=s.id||'';journal();hist()}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
 list();ui();cpLoad();
-if(O&&ver(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
+if(O&&can(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
 </script>
 <script src="sim.js"></script>
 <script src="log.js"></script>

@@ -107,7 +107,7 @@ PS=n;meta(t);PT=t;PM=null;group();const v=t.match(/<fileversion>([^<]*)/)?.[1];
 $('pn2').textContent=`${own?'Eigene Datei: '+own:'Eingebaut'}${v?' v'+v:''} · ${PS.length} Patches`;
 $('pr0').style.display=own?'':'none';merge();ui();return true}
 async function builtin(){try{const r=await fetch('patchlist.xdf');if(!r.ok)throw r.status;load(await r.text())}catch(e){$('pn2').textContent='Eingebaute Patchliste nicht lesbar – bitte unten eine XDF wählen.'}}
-$('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();if(load(t,f.name))DB.set({p:t,pn:f.name}).catch(full)};
+$('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();e.target.value='';if(load(t,f.name))DB.set({p:t,pn:f.name}).catch(full)};
 $('pr0').onclick=()=>{DB.set({p:null,pn:null}).catch(full);builtin()};
 $('pl').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.d,x=d.closest('.pv').querySelector('.ids');x.hidden=!x.hidden;x.hidden?OP.delete(i):OP.add(i);d.classList.toggle('on',!x.hidden);return}const b=e.target.closest('[data-o]');if(b)pick(+b.dataset.o)};
 $('pl').onchange=e=>{const c=e.target;if(c.dataset.m!=null&&O){const m=maps[+c.dataset.m],r=inv(m,+String(c.value).replace(',','.'));if(isFinite(r)){setRaw(m,0,r);save();ui();render();st(`${LBL[m.t]||m.t}: ${fmt(P(W,m,0))}`)}return}if(c.dataset.g==null||!O)return;const g=GR[+c.dataset.g],on=c.checked;
