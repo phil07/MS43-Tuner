@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0d12">
+<title>MS43 Sim v0.9</title>
+<style>
+:root{--bg:#0b0d12;--p:#11141b;--p2:#171b24;--b:#242a37;--t:#e8eaf0;--m:#8a93a6;--a:#4cc2ff;--a2:#8b6cff;--ok:#3ddc97;--wa:#ffb547;--er:#ff5d6c;--mo:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#18223d 0,transparent 65%),var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;gap:8px;align-items:center;padding:12px 14px;max-width:960px;margin:auto}
+.lg{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:800;letter-spacing:.1em}
+.lg i{width:4px;height:24px;border-radius:2px;background:linear-gradient(var(--a),var(--a2))}
+button,.fi{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--p2);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:42px}
+button:active{transform:translateY(1px)}
+.fi input{display:none}
+main{max-width:960px;margin:auto;padding:0 12px 20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}main>*{min-width:0}
+.cd{background:linear-gradient(180deg,var(--p2),var(--p));border:1px solid var(--b);border-radius:18px;padding:16px;min-width:0}
+h2{margin:0 0 12px;font-size:17px;font-weight:700}
+h2 small{display:block;font-size:13px;font-weight:400;color:var(--m)}
+.hint{color:var(--m);font-size:13px}
+#ob{display:grid;gap:10px}
+#ob label{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px dashed var(--b);border-radius:14px;cursor:pointer}
+#ob label b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--a);color:#06121b;flex:none}
+#ob label.ok{border-style:solid;border-color:var(--ok)}#ob label.ok b{background:var(--ok)}
+#ob span small{display:block;color:var(--m);font-size:12.5px}
+#stc{display:flex;gap:14px;align-items:center}
+#stc .ic{font-size:30px;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none;background:rgba(61,220,151,.12)}
+#stc.w .ic{background:rgba(255,181,71,.14)}#stc.e .ic{background:rgba(255,93,108,.15)}
+#stc b{font-size:17px}
+.wl div{padding:10px 12px;border-radius:10px;border-left:3px solid var(--m);margin:8px 0 0;background:rgba(255,255,255,.03);font-size:14px}
+.wl .e{border-color:var(--er);color:#ffc2c8}.wl .w{border-color:var(--wa);color:#ffe0ad}.wl .g{border-color:var(--ok)}.wl .m{color:var(--m)}
+#fav{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#fav button{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:12px;min-height:84px;border-radius:14px;gap:3px;font-size:14px}
+#fav button.on{border-color:var(--a);background:rgba(76,194,255,.08)}
+#fav em{font-style:normal;font-size:12px;color:var(--m)}
+#fav .ch{font-size:11.5px;color:var(--ok)}
+.pr{background:linear-gradient(90deg,var(--a),var(--a2));border:0;color:#081018;font-weight:700;flex-wrap:wrap}
+#ex{display:none}.on-b #ex{display:flex}
+#hd>small{color:var(--m);font:12px var(--mo);word-break:break-all}
+.em{padding:28px 10px;text-align:center;color:var(--m)}
+#tb{overflow:auto;margin:12px 0}
+table{border-collapse:separate;border-spacing:2px;font:12px var(--mo);font-variant-numeric:tabular-nums}
+td{border-radius:5px;padding:8px;text-align:right;min-width:52px;cursor:pointer;color:#fff}
+td.h{background:none;color:var(--m);font-size:11px;cursor:default}td.hl{color:var(--wa);font-weight:700}
+td.s{outline:2px solid var(--a);outline-offset:-1px}
+td.u{box-shadow:inset 0 -3px var(--ok)}td.d{box-shadow:inset 0 -3px var(--er)}
+.st4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st4 div{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:10px}
+.st4 small{display:block;font-size:12px;color:var(--m)}
+.st4 b{font:600 18px var(--mo)}
+.stp{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;margin:14px 0 6px}
+.stp button{font-size:24px;padding:0;min-height:52px;border-radius:14px}
+.stp div{text-align:center}.stp div b{font:700 26px var(--mo);color:var(--a)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--er),var(--b) 50%,var(--ok));outline:none;margin:10px 0 14px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--t);border:4px solid var(--a)}
+input[type=checkbox]{accent-color:var(--a);width:20px;height:20px}
+input[type=text],input[type=number]{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:10px 12px;font:inherit;outline:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.c{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+details{border-top:1px solid var(--b);padding-top:10px;margin-top:12px}
+details.cd{border-top:1px solid var(--b);margin:0;padding:16px}
+summary{cursor:pointer;font-weight:600;list-style:none}summary::after{content:' ▾';color:var(--m)}
+.mn{position:relative;border:0;margin:0;padding:0}.mn summary{border:1px solid var(--b);border-radius:12px;padding:8px 14px;background:var(--p2)}.mn summary::after{content:''}
+.mn div{position:absolute;right:0;top:48px;z-index:9;display:grid;gap:6px;background:var(--p2);border:1px solid var(--b);border-radius:14px;padding:8px;min-width:200px}
+.ch2{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ch2 button{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px}
+.ch2 button.on{border-color:var(--a);color:var(--a)}
+#list{max-height:55vh;overflow:auto}
+#list div{padding:9px 8px;border-radius:8px;cursor:pointer;font:12.5px var(--mo);word-break:break-all}
+#list div:hover{background:rgba(255,255,255,.04)}
+#list small{display:block;font:12px system-ui;color:var(--m)}
+#dt{max-height:40vh;overflow:auto;margin-top:10px;font:12px var(--mo)}
+#dt>div{padding:6px 2px;border-bottom:1px solid var(--b)}
+footer{max-width:960px;margin:auto;padding:0 16px 24px;font-size:12px;color:var(--m)}
+</style></head><body>
+<header><div class="lg"><i></i>MS43·SIM</div>
+<details class="mn"><summary>⋯</summary><div>
+<label class="fi">📄 Andere XDF<input type="file" id="fx" accept="*/*"></label>
+<label class="fi">💾 Andere BIN<input type="file" id="fb" accept="*/*"></label>
+<button id="ck">Dateien erneut prüfen</button><button id="ra">Alle Änderungen verwerfen</button><button id="cl">Gespeichertes löschen</button><button id="upc">⬇ Nach Updates suchen</button><div class="hint" id="upv" style="position:static;display:block;border:0;padding:4px 8px;min-width:0;background:none"></div></div></details></header>
+<main>
+<section class="cd" id="obc"><h2>Los geht's <small>Zwei Dateien wählen – sie bleiben danach gespeichert.</small></h2>
+<div id="ob"><label for="fx" id="o1"><b>1</b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label>
+<label for="fb" id="o2"><b>2</b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label></div></section>
+<section class="cd"><div id="stc"><div class="ic">✓</div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="wl" id="wn"></div><button id="ex" class="pr" style="width:100%;margin-top:14px">💾 Fertige BIN speichern <small style="font-weight:400;display:block;width:100%">Checksummen werden automatisch korrigiert</small></button></section>
+<section class="cd" id="vsc"><h2>✨ Vorschlag für deinen M54B30 <small>Sanft und sicher – nur mit Super Plus 98</small></h2>
+<div class="wl"><div class="g">Zündung 98 Oktan: +1,5° früher bei 2500–4500 U/min und hoher Last (ab 400 mg/Hub)</div><div class="g">Vollgas-Anreicherung: etwas fetter (λ 0,88) bei 2000–4500 U/min – Motor läuft kühler</div></div>
+<div class="row" style="margin-top:12px"><button id="va" class="pr">✨ Vorschlag anwenden</button><button id="vu">↺ Zurücknehmen</button></div>
+<div class="hint" style="margin-top:8px">Erwartung: nur wenige PS mehr. Danach mit INPA oder einem Logger die Klopfrücknahme bei Vollgas prüfen – nimmt sie mehr als 1–2° zurück, den Vorschlag wieder zurücknehmen.</div></section>
+<div id="x4"></div>
+<section class="cd"><h2>Die wichtigsten Kennfelder <small>Antippen zum Ansehen und Ändern</small></h2><div id="fav"></div></section>
+<section class="cd" id="ed"><div id="hd"></div><div id="tb"></div><div id="pn"></div></section>
+<div id="x2"></div>
+<div id="x3"></div>
+<details class="cd"><summary>🔧 Profi-Bereich: alle Kennfelder, Vergleich, Checksummen</summary>
+<details open><summary>Alle Kennfelder durchsuchen</summary>
+<input id="fl" type="text" placeholder="Suchen (Name oder Beschreibung) …" style="width:100%;margin-top:10px">
+<div class="ch2" id="qc"><button data-q="" class="on">Alle</button><button data-q="iga">Zündung</button><button data-q="ti_|inject">Einspritzung</button><button data-q="cam_sp|vanos|camshaft">VANOS</button><button data-q="lam">Lambda</button><button data-q="knk|knock">Klopfen</button></div>
+<label class="c"><input type="checkbox" id="sc"> auch Einzelwerte zeigen</label><div class="hint" id="cnt"></div><div id="list"></div></details>
+<details><summary>BIN-Vergleich (Arbeitsstand ↔ Original)</summary>
+<div class="row" style="margin-top:10px"><button id="dg">Vergleichen</button><button id="dc">CSV</button><label class="c">Lücke<input id="mn" type="number" value="4" style="width:64px"></label><label class="c">Min.<input id="ms" type="number" value="1" style="width:64px"></label></div><div id="dt"></div></details>
+<details id="ckd"><summary>Checksummen</summary><div class="wl" id="cw"></div></details>
+</details>
+</main>
+<footer>⚠ Simulation und Analyse, kein Ersatz für Prüfstand. Vor dem Flashen die gespeicherte BIN zusätzlich mit mscoder oder MS4x Flasher prüfen. Mehr Zündung nur mit Super Plus (98 Oktan). Änderungen an Abgaswerten können die Betriebserlaubnis betreffen.</footer>
+<script src="version.js"></script>
+<script>
+const $=i=>document.getElementById(i),K='ms43v2_';
+let LK={},DLE=false,DSG=false;const LT=400,LU='mg/stk';let O=null,W=null,base=0,XB=0,DBY=2,maps=[],cur=null,sel=-1,XT='',DR=null,kb='',kx='';
+const FAV=[['ip_iga_ron_98_pl_ivvt__n__maf','Zündung · Super Plus 98','Zündzeitpunkt. Früher = mehr Leistung, aber Klopfgefahr.'],['ip_iga_ron_91_pl_ivvt__n__maf','Zündung · Normal 91','Zündzeitpunkt bei schlechtem Sprit (Klopfen erkannt).'],['ip_iga_tco_1_pl_ivvt__n__maf','Zündung · kalter Motor','Zündzeitpunkt in der Warmlaufphase.'],['ip_ti_fl__n','Vollgas-Anreicherung','Extra-Sprit bei Vollgas. Weniger = magerer = heißer.'],['ip_cam_sp_tco_2_in_fl__n','VANOS Einlass · Vollgas','Einlass-Nockenwelle, warmer Motor.'],['ip_cam_sp_tco_2_ex_fl__n','VANOS Auslass · Vollgas','Auslass-Nockenwelle, warmer Motor.'],['ip_cam_sp_tco_2_in_pl__n__maf_iv','VANOS Einlass · Teillast','Einlass-Nockenwelle im Alltag.'],['ip_cam_sp_tco_2_ex_pl__n__maf_iv','VANOS Auslass · Teillast','Auslass-Nockenwelle im Alltag.']];
+const CT=(()=>{const t=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xA001:c>>>1;t.push(c)}return t})();
+const r16=(B,o)=>B[o]|B[o+1]<<8,r32=(B,o)=>(B[o]|B[o+1]<<8|B[o+2]<<16|B[o+3]<<24)>>>0;
+const fo=a=>{if(a>=0x100000||(a>=0xC000&&a<0x10000))throw'Adresse '+hx(a)+' außerhalb';return a%0x80000};
+const rng=(a,b,inc)=>{const s=fo(a),l=fo(b),e=inc?l+1:l;if(l<s)throw'Bereich verkehrt';if(Math.min(a,b)<0x80000&&s<0x10000&&0xC000<e)throw'Bereich in Systemseite';return[s,e]};
+function CRC(B,c){const n=B[c.o+2];if(!n||(c.bt&&n!==1))throw'CRC-Tabelle '+hx(c.o)+' ungültig';
+let v=r16(B,c.p?fo(r32(B,c.s)):c.s);for(let i=0;i<n;i++){const a=r32(B,c.o+4+i*8),b=r32(B,c.o+8+i*8);if(c.bt&&!(a<=b&&b<c.o))throw'Boot-Bereich ungültig';const[s,e]=rng(a,b,1);if(s<c.o+2&&c.o<e)throw'CRC deckt sich selbst';for(let k=s;k<e;k++)v=(v>>>8)^CT[(v^B[k])&255]}return v}
+function SUM(B,c){let t=r32(B,c.s);for(let i=0;i<2;i++){const[s,e]=rng(r32(B,c.r+i*8),r32(B,c.r+i*8+4),0);if((e-s)%2)throw'ungerade Länge';if(s<c.o+4&&c.o<e)throw'Summe deckt sich selbst';for(let k=s;k<e;k+=2)t+=r16(B,k)}return t>>>0}
+const CK=[{n:'Summe Programm',o:0x6FDAE,s:0x6FDB2,r:0x6FDBE,z:4},{n:'Summe Kalibrierung',o:0x72FFC,s:0x6FDB8,r:0x6FDCE,z:4},{n:'CRC Boot',o:0x3C24,s:0x3FE6,bt:1,z:2},{n:'CRC Kalibrierung',o:0x73FE0,s:0x6ED5A,p:1,z:2},{n:'CRC Programm',o:0x6FDE0,s:0x6ED42,p:1,z:2}];
+const ver=B=>B&&B.length===0x80000&&['430069','43X001'].find(v=>String.fromCharCode(...B.subarray(0x70042,0x70048))===v);
+const calc=(B,c)=>c.z===4?SUM(B,c):CRC(B,c),sto=(B,c)=>c.z===4?r32(B,c.o):r16(B,c.o);
+function check(B){return CK.map(c=>{let v,e='';try{v=calc(B,c)}catch(x){e=String(x)}return{c,st:sto(B,c),v,ok:!e&&v===sto(B,c),e}})}
+function fix(B){if(!ver(B))throw'Korrektur nur für 512-KB-BIN mit Software 430069 / 43X001.';const C=Uint8Array.from(B);for(const c of CK){const v=calc(C,c);for(let k=0;k<c.z;k++)C[c.o+k]=(v>>>(8*k))&255}const bad=check(C).filter(x=>!x.ok);if(bad.length)throw'Nach der Korrektur weiter falsch: '+bad.map(x=>x.c.n).join(', ');return C}
+let FN='ms43';
+function sv(b,n){if(window.MS43A){const r=new FileReader();r.onload=()=>MS43A.save(n,r.result.split(',')[1],b.type);r.readAsDataURL(b);return}
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4e3)}
+function exp(){if(!O)return;if($('stc').className=='e'&&!confirm('Es gibt kritische Warnungen. Trotzdem speichern?'))return;
+try{const C=fix(W),n=FN.replace(/\.bin$/i,'')+'_mod_cks.bin';sv(new Blob([C],{type:'application/octet-stream'}),n);st('Gespeichert: '+n+' · alle 5 Checksummen korrigiert und nachgeprüft')}catch(e){alert('Nicht gespeichert: '+e)}}
+const cv4=(x)=>x.c.z===4?x.v?.toString(16).toUpperCase().padStart(8,'0'):x.v?.toString(16).toUpperCase().padStart(4,'0');
+function ckui(){if(!O)return'';if(!ver(O))return'<div class="m">Checksummen-Korrektur nur bei 512-KB-BIN mit Software 430069 / 43X001 möglich.</div>';
+const A=check(O),B=check(W),oo=A.every(x=>x.ok),ww=B.every(x=>x.ok);
+return(oo?'<div class="g">Original-BIN: alle 5 Checksummen gültig ✓</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
+`<div class="${ww?'g':'w'}">Arbeitsstand: ${ww?'alle gültig':'muss beim Speichern korrigiert werden'}</div>`+
+'<table style="margin-top:8px;font-size:11.5px">'+B.map(x=>`<tr><td class="h" style="text-align:left">${x.ok?'✓':'✗'} ${x.c.n}</td><td class="h">${hx(x.c.o)}</td><td class="h">${x.e?esc(x.e):cv4(x)}</td></tr>`).join('')+'</table><div class="m">Algorithmus nach mscoder (MIT): CRC16/ARC und 32-Bit-Wortsummen, Little-Endian, Bereiche und Startwerte aus den Tabellen der BIN.</div>'}
+const st=m=>$('st').textContent=m;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const fmt=v=>isFinite(v)?String(+v.toFixed(Math.abs(v)<1?3:2)):'–';
+const hx=v=>'0x'+v.toString(16).toUpperCase().padStart(5,'0');
+const h2=v=>v.toString(16).toUpperCase().padStart(2,'0');
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rd=f=>new Promise((y,n)=>{const r=new FileReader();r.onload=()=>y(new Uint8Array(r.result));r.onerror=n;r.readAsArrayBuffer(f)});
+const rv=(B,o,n,le,sg)=>{if(!B||o<0||o+n>B.length)return NaN;let v=0;for(let k=0;k<n;k++)v=v*256+B[o+(le?n-1-k:k)];if(sg&&v>=2**(8*n-1))v-=2**(8*n);return v};
+const TF=ed=>{const t=parseInt(ed?.getAttribute('mmedtypeflags')||'0',16);return{le:!!(t&2)||DLE,sg:!!(t&1)||DSG}};
+const fx=eq=>{if(!eq||!/^[X0-9+\-*\/.() ]+$/.test(eq)||/X[0-9.]/.test(eq))return x=>x;try{return new Function('X','return '+eq)}catch(e){return x=>x}};
+const desc=(e,n)=>{if(!e)return{o:null,n,u:''};const li=e.querySelector('embedinfo[type="3"]')?.getAttribute('linkobjid'),L=li&&LK[parseInt(li,16)],src=L?L.querySelector('XDFAXIS[id="z"]'):e,ed=src?.querySelector('EMBEDDEDDATA');return{o:ed?.hasAttribute('mmedaddress')?XB+parseInt(ed.getAttribute('mmedaddress'),16):null,b:ed?((+ed.getAttribute('mmedelementsizebits'))||DBY*8)/8:DBY,f:fx(src?.querySelector('MATH')?.getAttribute('equation')),u:e.querySelector('units')?.textContent||'',n,...TF(ed)}};
+const off=(m,i)=>m.a-base+i*m.b;
+const lab=(d,i)=>d.o==null?i:d.f(rv(O,d.o-base+i*d.b,d.b,d.le,d.sg));
+const fa=v=>isFinite(v)?String(+v.toFixed(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2)):'–';
+const ldv=(m,i)=>m.X.u==LU?lab(m.X,i%m.c):m.Y.u==LU?lab(m.Y,Math.floor(i/m.c)):NaN;
+const P=(B,m,i)=>m.f(rv(B,off(m,i),m.b,m.le,m.sg));
+const inv=(m,p)=>{const f0=m.f(0),s=m.f(1)-f0;return s?(p-f0)/s:NaN};
+const res=m=>Math.abs(m.f(1)-m.f(0))||1,spn=(m,o)=>/iga/.test(m.t)?10:Math.max(40*res(m),Math.min(20,Math.abs(o)*.5));
+function setRaw(m,i,v){const o=off(m,i),N=2**(8*m.b);v=Math.round(v);v=m.sg?Math.max(-N/2,Math.min(N/2-1,v)):Math.max(0,Math.min(N-1,v));if(v<0)v+=N;if(o<0||o+m.b>W.length)return;for(let k=0;k<m.b;k++){W[o+(m.le?k:m.b-1-k)]=v%256;v=Math.floor(v/256)}}
+function parse(t){
+const d=new DOMParser().parseFromString(t,'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
+XB=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
+const dd=d.querySelector('DEFAULTS');DBY=((+dd?.getAttribute('datasizeinbits'))||16)/8;DLE=dd?.getAttribute('lsbfirst')==='1';DSG=dd?.getAttribute('signed')==='1';
+LK={};d.querySelectorAll('XDFTABLE').forEach(T=>LK[parseInt(T.getAttribute('uniqueid'),16)]=T);
+d.querySelectorAll('XDFTABLE,XDFCONSTANT').forEach(T=>{
+const z=T.tagName==='XDFCONSTANT'?T:A(T,'z'),ze=z?.querySelector('EMBEDDEDDATA');if(!ze)return;
+const x=A(T,'x'),y=A(T,'y');
+const c=+(x?.querySelector('indexcount')?.textContent||ze.getAttribute('mmedcolcount')||1);
+const r=+(y?.querySelector('indexcount')?.textContent||ze.getAttribute('mmedrowcount')||1);
+o.push({t:T.querySelector('title')?.textContent||'?',d:T.querySelector('description')?.textContent.slice(0,140)||'',a:XB+parseInt(ze.getAttribute('mmedaddress'),16),b:((+ze.getAttribute('mmedelementsizebits'))||DBY*8)/8,r,c,f:fx(z.querySelector('MATH')?.getAttribute('equation')),X:desc(x,c),Y:desc(y,r),...TF(ze)})});
+return o}
+function save(f){try{if(f&&O){localStorage[K+'o']=b64(O);localStorage[K+'x']=XT}if(W)localStorage[K+'w']=b64(W)}catch(e){st('Speicher voll: '+e.message)}}
+function setBin(u,w){
+if(u.length!==524288&&u.length!==65536)return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB oder 64 KB.');
+O=u;W=w||Uint8Array.from(u);base=u.length===65536?0x70000:0;save(!w);ui()}
+function setXdf(t){XT=t;maps=parse(t);save(true);if(!maps.length)st('In der XDF wurden keine Kennfelder gefunden.');list();ui()}
+async function ldB(f){if(!f)return;const k=f.name+f.size;if(k===kb)return;kb=k;FN=f.name;try{localStorage[K+'n']=f.name}catch(e){}$('nb').textContent=f.name;setBin(await rd(f))}
+async function ldX(f){if(!f)return;const k=f.name+f.size;if(k===kx)return;kx=k;$('nx').textContent=f.name;setXdf(await f.text())}
+const nch=m=>{let n=0;if(O)for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
+const fv=m=>FAV.find(f=>f[0]===m.t);
+function ui(){const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';$('vsc').style.display=ok&&VS.every(v=>maps.some(m=>m.t===v.t))?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
+$('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><b>${l}</b><em>${h}</em>${c?`<span class="ch">● ${c} Werte geändert</span>`:''}</button>`}).join(''):'<div class="hint">Erscheint, sobald beide Dateien geladen sind.</div>';draw()}
+function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
+const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
+$('cnt').textContent=L.length+' Treffer';
+$('list').innerHTML=L.slice(0,400).map(([m,i])=>`<div data-i="${i}">${esc(m.t)} · ${m.r}×${m.c}<small>${esc(m.d)}</small></div>`).join('')}
+function heat(t){return`hsl(${215-190*t} 55% ${17+15*t}%)`}
+function redrawTb(){const m=cur;if(!m||!O)return $('tb').innerHTML='';
+const n=m.r*m.c,V=[];let lo=1/0,hi=-1/0;for(let i=0;i<n;i++){const v=P(W,m,i);V.push(v);if(isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
+let h='<table><tr><td class="h"></td>';for(let c=0;c<m.c;c++){const v=lab(m.X,c);h+=`<td class="h${m.X.u==LU&&v>=LT?' hl':''}">${fa(v)}</td>`}h+='</tr>';
+for(let r=0;r<m.r;r++){const v=lab(m.Y,r);h+=`<tr><td class="h${m.Y.u==LU&&v>=LT?' hl':''}">${fa(v)}</td>`;
+for(let c=0;c<m.c;c++){const i=r*m.c+c,p=V[i],d=p-P(O,m,i),t=hi>lo?(p-lo)/(hi-lo):.5;
+h+=`<td data-i="${i}" style="background:${heat(isFinite(t)?t:0)}" class="${i===sel?'s':''} ${d>1e-6?'u':d<-1e-6?'d':''}">${fmt(p)}</td>`}h+='</tr>'}
+const ax=a=>a.u?` ${a.u==LU?'Last mg/Hub':a.u==='rpm'?'Drehzahl U/min':a.u}`:'';$('tb').innerHTML=h+'</table>'+(m.r*m.c>1?`<div class="hint" style="margin-top:6px;position:sticky;left:0">Spalten:${ax(m.X)||' –'} · Zeilen:${ax(m.Y)||' –'}${m.X.u==LU||m.Y.u==LU?` · <span style="color:var(--wa)">orange</span> = hohe Last ab ${LT} mg/Hub`:''}</div>`:'')}
+const sg=v=>(v>0?'+':'')+fmt(v);
+function tiles(){const m=cur,i=sel>=0?sel:0,p=P(W,m,i),o=P(O,m,i);return`<div class="st4"><div><small>Jetzt</small><b id="tv">${fmt(p)}</b></div><div><small>Original</small><b>${fmt(o)}</b></div><div><small>Änderung</small><b id="td">${sg(p-o)}</b></div></div>`}
+function pnl(){const m=cur;if(!m||!O)return $('pn').innerHTML='';
+const one=m.r*m.c===1;if(one)sel=0;
+if(sel<0)return $('pn').innerHTML=`<div class="em" style="padding:12px">👆 Tippe auf ein Feld in der Tabelle, um es zu ändern.</div>`;
+const o0=P(O,m,sel),sp=+spn(m,o0).toPrecision(3),dv=Math.max(-sp,Math.min(sp,P(W,m,sel)-o0))||0;
+$('pn').innerHTML=`${tiles()}<div class="stp"><button id="mi">−</button><div><small class="hint">Änderung zum Original</small><br><b id="dv">${sg(dv)}</b></div><button id="pl">+</button></div><input type="range" id="dl" min="${-sp}" max="${sp}" step="${res(m)}" value="${dv}"><div class="row">${one?'':'<label class="c"><input type="checkbox" id="al"> ganzes Kennfeld gleich ändern</label>'}<button id="rs">↺ Zurücksetzen</button></div><details><summary class="hint">Technische Details</summary><div class="hint" style="font-family:var(--mo);margin-top:6px">Zeile ${fa(lab(m.Y,Math.floor(sel/m.c)))} · Spalte ${fa(lab(m.X,sel%m.c))} · Raw 0x<span id="tr">${rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase()}</span> · Adresse ${hx(off(m,sel)+base)} · ${m.b*8}-bit</div></details>`}
+function delta(d){const m=cur;if(!m||!O||sel<0)return;const all=$('al')?.checked,ids=all?[...Array(m.r*m.c).keys()]:[sel];
+for(const i of ids){const v=inv(m,P(O,m,i)+d);if(isFinite(v))setRaw(m,i,v)}
+const p=P(W,m,sel),o=P(O,m,sel);$('tv').textContent=fmt(p);$('td').textContent=sg(p-o);$('dv').textContent=sg(p-o);if($('tr'))$('tr').textContent=rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase();redrawTb();warns()}
+function resetMap(){const m=cur;if(!m||!O)return;const s=off(m,0),e=s+m.r*m.c*m.b;if(s>=0&&e<=W.length){W.set(O.subarray(s,e),s);save(false);ui()}}
+function reg(a){a+=base;return a<0x10000?'Boot':a<0x70000?'Prog':'Cal'}
+function mapOf(x){return maps.filter(m=>{const s=m.a-base;return x.a<s+m.r*m.c*m.b&&x.b>=s}).slice(0,2).map(m=>m.t).join(', ')}
+function warns(){const o=[];let n=0;
+if(O)for(const m of maps){let mx=-1e9,mn=1e9,hv=-1e9,ch=0;const hasL=m.X.u==LU||m.Y.u==LU;
+for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(!isFinite(d)||Math.abs(d)<1e-6)continue;ch++;mx=Math.max(mx,d);mn=Math.min(mn,d);if(!hasL||ldv(m,i)>=LT)hv=Math.max(hv,d)}
+if(!ch)continue;n++;const L=fv(m)?.[1]||m.t;
+if(/iga/i.test(m.t)){const tl=hasL?` bei hoher Last (ab ${LT} mg/Hub)`:'';if(hv>6)o.push(['e',`${L}: Zündung${tl} bis ${sg(hv)}° früher – zu viel! Motorschaden möglich.`]);else if(hv>3)o.push(['w',`${L}: Zündung${tl} bis ${sg(hv)}° früher – nur mit 98 Oktan und Prüfstand.`]);else if(mx>8)o.push(['w',`${L}: in Teillast bis ${sg(mx)}° früher – ungewöhnlich viel.`]);else o.push(['g',`${L}: Zündung geändert (${sg(mn)}° bis ${sg(mx)}°)${hasL&&hv<=0?' – nur Teillast, unkritisch':''}.`])}
+else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas – Motor läuft magerer und heißer.`]);
+else o.push(['g',`${L}: ${ch} Werte geändert.`])}
+$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
+$('stc').className=lv;$('stc').querySelector('.ic').textContent=lv=='e'?'⛔':lv=='w'?'⚠️':'✓';
+$('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':n?'Alles im grünen Bereich':'Original – nichts geändert';
+st(O?(n?n+' Kennfeld(er) geändert':'Noch nichts geändert'):'');
+$('wn').innerHTML=o.map(([c,t])=>`<div class="${c}">${esc(t)}</div>`).join('');
+if($('ckd').open)$('cw').innerHTML=ckui()}
+function diff(){if(!O)return $('dt').textContent='Keine BIN geladen.';
+const g=+$('mn').value||0,mi=+$('ms').value||1,B=[];let s=-1,e=-1;
+for(let i=0;i<O.length;i++)if(O[i]!==W[i]){if(s>=0&&i-e>g+1){B.push([s,e]);s=-1}if(s<0)s=i;e=i}
+if(s>=0)B.push([s,e]);
+DR=B.map(([a,b])=>{let n=0;for(let i=a;i<=b;i++)if(O[i]!==W[i])n++;return{a,b,n}}).filter(x=>x.n>=mi);
+$('dt').innerHTML=`<div style="color:var(--ok)">${DR.length} Blöcke · ${DR.reduce((t,x)=>t+x.n,0)} Bytes geändert</div>`+DR.slice(0,300).map(x=>{const k=[];for(let i=x.a;i<=x.b&&k.length<6;i++)if(O[i]!==W[i])k.push(h2(O[i])+'→'+h2(W[i]));return`<div>${hx(x.a+base)}–${hx(x.b+base)} ${reg(x.a)} · ${x.n} B · ${esc(mapOf(x)||'–')}<br><span class="hint">${k.join('  ')}</span></div>`}).join('')}
+function csv(){diff();if(!DR)return;
+const L=['Start;Ende;Region;Bytes;Map'].concat(DR.map(x=>[hx(x.a+base),hx(x.b+base),reg(x.a),x.n,mapOf(x)].join(';')));
+sv(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_diff.csv')}
+function draw(){const m=cur,f=m&&fv(m);$('ed').style.display=m&&O?'':'none';
+$('hd').innerHTML=m?`<h2>${esc(f?f[1]:m.t)}<small>${esc(f?f[2]:m.d)}</small></h2><small>${esc(m.t)} · ${m.r}×${m.c}</small>`:'';
+redrawTb();pnl();warns()}
+const VS=[{t:'ip_iga_ron_98_pl_ivvt__n__maf',fn:(m,i)=>{const r=lab(m.Y,Math.floor(i/m.c));return r>=2500&&r<=4500&&ldv(m,i)>=LT?P(O,m,i)+1.5:null}},{t:'ip_ti_fl__n',fn:(m,i)=>{const r=lab(m.Y,i),t=1/.88-1;return r>=2000&&r<=4500&&P(O,m,i)<t?t:null}}];
+function vor(on){if(!O)return;if(on&&!confirm('Nur mit Super Plus (98 Oktan) fahren. Eigene Änderungen in diesen Feldern werden überschrieben. Vorschlag anwenden?'))return;let n=0;
+for(const v of VS){const m=maps.find(x=>x.t===v.t);if(!m)continue;for(let i=0;i<m.r*m.c;i++){const t=v.fn(m,i);if(t==null)continue;if(on){const r=inv(m,t);if(isFinite(r)){setRaw(m,i,r);n++}}else{const o=off(m,i);W.set(O.subarray(o,o+m.b),o);n++}}}
+save(false);ui();$('go')?.click();st(on?`Vorschlag angewendet: ${n} Werte geändert`:'Vorschlag zurückgenommen');$('stc').scrollIntoView({behavior:'smooth'})}
+function pick(i){cur=maps[i];sel=-1;ui();$('ed').scrollIntoView({behavior:'smooth',block:'start'})}
+$('fb').onchange=e=>ldB(e.target.files[0]);$('fx').onchange=e=>ldX(e.target.files[0]);
+$('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
+$('cl').onclick=()=>{if(confirm('Gespeicherte Dateien löschen?')){['o','w','x'].forEach(k=>localStorage.removeItem(K+k));location.reload()}};
+$('ra').onclick=()=>{if(O&&confirm('Alle Änderungen verwerfen?')){W.set(O);save(false);ui()}};
+$('fl').oninput=()=>{document.querySelectorAll('#qc button').forEach(b=>b.classList.toggle('on',b.dataset.q===$('fl').value));list()};
+$('sc').onchange=list;
+$('qc').onclick=e=>{const b=e.target.closest('button');if(b){$('fl').value=b.dataset.q;$('fl').oninput()}};
+$('fav').onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)};
+$('list').onclick=e=>{const d=e.target.closest('[data-i]');if(d)pick(+d.dataset.i)};
+$('tb').onclick=e=>{const t=e.target.closest('td[data-i]');if(t){sel=+t.dataset.i;redrawTb();pnl()}};
+$('pn').oninput=e=>{if(e.target.id==='dl')delta(+e.target.value)};
+$('pn').onchange=e=>{if(e.target.id==='dl')save(false),ui()};
+$('pn').onclick=e=>{const id=e.target.id;if(id==='rs')resetMap();if(id==='mi'||id==='pl'){const s=$('dl'),v=Math.max(+s.min,Math.min(+s.max,+s.value+(id==='pl'?1:-1)*res(cur)));s.value=v;delta(v);save(false);ui()}};
+$('dg').onclick=diff;$('dc').onclick=csv;$('ex').onclick=exp;$('va').onclick=()=>vor(1);$('vu').onclick=()=>vor(0);$('ckd').ontoggle=()=>{if($('ckd').open)$('cw').innerHTML=ckui()};
+try{const o=localStorage[K+'o'];XT=localStorage[K+'x']||'';if(XT){maps=parse(XT);$('nx').textContent='gespeichert'}
+if(o){FN=localStorage[K+'n']||FN;$('nb').textContent=FN;O=unb(o);W=localStorage[K+'w']?unb(localStorage[K+'w']):Uint8Array.from(O);base=O.length===65536?0x70000:0}}catch(e){st('Wiederherstellung fehlgeschlagen: '+e.message)}
+list();ui();
+if(O&&ver(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.');
+</script>
+<script src="sim.js"></script>
+<script src="log.js"></script>
+<script src="patch.js"></script><script src="dtc.js"></script><script src="obd.js"></script>
+<script src="update.js"></script>
+</body></html>

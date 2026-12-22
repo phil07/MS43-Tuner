@@ -1,0 +1,13 @@
+# Signierschlüssel und Passwörter nie einchecken
+*.keystore
+*.jks
+*.base64
+*passwort*
+*.apk
+# Steuergeräte-Dateien gehören nicht ins Repo
+*.bin
+*.BIN
+.gradle/
+build/
+local.properties
+node_modules/

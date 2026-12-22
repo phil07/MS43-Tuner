@@ -1,0 +1,27 @@
+plugins{id 'com.android.application'}
+
+// Version und Repo stehen nur in app/version.js
+def vjs = file('../../app/version.js').text
+def verName = (vjs =~ /APP_VERSION = '(v[1-9]\d*)'/)[0][1]
+def repo = (vjs =~ /APP_REPO = '([\w.-]+\/[\w.-]+)'/)[0][1]
+def ks = System.getenv('KEYSTORE_PATH')
+
+android{
+ namespace 'de.ms43.tuner'
+ compileSdk 35
+ buildFeatures{buildConfig true}
+ defaultConfig{
+  applicationId 'de.ms43.tuner';minSdk 24;targetSdk 35
+  versionName verName
+  versionCode verName.substring(1).toInteger()
+  buildConfigField 'String','REPO',"\"${repo}\""
+ }
+ sourceSets.main.assets.srcDirs=['../../app']
+ if(ks){signingConfigs{rel{storeFile file(ks);storePassword System.getenv('KEYSTORE_PASSWORD');keyAlias System.getenv('KEY_ALIAS');keyPassword System.getenv('KEY_PASSWORD')}}}
+ buildTypes{release{minifyEnabled false;if(ks)signingConfig signingConfigs.rel}}
+ compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
+}
+dependencies{
+ implementation 'androidx.webkit:webkit:1.12.1'
+ implementation 'androidx.core:core:1.13.1'
+}

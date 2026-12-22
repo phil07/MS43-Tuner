@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur die geladene Update-APK wird an den Paket-Installer freigegeben. -->
+<paths><cache-path name="update" path="update/"/></paths>

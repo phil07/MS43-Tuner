@@ -1,0 +1,116 @@
+name: Android-APK
+
+# Baut bei jedem Push auf main, der die App ändert, eine signierte APK und veröffentlicht sie als Release
+# (Tag = APP_VERSION aus app/version.js). Die App prüft die neueste Release und installiert sie.
+# App geändert, aber Version nicht erhöht: Der Lauf schlägt fehl. Nur Doku geändert: kein neues APK.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: APK bauen und veröffentlichen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Versionsprüfung
+        id: check
+        env:
+          BASE: ${{ github.event.before }}
+        run: node scripts/check-version.mjs --base "$BASE"
+
+      - name: Gibt es diese Version schon?
+        id: ver
+        env:
+          TAG: ${{ steps.check.outputs.version }}
+          APP_CHANGED: ${{ steps.check.outputs.app_changed }}
+        run: |
+          set -euo pipefail
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            if [ "$APP_CHANGED" = true ]; then
+              echo "::error::Release $TAG existiert bereits. APP_VERSION in app/version.js erhöhen."; exit 1
+            fi
+            echo "::notice::Keine App-Änderung – $TAG ist bereits veröffentlicht."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Signier-Secrets vorhanden?
+        if: steps.ver.outputs.new == 'true'
+        env:
+          A: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          B: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$A" ] || [ -z "$B" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 und ANDROID_KEYSTORE_PASSWORD fehlen. Einrichtung: docs/RELEASE.md"; exit 1
+          fi
+
+      - name: App-Tests
+        if: steps.ver.outputs.new == 'true'
+        run: npm ci && npm test
+
+      - uses: actions/setup-java@v4
+        if: steps.ver.outputs.new == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: APK bauen und signieren
+        if: steps.ver.outputs.new == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ms43
+          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          # zweiter Versuch, falls Maven Central kurz drosselt (429)
+          ./gradlew assembleRelease || { sleep 60; ./gradlew assembleRelease; }
+
+      - name: Version und Signatur der APK prüfen
+        if: steps.ver.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          name=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          [ "$name" = "$TAG" ] || { echo "::error::versionName $name passt nicht zu $TAG"; exit 1; }
+          # Nur mit diesem Schlüssel lässt sich die App über eine installierte Version aktualisieren
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q "$(cat android/signing-cert.sha256)" certs.txt || { echo "::error::APK ist mit einem falschen Schlüssel signiert"; exit 1; }
+          cp "$APK" "ms43-tuner-$TAG.apk"
+
+      - name: Release veröffentlichen
+        if: steps.ver.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Text aus CHANGELOG.md, Abschnitt "## vN"
+          awk -v t="## $TAG" '$0==t{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Automatisch gebaut aus ${GITHUB_SHA:0:7}." > notes.md
+          gh release create "$TAG" "ms43-tuner-$TAG.apk" --target "$GITHUB_SHA" --title "MS43 Tuner $TAG" --notes-file notes.md --latest

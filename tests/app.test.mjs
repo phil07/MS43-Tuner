@@ -1,0 +1,127 @@
+// Browser-Tests gegen die echte App. Die BIN ist künstlich (keine BMW-Daten im Repo).
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const APP = new URL('../app/', import.meta.url);
+const VERSION = readFileSync(new URL('version.js', APP), 'utf8').match(/APP_VERSION = '(v\d+)'/)[1];
+const N = +VERSION.slice(1);
+let srv, base, br;
+
+function bin() {
+  const b = Buffer.alloc(0x80000);
+  b.write('430069', 0x70042, 'latin1');
+  const pair = (o, s, e) => (b.writeUInt32LE(s, o), b.writeUInt32LE(e, o + 4));
+  pair(0x6fdbe, 0x10000, 0x20000); pair(0x6fdc6, 0x20000, 0x30000);   // Summe Programm
+  pair(0x6fdce, 0x70000, 0x71000); pair(0x6fdd6, 0x71000, 0x72000);   // Summe Kalibrierung
+  b[0x3c26] = 1; pair(0x3c28, 0x0, 0x3bff);                           // CRC Boot
+  b[0x73fe2] = 1; pair(0x73fe4, 0x70000, 0x73fdf);                    // CRC Kalibrierung
+  b[0x6fde2] = 1; pair(0x6fde4, 0x10000, 0x6fddf);                    // CRC Programm
+  b.writeUInt32LE(0x6ed00, 0x6ed5a); b.writeUInt32LE(0x6ed00, 0x6ed42);
+  return b;
+}
+
+before(async () => {
+  srv = http.createServer((q, r) => {
+    const f = new URL('.' + new URL(q.url, 'http://x').pathname, APP);
+    if (!f.href.startsWith(APP.href) || !existsSync(f)) return r.writeHead(404).end();
+    r.writeHead(200, { 'content-type': f.pathname.endsWith('.html') ? 'text/html' : f.pathname.endsWith('.js') ? 'text/javascript' : 'text/xml' }).end(readFileSync(f));
+  });
+  await new Promise(y => srv.listen(0, '127.0.0.1', y));
+  base = `http://127.0.0.1:${srv.address().port}/index.html`;
+  const exe = [process.env.CHROME_PATH, '/opt/pw-browsers/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && existsSync(p));
+  br = await chromium.launch({ executablePath: exe });
+});
+after(async () => { await br?.close(); srv?.close(); });
+
+async function open(init, arg) {
+  const ctx = await br.newContext({ viewport: { width: 412, height: 860 }, acceptDownloads: true });
+  const p = await ctx.newPage(); p.errs = []; p.setDefaultTimeout(8000);
+  p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
+  if (init) await p.addInitScript(init, arg);
+  await p.goto(base);
+  await p.waitForFunction(() => /Patches/.test(document.getElementById('pn2').textContent));
+  return p;
+}
+const loadBin = p => p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() });
+
+test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
+  const p = await open();
+  assert.match(await p.textContent('#pn2'), /Eingebaut.*v2\.9\.2 · 27 Patches/);
+  assert.ok(!(await p.getAttribute('#o1', 'class'))?.includes('ok'), 'Kennfeld-XDF darf nicht als geladen gelten');
+  assert.deepEqual(p.errs, []);
+});
+
+test('Jeder Patch-Schalter ändert die BIN; Speichern korrigiert Checksummen', async () => {
+  const p = await open(); await loadBin(p);
+  await p.waitForSelector('#pl input[data-g]', { state: 'attached' });
+  const ids = await p.$$eval('#pl input[data-g]:not(:disabled)', a => a.map(x => x.dataset.g));
+  assert.ok(ids.length > 15, `nur ${ids.length} Schalter`);
+  const set = (g, on) => p.evaluate(([g, on]) => { const c = document.querySelector(`#pl input[data-g="${g}"]`); c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); return W.some((v, i) => v !== O[i]); }, [g, on]);
+  for (const g of ids) assert.equal(await set(g, true), true, `Patch ${g} ändert nichts`);
+  await p.evaluate(() => { W.set(O); ui(); });
+  const g = await p.evaluate(() => { const L = [...document.querySelectorAll('#pl .pr2')]; return L.find(x => /Schnellere Logger/.test(x.textContent)).querySelector('input').dataset.g; });
+  assert.equal(await set(g, true), true);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#ex')]);
+  const out = readFileSync(await d.path());
+  assert.equal(out.length, 0x80000);
+  assert.ok(await p.evaluate(a => check(Uint8Array.from(a)).every(x => x.ok), [...out]));
+  assert.deepEqual(p.errs, []);
+});
+
+test('Eigene Patchliste bleibt gespeichert, Zurück zur eingebauten geht', async () => {
+  const p = await open();
+  const own = readFileSync(new URL('patchlist.xdf', APP), 'utf8').replace('<fileversion>2.9.2', '<fileversion>9.9');
+  await p.setInputFiles('#pf', { name: 'eigene.xdf', mimeType: 'text/xml', buffer: Buffer.from(own) });
+  await p.waitForFunction(() => /eigene\.xdf v9\.9/.test(document.getElementById('pn2').textContent));
+  await p.reload();
+  await p.waitForFunction(() => /eigene\.xdf v9\.9/.test(document.getElementById('pn2').textContent));
+  await p.evaluate(() => document.getElementById('pr0').click());
+  await p.waitForFunction(() => /Eingebaut/.test(document.getElementById('pn2').textContent));
+  assert.deepEqual(p.errs, []);
+});
+
+test('CRC16/ARC: bekannter Prüfwert', async () => {
+  const p = await open();
+  assert.equal(await p.evaluate(() => { let v = 0; for (const c of '123456789') v = (v >>> 8) ^ CT[(v ^ c.charCodeAt(0)) & 255]; return v; }), 0xbb3d);
+});
+
+// ---- Updater
+const native = () => { window.calls = []; window.MS43UP = { install: (u, v) => calls.push([u, v]) }; };
+async function withRelease(tag, status = 200, assets) {
+  const ctx = await br.newContext(); const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  await ctx.route('https://api.github.com/**', r => r.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, json: { tag_name: tag, body: 'Neu: <b>x</b>', assets: assets ?? [{ name: `ms43-tuner-${tag}.apk`, size: 1700000, browser_download_url: `https://github.com/phil07/MS43-Tuner/releases/download/${tag}/ms43-tuner-${tag}.apk` }] } }));
+  await p.addInitScript(native); await p.goto(base); return p;
+}
+test('Update: neuere Release wird beim Start angeboten und an Android übergeben', async () => {
+  const p = await withRelease(`v${N + 1}`);
+  await p.click('#upg');
+  assert.deepEqual(await p.evaluate(() => calls), [[`https://github.com/phil07/MS43-Tuner/releases/download/v${N + 1}/ms43-tuner-v${N + 1}.apk`, N + 1]]);
+  await p.evaluate(() => UPD.ev({ s: 'progress', n: 50, t: 100 })); assert.match(await p.textContent('#upb'), /50 %/);
+  await p.evaluate(() => UPD.ev({ s: 'perm' })); await p.click('#upg'); assert.equal(await p.evaluate(() => calls.length), 2);
+  await p.evaluate(() => UPD.ev({ s: 'ready' })); assert.match(await p.textContent('#upb'), /Update geladen/);
+});
+test('Update: gleiche Version, fehlende Release und fehlende APK werden verständlich gemeldet', async () => {
+  for (const [tag, st, as, re] of [[VERSION, 200, undefined, /Alles aktuell/], ['x', 404, undefined, /noch keine/], [`v${N + 1}`, 200, [], /fehlt die APK/]]) {
+    const p = await withRelease(tag, st, as);
+    await p.evaluate(() => document.getElementById('upc').click());
+    await p.waitForFunction(s => new RegExp(s).test(document.getElementById('upb')?.textContent), re.source);
+  }
+});
+
+// ---- Diagnose mit simuliertem ELM327
+const elm = () => { let on = false; const R = { ATI: 'ELM327 v1.5', ATRV: '12.4V', '0100': 'SEARCHING...\r4100BE3EB811', ATDPN: 'A3', '0120': 'NO DATA', '0101': '4101820765A1', '03': '43017103000000', '07': '47017400000000', '020200': '4202000171', '04': '44' };
+  window.sent = []; window.MS43OBD = { perm: () => true, btOn: () => true, isOpen: () => on, paired: () => '[{"n":"OBDII","a":"AA","t":1}]', scan() {}, askPerm() {}, close() { on = false; },
+    connect() { setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); }, cmd(id, c) { sent.push(c); setTimeout(() => OBD.ev('res', { id, t: (R[c] ?? (/^AT/.test(c) ? 'OK' : 'NO DATA')) + '\r\r' }), 2); } }; };
+test('Diagnose: Fehler lesen mit Erklärung, löschen nur über Modus 04', async () => {
+  const p = await open(elm);
+  await p.click('#op button[data-a="AA"]'); await p.click('#oc'); await p.click('#oro');
+  await p.waitForFunction(() => /P0171/.test(document.getElementById('ofl').textContent));
+  const t = await p.textContent('#ofl');
+  for (const re of [/Motorkontrollleuchte AN/, /Gemisch zu mager/, /P0300/, /P0174ausstehend/]) assert.match(t, re);
+  await p.click('#ocl'); await p.waitForFunction(() => /gelöscht/.test(document.getElementById('ofl').textContent));
+  assert.ok((await p.evaluate(() => sent)).includes('04'));
+  assert.deepEqual(p.errs, []);
+});
