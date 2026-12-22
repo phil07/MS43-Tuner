@@ -52,15 +52,27 @@ jobs:
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Signier-Secrets vorhanden?
+      - name: Signier-Secrets prüfen
         if: steps.ver.outputs.new == 'true'
         env:
-          A: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          B: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_SHA256: 09a103379a520a6f4feb125ecff05f198447bdc74acecdd5174e9efa6ed76a49
         run: |
-          if [ -z "$A" ] || [ -z "$B" ]; then
-            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 und ANDROID_KEYSTORE_PASSWORD fehlen. Einrichtung: docs/RELEASE.md"; exit 1
-          fi
+          set -euo pipefail
+          fail() { echo "::error::$1 Einrichtung: docs/RELEASE.md"; exit 1; }
+          # Beim Kopieren mitgerutschte Leerzeichen und Zeilenumbrüche entfernen
+          PW=$(printf %s "$PW" | tr -d '[:space:]')
+          [ -n "$B64" ] || fail "Secret ANDROID_KEYSTORE_BASE64 fehlt."
+          [ -n "$PW" ] || fail "Secret ANDROID_KEYSTORE_PASSWORD fehlt."
+          echo "::add-mask::$PW"
+          KS="$RUNNER_TEMP/release.keystore"
+          printf %s "$B64" | tr -d '[:space:]' | base64 --decode > "$KS" 2>/dev/null \
+            && echo "$KEYSTORE_SHA256  $KS" | sha256sum -c --status \
+            || fail "ANDROID_KEYSTORE_BASE64 ist unvollständig oder falsch kopiert."
+          PW="$PW" keytool -list -keystore "$KS" -storepass:env PW -alias ms43 >/dev/null 2>&1 \
+            || fail "ANDROID_KEYSTORE_BASE64 ist richtig, aber ANDROID_KEYSTORE_PASSWORD ist falsch."
+          { echo "KEYSTORE_PATH=$KS"; echo "KEYSTORE_PASSWORD=$PW"; echo "KEY_PASSWORD=$PW"; } >> "$GITHUB_ENV"
 
       - name: App-Tests
         if: steps.ver.outputs.new == 'true'
@@ -77,14 +89,9 @@ jobs:
         if: steps.ver.outputs.new == 'true'
         working-directory: android
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ms43
-          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
         run: |
           set -euo pipefail
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           # zweiter Versuch, falls Maven Central kurz drosselt (429)
           ./gradlew assembleRelease || { sleep 60; ./gradlew assembleRelease; }
 
