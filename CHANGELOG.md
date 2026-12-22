@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v22
+- Neu unter Diagnose: Kennfelder aus dem Steuergerät auslesen und als BIN sichern (64 KB), mit K+DCAN-Kabel oder Deep-OBD-Stecker. Es wird nur gelesen
+- Die ausgelesene BIN wird mit Checksummen geprüft und mit der geöffneten BIN verglichen. So siehst du auch, ob ein Flash richtig angekommen ist
+
 ## v21
 - Neu unter Fahrt: „Messfahrten“. Vollgaszüge aus einer Aufzeichnung auswerten, Vorher und Nachher vergleichen, mit ehrlicher Angabe der Messgenauigkeit
 - Drehmoment aus der Beschleunigung und gemessene Luftfüllung, umgerechnet auf 20 °C und 1013 hPa. Gang wird automatisch erkannt

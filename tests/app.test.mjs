@@ -352,7 +352,7 @@ test('Live-Daten: Stopp speichert die Aufnahme, ausbleibende Werte bleiben nicht
 const dme = () => {
   let on = false; const E = window.E = { baud: 9600, patch: true, laeuft: false, taub: false, lline: true, F: [[0, [0x62, 0, 5]], [82, [0xA4, 0, 1]], [2, [0x28, 0, 9]]], log: [], b: null };
   const hex = a => a.map(x => (x & 255).toString(16).padStart(2, '0')).join('').toUpperCase(), rahmen = (st, d = []) => { const f = [0x12, d.length + 4, st, ...d]; return hex([...f, f.reduce((a, b) => a ^ b)]); };
-  const mem = a => { const fp = DS2.FP; if (a >= 0xED08E && a < 0xED08E + 22 * 162) { const o = a - 0xED08E; return o % 22 ? 0x33 : parseInt(fp[o / 22].slice(0, 2), 16) ^ (E.fremd ? 1 : 0); } if (a === 0x401BB) return E.F.length; if (a >= 0x41974 && a < 0x41974 + 162) return E.F[a - 0x41974]?.[0] ?? 0; const r = a - 0x411DA; if (r >= 0 && r < 12 * 162) return E.F.find(f => f[0] === Math.floor(r / 12))?.[1][r % 12] ?? 0; return 0xEE; };
+  const mem = a => { const fp = DS2.FP; if (E.kal && a >= 0x70000 && a < 0x80000) return E.sperre ? 0xFF : E.kal[a - 0x70000]; if (a >= 0xED08E && a < 0xED08E + 22 * 162) { const o = a - 0xED08E; return o % 22 ? 0x33 : parseInt(fp[o / 22].slice(0, 2), 16) ^ (E.fremd ? 1 : 0); } if (a === 0x401BB) return E.F.length; if (a >= 0x41974 && a < 0x41974 + 162) return E.F[a - 0x41974]?.[0] ?? 0; const r = a - 0x411DA; if (r >= 0 && r < 12 * 162) return E.F.find(f => f[0] === Math.floor(r / 12))?.[1][r % 12] ?? 0; return 0xEE; };
   window.packet = o => { const b = Array(82).fill(0), w = (i, v) => { b[i] = v >> 8; b[i + 1] = v & 255; }; w(6, o.n); w(0x15, Math.round(o.l / .021194781)); for (let i = 0; i < 6; i++) b[0x1A + i] = Math.round((72 - o.ig[i]) / .375); b[0x30] = 160; b[0x31] = 120; b[0x3C] = 135; b[0x10] = 185; return b; };
   E.b = packet({ n: 3000, l: 500, ig: [24, 24, 21, 24, 24, 24] });
   window.MS43OBD = { perm: () => true, btOn: () => true, isOpen: () => on, usbName: () => E.kabel ?? 'K+DCAN-Kabel (FTDI)', paired: () => '[{"n":"Deep OBD BMW","a":"BB","t":1}]', scan() {}, askPerm() {}, cmd() {}, close() { on = false; },
@@ -363,7 +363,7 @@ const dme = () => {
         else if (p === '9101E84800') { if (E.laeuft) t = rahmen(0xB0); else { t = rahmen(0xA0); E.baud = 125000; } }
         else if (p === '9100258000') { t = rahmen(0xA0); E.baud = 9600; }
         else if (p === '0BB0') t = E.patch ? rahmen(0xA0, E.b) : rahmen(0xB0);
-        else if (p.startsWith('0600')) { const a = parseInt(p.substr(4, 6), 16), n = parseInt(p.substr(10, 2), 16); t = rahmen(0xA0, Array.from({ length: n }, (_, i) => mem(a + i))); }
+        else if (p.startsWith('0600')) { const a = parseInt(p.substr(4, 6), 16), n = parseInt(p.substr(10, 2), 16); E.lese = (E.lese || 0) + 1; if (n > 123) t = rahmen(0xB0); else if (E.stoer && E.lese % E.stoer === 0) e = 'Zeitüberschreitung'; else t = rahmen(0xA0, Array.from({ length: n }, (_, i) => mem(a + i))); }
         else t = rahmen(0xFF);
       } else e = 'Zeitüberschreitung';
       setTimeout(() => OBD.ev('res', { id, t: t || '', e }), 3); } };
@@ -620,4 +620,24 @@ test('Messfahrten: bekanntes Ergebnis wird gefunden, Vergleich ehrlich, Abgleich
     assert.ok(Math.abs(a / b - 1) < .03, `Simulation ${a} s, Messung ${b} s`);
     await p.waitForFunction(() => DB.get('mf').then(x => x?.on)); await p.reload(); await p.waitForFunction(() => window.messTest?.()?.V); await tab(p, 'f'); await p.waitForFunction(() => /abgeglichen/.test(sfz.textContent)); await p.click('#mfa'); assert.doesNotMatch(await p.textContent('#sfz'), /abgeglichen/); assert.deepEqual(p.errs, []);
   } finally { ein = false; }
+});
+
+test('BIN auslesen: vollständig und geprüft, nur Lesebefehle, Störungen, Sperre, Abbruch, Bluetooth', async () => {
+  const p = await open(dme); await loadBin(p); const kal = [...bin().subarray(0x70000)];
+  await p.evaluate(a => { E.kal = Uint8Array.from(a); }, kal);
+  await bmw(p, 'usb'); assert.ok(await p.isVisible('#obl')); await p.evaluate(() => { E.stoer = 37; }); await p.click('#obl'); await p.waitForSelector('#obs', { timeout: 25000 });
+  const t = await p.textContent('#obr'); assert.match(t, /Software 430069 · 64 KB/); assert.match(t, /Stimmt genau mit deiner geöffneten BIN \(Original\) überein/); assert.equal(await p.evaluate(() => E.baud), 9600); assert.ok(await p.evaluate(() => E.log.some(x => x.endsWith('@125000'))));
+  assert.ok(await p.evaluate(() => E.log.every(x => /^(00@|0600|9101|9100)/.test(x)))); assert.ok(await p.evaluate(() => E.log.filter(x => /^060007/.test(x)).every(x => parseInt(x.substr(10, 2), 16) <= 123)));
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#obs')]); assert.match(d.suggestedFilename(), /^MS43_430069_Kennfelder_.*\.bin$/); assert.ok(readFileSync(await d.path()).equals(Buffer.from(kal)));
+  // ein verändertes Byte fällt auf: Vergleich und Checksumme
+  await p.evaluate(() => { E.stoer = 0; E.kal[0x1000] ^= 1; }); await p.click('#obl'); await p.waitForFunction(() => /Unterscheidet sich in 1 Bytes/.test(obr.textContent), null, { timeout: 25000 });
+  await p.click('#obo'); await p.waitForFunction(() => TAB === 's' && O.length === 65536); assert.equal(await p.evaluate(() => O[0x1000]), kal[0x1000] ^ 1); await tab(p, 'd');
+  // Werte ändern sich zwischen zwei Durchgängen → nichts speichern
+  await p.evaluate(() => { const k = E.kal; let n = 0; E.kal = new Proxy(k, { get: (t, i) => i === '12304' ? n++ & 255 : t[i] }); window.KALT = k; }); await p.click('#obl'); await p.waitForFunction(() => /verschiedene Werte/.test(ofl.textContent), null, { timeout: 25000 }); assert.equal(await p.locator('#obs').count(), 0); await p.evaluate(() => { E.kal = KALT; });
+  // gesperrter Bereich liefert FF → nichts speichern
+  await p.evaluate(() => { E.sperre = true; }); await p.click('#obl'); await p.waitForFunction(() => /keine Kennfelder geliefert/.test(obr.textContent), null, { timeout: 25000 }); assert.equal(await p.locator('#obs').count(), 0);
+  // Abbruch durch Knopf, danach geht die Diagnose weiter; Verbindung weg → klare Meldung
+  await p.click('#obl'); await p.click('#obx'); await p.waitForFunction(() => /Abgebrochen/.test(obr.textContent)); assert.equal(await p.evaluate(() => E.baud), 9600); await p.click('#oro'); await p.waitForSelector('#orp');
+  await p.click('#obl'); await p.waitForSelector('#obx'); await p.waitForFunction(() => /% gelesen/.test(obp.textContent)); await p.evaluate(() => { E.taub = true; }); await p.waitForFunction(() => /Auslesen abgebrochen.*nichts gespeichert/.test(ofl.textContent), null, { timeout: 25000 }); assert.equal(await p.locator('#obs').count(), 0); assert.deepEqual(p.errs, []);
+  const q = await open(dme); await q.evaluate(a => { E.kal = Uint8Array.from(a); }, kal); await bmw(q, 'dobd'); await q.click('#obl'); await q.waitForSelector('#obs', { timeout: 25000 }); assert.ok(await q.evaluate(() => !E.log.some(x => /125000|^9101/.test(x)))); assert.deepEqual(q.errs, []);
 });

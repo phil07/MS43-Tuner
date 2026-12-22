@@ -35,6 +35,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | Funktion | Beschreibung |
 | --- | --- |
 | **Kennfeld-Editor** | Feld, Zeile, Spalte, Bereich oder alles ändern: um einen Wert, um Prozent oder auf einen Festwert. Glätten, Verlauf, Kopieren und Einfügen, Vergleich zum Original, 3D-Diagramm, Warnungen, Rückgängig und Wiederholen |
+| **BIN auslesen** | Kennfelder (64 KB) über K+DCAN oder Deep OBD sichern und mit der geöffneten BIN vergleichen, nur lesend |
 | **Messfahrten** | Vollgaszüge auswerten, Vorher und Nachher vergleichen, Simulation auf das eigene Auto abgleichen |
 | **Begrenzer** | Drehzahl und Tempo, weich und hart, je Getriebe ändern oder ausschalten, mit Warnungen |
 | **Vergleich** | Eigene Anpassungen gegen das Original oder eine zweite BIN: Liste aller Unterschiede, Umschalten im Kennfeld, einzeln zurücksetzen oder übernehmen, Tabelle speichern |

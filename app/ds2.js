@@ -29,6 +29,19 @@ const ART=['Wert zu hoch','Wert zu niedrig','kein Signal','unplausibel'];
 const h2=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
 /** q(Nutzdaten-hex) → Bytes nach dem Status; read teilt große Bereiche auf */
 async function read(q,addr,n){const o=[];while(o.length<n){const k=Math.min(120,n-o.length),r=await q('0600'+h2(addr+o.length,6)+h2(k,2));if(r.length!==k)throw new Error('unerwartete Antwortlänge '+r.length+' statt '+k);o.push(...r)}return o}
+/** Kennfeldbereich (64 KB, Datei 0x70000–0x7FFFF) auslesen. Befehl 06 der Serien-Software 430069 gibt CPU 07:0000–07:FFFF ohne Freischaltung heraus
+   (Behandlung bei 0A:6A38: höchstens 123 Bytes je Anfrage; gesperrte Seiten kommen als FF, dazu gehören Startbereich-Schlüssel und 01:0000–03:FFFF).
+   stand(gelesen, gesamt) meldet den Fortschritt und bricht mit false ab.
+   Was die BMW-Checksummen nicht abdecken, wird ein zweites Mal gelesen und verglichen; bei anderer Software alles. */
+const KA=0x70000,KN=0x10000,OHNE=[[0x3000,0x3FE0],[0xEE00,KN]];
+async function kalib(q,stand){const u=new Uint8Array(KN);let fertig=0,ges=KN+OHNE.reduce((s,[a,b])=>s+b-a,0);
+const lies=async(a,b,f)=>{for(let o=a;o<b;){if(stand(fertig,ges)===false)return false;const k=Math.min(120,b-o);let r;
+for(let t=0;;t++){try{r=await q('0600'+h2(KA+o,6)+h2(k,2));if(r.length!==k)throw new Error('unerwartete Antwortlänge '+r.length+' statt '+k);break}catch(e){if(e.no||t>=2)throw e}}
+f(r,o);o+=k;fertig+=k}return true};
+if(!await lies(0,KN,(r,o)=>u.set(r,o)))return null;
+const Z=String.fromCharCode(...u.subarray(0x42,0x48))==='430069'?OHNE:[[0,KN]];ges=KN+Z.reduce((s,[a,b])=>s+b-a,0);
+for(const[a,b]of Z)if(!await lies(a,b,(r,o)=>{if(r.some((x,i)=>x!==u[o+i]))throw Object.assign(new Error('Zwei Durchgänge haben verschiedene Werte geliefert'),{diff:1})}))return null;
+stand(ges,ges);return u}
 function decode(p,r){const b=r[0]&15,t=b?31-Math.clz32(b&-b):3,f=FP[p],pc=f.substr(2+4*t,4);
 return{p,bmw:parseInt(f.slice(0,2),16),pc:pc==='0000'?'':'P'+pc,art:ART[t],name:NT[p]||'',da:!!(r[0]&64),spor:!!(r[0]&128),n:r[2]}}
 async function faults(q){const d=await read(q,DESC,111);for(let i=0;i<6;i++)if(d[22*i]!==parseInt(FP[i].slice(0,2),16))throw new Error('Der Fehlerspeicher dieser Software ist anders aufgebaut. Es wurde nichts gelesen. Unterstützt wird 430069.');
@@ -42,4 +55,4 @@ const LV=[['n','Drehzahl','U/min',b=>w(b,6),0],['l','Last','mg/Hub',b=>w(b,0x15)
 ['vi','VANOS Einlass','°',b=>.375*b[0x30]+60,1],['va','VANOS Auslass','°',b=>-.375*b[0x31]-60,1],['mf','Luftmasse','kg/h',b=>w(b,0x13)/4,0],['pd','Fahrpedal','°',b=>w(b,9)*.001831055,0],['dk','Drosselklappe','°',b=>w(b,0x0D)*.0018310547,1],
 ['l1','Lambdaregler B1','%',b=>w(b,0x28)*.0015258789-50,1],['l2','Lambdaregler B2','%',b=>w(b,0x2C)*.0015258789-50,1],['ti','Einspritzzeit B1','ms',b=>w(b,0x26)*.0053333333,2],['tk','Kühlmittel','°C',T(0x10),0],['to','Öl','°C',b=>b[0x11]*.796078431-48,0],['ta','Ansaugluft','°C',T(0x0F),0],['tr','Kühleraustritt','°C',T(0x12),0],
 ['on','Oktan-Anpassung','%',b=>b[0x3F]/2.55,0],['md','Drehmoment (DME)','Nm',b=>w(b,0x40),0],['v','Tempo','km/h',b=>b[8],0],['ub','Batterie','V',b=>b[0x3C]*.10196078,1]];
-return{FP,read,decode,faults,LV,LIVE:'0BB0',LEN:82,FAST:'9101E84800',SLOW:'9100258000'}})();
+return{FP,read,kalib,KN,decode,faults,LV,LIVE:'0BB0',LEN:82,FAST:'9101E84800',SLOW:'9100258000'}})();
