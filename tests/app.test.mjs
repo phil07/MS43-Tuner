@@ -154,17 +154,18 @@ const tuneXdf = () => {
   const tb = (t, a, z, r, c, f, x = '', y = '') => `<XDFTABLE uniqueid="0x${a.toString(16)}"><title>${t}</title><XDFAXIS id="x"><indexcount>${c}</indexcount>${x}</XDFAXIS><XDFAXIS id="y"><indexcount>${r}</indexcount>${y}</XDFAXIS><XDFAXIS id="z">${ed(a, z, r, c, f)}</XDFAXIS></XDFTABLE>`;
   const co = (t, a, f) => `<XDFCONSTANT uniqueid="0x${a.toString(16)}"><title>${t}</title>${ed(a, 16, 1, 1, f)}</XDFCONSTANT>`;
   const X = '<units>mg/stk</units>' + ed(0x3000, 16, 1, 12, 'X'), Y = '<units>rpm</units>' + ed(0x3040, 16, 16, 1, 'X');
-  return `<XDFFORMAT><XDFHEADER><BASEOFFSET offset="458752"/><DEFAULTS datasizeinbits="8"/></XDFHEADER>${tb('ip_iga_ron_98_pl_ivvt__n__maf', 0x3100, 8, 16, 12, 'X*0.375', X, Y)}${tb('ip_ti_fl__n', 0x3200, 8, 16, 1, 'X/256', '', Y)}${tb('ip_cam_sp_tco_2_in_pl__n__maf_iv', 0x3300, 8, 16, 12, 'X*0.375+60', X, Y)}${tb('ip_cam_sp_tco_2_ex_pl__n__maf_iv', 0x3400, 8, 16, 12, 'X*0.375-150', X, Y)}${co('c_cam_ini_in', 0x3500, 'X*0.375')}${co('c_cam_ini_ex', 0x3502, '0-X*0.375')}${co('c_cam_adj_rng_max_in', 0x3504, 'X*0.375')}${co('c_cam_adj_rng_max_ex', 0x3506, 'X*0.375')}</XDFFORMAT>`;
+  return `<XDFFORMAT><XDFHEADER><BASEOFFSET offset="458752"/><DEFAULTS datasizeinbits="8"/></XDFHEADER>${tb('ip_iga_ron_98_pl_ivvt__n__maf', 0x3100, 8, 16, 12, 'X*0.375', X, Y)}${tb('ip_ti_fl__n', 0x3200, 8, 16, 1, 'X/256', '', Y)}${tb('ip_cam_sp_tco_2_in_pl__n__maf_iv', 0x3300, 8, 16, 12, 'X*0.375+60', X, Y)}${tb('ip_cam_sp_tco_2_ex_pl__n__maf_iv', 0x3400, 8, 16, 12, 'X*0.375-150', X, Y)}${co('c_cam_ini_in', 0x3500, 'X*0.375')}${co('c_cam_ini_ex', 0x3502, '0-X*0.375')}${co('c_cam_adj_rng_max_in', 0x3504, 'X*0.375')}${co('c_cam_adj_rng_max_ex', 0x3506, 'X*0.375')}${co('c_cam_op_in', 0x3508, 'X*0.375')}${co('c_cam_op_ex', 0x350a, 'X*0.375')}</XDFFORMAT>`;
 };
-const tuneBin = iniIn => {
+const B30 = [50, 75, 100, 125, 175, 250, 325, 400, 450, 500, 550, 600], B25 = [75, 100, 125, 150, 175, 225, 250, 280, 320, 360, 400, 440];
+const tuneBin = (iniIn, opIn = 240, L = B30) => {
   const b = bin(), w = (o, v) => b.writeUInt16LE(v, 0x70000 + o);
-  [50, 75, 100, 125, 175, 250, 325, 400, 450, 500, 550, 600].forEach((v, i) => w(0x3000 + i * 2, v));
+  L.forEach((v, i) => w(0x3000 + i * 2, v));
   [600, 1000, 1200, 1500, 1600, 2000, 2500, 3000, 3500, 3900, 4100, 4500, 4800, 5500, 6000, 6500].forEach((v, i) => w(0x3040 + i * 2, v));
   b.fill(50, 0x73100, 0x731c0); b.fill(100, 0x73300, 0x733c0); b.fill(140, 0x73400, 0x734c0);
-  w(0x3500, iniIn / .375); w(0x3502, 280); w(0x3504, 107); w(0x3506, 67); return b;
+  w(0x3500, iniIn / .375); w(0x3502, 280); w(0x3504, 107); w(0x3506, 67); w(0x3508, opIn / .375); w(0x350a, 228 / .375); return b;
 };
-const loadTune = async (p, iniIn) => {
-  await p.setInputFiles('#fb', { name: 't.bin', mimeType: 'application/octet-stream', buffer: tuneBin(iniIn) }); await p.waitForFunction(() => W);
+const loadTune = async (p, ...a) => {
+  await p.setInputFiles('#fb', { name: 't.bin', mimeType: 'application/octet-stream', buffer: tuneBin(...a) }); await p.waitForFunction(() => W);
   await p.setInputFiles('#fx', { name: 't.xdf', mimeType: 'text/xml', buffer: Buffer.from(tuneXdf()) }); await p.waitForFunction(() => maps.some(m => !m.pl)); await tab(p, 'p');
 };
 const sw = (p, n) => p.locator('#pl .pr2', { hasText: n }), flip = (p, n) => sw(p, n).locator('.sw').click(), isOn = (p, n) => sw(p, n).locator('input').isChecked();
@@ -184,9 +185,34 @@ test('Abstimmungen sind Patches: einzeln schaltbar, VANOS bleibt im Verstellbere
   assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i]))); assert.deepEqual(p.errs, []);
 });
 
-test('VANOS-Optimierung ist bei anderem Motor gesperrt', async () => {
-  const p = await open(); await loadTune(p, 120);
-  assert.ok(await sw(p, 'VANOS-Optimierung').locator('input').isDisabled()); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /nicht als M54B30/);
+test('M54B30: veröffentlichte VANOS-Tabelle bleibt unverändert (alle 384 Felder)', async () => {
+  // Rohwerte 0,375° aus dem MS4X-Wiki, Auslass bei −105° begrenzt. Dieser Prüfwert darf sich nur ändern, wenn die Vorlage sich ändert.
+  const p = await open(); await loadTune(p, 126); await flip(p, 'VANOS-Optimierung');
+  const r = await p.evaluate(() => { const v = ['in', 'ex'].flatMap(k => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_' + k)); return [...Array(192).keys()].map(i => Math.round(P(W, m, i) / .375)); }); return { n: v.length, h: v.reduce((h, x) => (h * 31 + x + 1000) >>> 0, 0), a: v[8 * 12 + 6] * .375, b: v[12 * 12 + 4] * .375 }; });
+  assert.deepEqual(r, { n: 384, h: 3353618323, a: 99.375, b: 109.5 }); assert.deepEqual(p.errs, []);
+});
+
+test('M54B25: gleiche VANOS-Änderung auf die Serienwerte des Motors, Lastschwelle und Leistung passen', async () => {
+  const p = await open(); await loadTune(p, 120, 228, B25);
+  assert.ok(await sw(p, 'VANOS-Optimierung').locator('input').isDisabled()); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /nicht mehr Serie/);   // künstliche BIN ≠ Serie
+  await p.evaluate(() => { ENG[1].h = TUNE[2].M.map(x => mapH(tmap(x))); O = Uint8Array.from(O); ui(); });
+  await flip(p, 'VANOS-Optimierung'); assert.match(await p.textContent('#pl h3'), /M54B25/); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /nicht erprobt/);
+  const r = await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in')), a = [...Array(192).keys()].map(i => P(W, m, i)), l = 175 * 2979 / 2494, d = i => VD.in[i] * .375;
+    return { lo: Math.min(...a), hi: Math.max(...a), base: P(O, m, 0), LT, at: a[3 * 12 + 4], soll: P(O, m, 0) + d(3 * 12 + 4) + (d(3 * 12 + 5) - d(3 * 12 + 4)) * (l - 175) / 75 }; });
+  assert.ok(r.lo >= 79.875 && r.hi <= 120, JSON.stringify(r)); assert.equal(r.LT, 335); assert.ok(Math.abs(r.at - r.soll) < .2 && r.at > r.base + 5, JSON.stringify(r));
+  const ps = await p.evaluate(() => document.getElementById('ps').textContent); assert.match(ps, /24[0-9] Nm/); assert.match(ps, /14[0-3] kW/);
+  await flip(p, 'VANOS-Optimierung'); assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i]))); assert.deepEqual(p.errs, []);
+});
+
+test('VANOS-Winkel außerhalb des Verstellbereichs werden gemeldet', async () => {
+  const p = await open(); await loadTune(p, 126);
+  await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in')); setRaw(m, 0, inv(m, 130)); save(); ui(); });
+  assert.match(await p.textContent('#wn'), /1 Winkel liegt außerhalb/); assert.deepEqual(p.errs, []);
+});
+
+test('VANOS-Optimierung ist bei fremder Nockenwelle gesperrt', async () => {
+  const p = await open(); await loadTune(p, 126, 260);
+  assert.ok(await sw(p, 'VANOS-Optimierung').locator('input').isDisabled()); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /andere Nockenwellen/);
   assert.ok(!await sw(p, 'Mehr Zündung').locator('input').isDisabled()); assert.deepEqual(p.errs, []);
 });
 

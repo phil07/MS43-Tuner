@@ -38,7 +38,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Vergleich** | Eigene Anpassungen gegen das Original oder eine zweite BIN: Liste aller Unterschiede, Umschalten im Kennfeld, einzeln zurücksetzen oder übernehmen, Tabelle speichern |
 | **Community-Patchliste** | MS4X Community Patchlist v2.9.2 eingebaut. Jede Maßnahme hat einen eigenen Schalter, eine Einordnung für den E39 und ihre Einstellwerte |
 | **Checksummen** | Alle fünf Checksummen werden beim Speichern korrigiert und nachgeprüft (Software 430069 / 43X001) |
-| **Abstimmung M54B30** | Zündung für Super Plus 98, Vollgas-Anreicherung und VANOS-Optimierung, einzeln schaltbar unter Patches |
+| **Abstimmung** | Zündung für Super Plus 98, Vollgas-Anreicherung und VANOS-Optimierung, einzeln schaltbar unter Patches. Erkennt M54B22, M54B25, M54B30 und M52TUB28; die VANOS-Werte sind nur für den M54B30 veröffentlicht und werden für die anderen übertragen |
 | **Simulation** | Leistungskurve und Probefahrt mit Schaltgetriebe oder Automatik, als Modellrechnung |
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |

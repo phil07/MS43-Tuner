@@ -1,6 +1,6 @@
-/* Abstimmungen für den M54B30 als Patches: ändern nur einzelne Kennfeld-Werte, keinen Programmcode.
+/* Abstimmungen als Patches: ändern nur einzelne Kennfeld-Werte, keinen Programmcode.
    Jede Maßnahme liefert Zielwerte je Feld; patch.js zeigt sie wie die übrigen Patches als Schalter.
-   VANOS-Werte: „VANOS Tweak“ von DoCr, https://www.ms4x.net/wiki/Siemens_MS43 (Tabelle zum Kopieren, nur M54B30). */
+   VANOS-Werte: „VANOS Tweak“ von DoCr, https://www.ms4x.net/wiki/Siemens_MS43 (Tabelle für den M54B30). */
 const VT={N:[600,1000,1200,1500,1600,2000,2500,3000,3500,3900,4100,4500,4800,5500,6000,6500],L:[50,75,100,125,175,250,325,400,450,500,550,600],
 ex:('-105 -105 -105 -104.6 -103.1 -97.5 -96 -96.8 -98.3 -104.3 -99 -99 '+
 '-105 -104.6 -103.9 -102 -99 -96 -95.3 -96.4 -97.9 -103.9 -98.6 -98.6 '+
@@ -34,20 +34,32 @@ in:('126 126 125.63 124.88 123 118.88 113.25 106.5 105 104.25 108 108 '+
 '108.75 103.88 99.38 94.88 115.5 118.13 118.13 118.13 117.75 117.75 117.75 117.75 '+
 '108.38 106.5 104.25 101.25 118.5 126 126 126 126 126 122.25 122.25 '+
 '108.38 108.75 108 106.5 122.25 126 126 126 126 126 126 126').trim().split(' ').map(Number)};
-const tmap=r=>maps.find(m=>!m.pl&&r.test(m.t)),tval=t=>{const m=maps.find(m=>m.t===t);return m?P(O,m,0):NaN};
+/* Unterschied der Tabelle zur M54B30-Serie in Schritten von 0,375° */
+const VD={in:'12 12 13 14 17 17 8 -7 -10 -11 0 0 12 12 12 13 20 22 15 1 -2 -3 0 0 12 12 13 15 22 26 22 12 10 9 0 0 12 13 14 18 23 24 18 12 15 18 0 0 12 13 14 19 24 23 17 10 13 16 0 0 12 13 16 21 23 20 16 13 13 15 0 0 12 14 16 20 18 10 7 10 14 15 0 0 14 15 19 19 16 17 11 2 4 11 0 0 0 0 0 0 0 0 18 -3 -10 -1 0 0 0 0 0 0 0 0 27 -3 -13 -1 0 0 0 0 0 0 0 0 29 -2 -8 0 0 0 0 0 0 0 0 0 29 -2 -9 -3 0 0 0 0 0 0 53 50 33 2 -4 0 0 0 0 0 0 0 61 63 49 7 -1 0 0 0 0 0 0 0 59 76 62 20 13 10 0 0 0 0 0 0 58 66 49 10 4 1 0 0'.split(' ').map(Number),
+ex:'0 0 0 0 0 0 0 0 0 -14 0 0 0 0 0 0 0 0 0 0 0 -14 0 0 0 0 0 0 0 0 0 0 0 -11 0 0 0 0 0 0 0 0 0 0 -5 -14 0 0 0 0 0 0 0 0 0 0 -5 -14 0 0 0 0 0 0 0 0 0 0 -3 -14 0 0 0 0 0 0 0 0 0 0 0 -6 0 0 0 0 0 0 0 0 0 0 0 -6 0 0 0 0 0 0 0 -26 -18 1 4 5 5 0 0 0 0 0 -3 -32 -22 -8 -4 -2 2 0 0 0 0 0 -3 -30 -15 -5 0 0 2 0 0 0 0 0 -3 -18 -6 0 2 1 3 0 0 0 0 0 -3 -22 -14 -9 -7 -6 -6 0 0 0 0 0 -3 -21 -13 -8 -6 -5 -5 0 0 0 0 0 -3 -22 -14 -8 -6 -5 -5 0 0 0 0 0 -3 -24 -15 -8 -6 -5 -5 0'.split(' ').map(Number)};
+/* M54B30: Tabellenwerte direkt. Andere MS43-Motoren: Serienwert des Motors + dieselbe Änderung in Grad, Last nach Hubraum skaliert.
+   Grad sind übertragbar, weil Auslass-Nockenwelle und Verstellbereich gleich sind und der Einlass in Grundstellung überall am
+   selben Punkt öffnet (Dauer/2 − Spreizung = −6°: 240°/126° beim M54B30, 228°/120° sonst). */
+function vanosV(m,i){const ex=/_ex_/.test(m.t),k=ex?'ex':'in',e=engine(),b30=e===ENG[0],T=b30?VT[k]:VD[k],n=lab(m.Y,Math.floor(i/m.c)),l=lab(m.X,i%m.c);
+const[r,a]=lerp(VT.N,n),[c,b]=lerp(VT.L,l*2979/e.v),g=(y,x)=>T[Math.min(15,y)*12+Math.min(11,x)];
+const v=(g(r,c)*(1-b)+g(r,c+1)*b)*(1-a)+(g(r+1,c)*(1-b)+g(r+1,c+1)*b)*a,[lo,hi]=camRng(ex);
+/* auf den Verstellbereich begrenzen: nicht erreichbare Winkel schicken die VANOS in den Notlauf (Vorlage geht bis −106,1°) */
+return Math.max(lo,Math.min(hi,b30?v:P(O,m,i)+v*.375))}
+/* Prüfwert eines Kennfelds: Die Übertragung setzt die Serienwerte voraus, sonst würde sich die Änderung doppeln */
+const mapH=m=>{let h=0;for(let k=off(m,0),e=off(m,m.r*m.c);k<e;k++)h=(h*31+O[k])>>>0;return h};
 const TUNE=[
-{k:'t-iga',n:'Mehr Zündung für Super Plus 98',d:'Zündung 1,5° früher bei 2500–4500 U/min und hoher Last (ab 400 mg/Hub). Bringt nur wenige PS. Danach die Klopfrücknahme bei Vollgas prüfen: Nimmt das Steuergerät mehr als 1–2° zurück, wieder ausschalten.',tg:'Nur 98 Oktan',
+{k:'t-iga',n:'Mehr Zündung für Super Plus 98',d:()=>`Zündung 1,5° früher bei 2500–4500 U/min und hoher Last (ab ${LT} mg/Hub). Bringt nur wenige PS. Danach die Klopfrücknahme bei Vollgas prüfen: Nimmt das Steuergerät mehr als 1–2° zurück, wieder ausschalten.`,tg:()=>'Nur 98 Oktan',
 q:'Nur mit Super Plus (98 Oktan) fahren.',M:[/^ip_iga_ron_98_pl_ivvt__n__maf$/],f:(m,i)=>{const r=lab(m.Y,Math.floor(i/m.c));return r>=2500&&r<=4500&&ldv(m,i)>=LT?P(O,m,i)+1.5:null}},
-{k:'t-fl',n:'Vollgas etwas fetter',d:'Gemisch bei Vollgas auf λ 0,88 zwischen 2000 und 4500 U/min. Der Motor läuft kühler, der Verbrauch steigt bei Vollgas leicht.',tg:'',
+{k:'t-fl',n:'Vollgas etwas fetter',d:()=>'Gemisch bei Vollgas auf λ 0,88 zwischen 2000 und 4500 U/min. Der Motor läuft kühler, der Verbrauch steigt bei Vollgas leicht.',tg:()=>'',
 M:[/^ip_ti_fl__n$/],f:(m,i)=>{const r=lab(m.Y,i),t=1/.88-1;return r>=2000&&r<=4500&&P(O,m,i)<t?t:null}},
-{k:'t-vanos',n:'VANOS-Optimierung',d:'Andere Nockenwellen-Steuerzeiten in Teillast bei warmem Motor, für etwas mehr Kraft im mittleren Drehzahlbereich. Laut MS4X-Wiki für den Serienmotor mit Serienauspuff gedacht. Die Wirkung ist hier nicht gemessen und in „Fahrt“ nicht berechnet. Wirkt nicht zusammen mit „Weniger Kennfelder“.',tg:'Nur M54B30',
+{k:'t-vanos',n:'VANOS-Optimierung',d:()=>{const e=engine(),b=!e||e===ENG[0];return'Andere Nockenwellen-Steuerzeiten in Teillast bei warmem Motor, für etwas mehr Kraft im mittleren Drehzahlbereich. '+(b?'Tabelle aus dem MS4X-Wiki, gedacht für den M54B30 mit Serienauspuff.':`Überträgt die Änderungen der M54B30-Tabelle aus dem MS4X-Wiki auf die Serienwerte des ${e.n}. Mit diesem Motor ist das nicht erprobt.`)+' Die Wirkung ist nicht gemessen und in „Fahrt“ nicht berechnet. Wirkt nicht zusammen mit „Weniger Kennfelder“.'},
+tg:()=>engine()&&engine()!==ENG[0]?'Übertragen, nicht erprobt':'',w:()=>engine()!==ENG[0],
 M:[/^ip_cam_sp_tco_2_in_pl__n__maf_iv/,/^ip_cam_sp_tco_2_ex_pl__n__maf_iv/],
-/* nur wenn Motor (Nockenwellen-Grundstellung) und Stützstellen genau zur Tabelle passen */
-no:()=>{if(tval('c_cam_ini_in')!==126||tval('c_cam_ini_ex')!==-105)return'Deine BIN ist nicht als M54B30 erkennbar. Die Werte gelten nur für diesen Motor.';
-return TUNE[2].M.every(r=>{const m=tmap(r);return m.r===16&&m.c===12&&VT.N.every((v,i)=>lab(m.Y,i)===v)&&VT.L.every((v,i)=>Math.abs(lab(m.X,i)-v)<.5)})?'':'Drehzahl- oder Lastpunkte in deiner BIN sind anders. Die Tabelle passt nicht.'},
-/* auf den mechanischen Bereich begrenzen (die Vorlage geht beim Auslass bis −106,1°) */
-f:(m,i)=>{const e=/_ex_/.test(m.t),hi=e?tval('c_cam_ini_ex'):tval('c_cam_ini_in'),g=tval('c_cam_adj_rng_max_'+(e?'ex':'in')),v=VT[e?'ex':'in'][i];return e?Math.max(hi,Math.min(hi+(g||25),v)):Math.min(hi,Math.max(hi-(g||40),v))}}];
+no:()=>{if(!engine())return'Der Motor ist an dieser BIN nicht erkennbar. Die Werte brauchen den passenden Motor.';
+const e=engine();if(e.h&&!TUNE[2].M.every((x,k)=>mapH(tmap(x))===e.h[k]))return`Die VANOS-Kennfelder in dieser BIN sind nicht mehr Serie. Die Übertragung auf den ${e.n} braucht die Serienwerte.`;
+const a=tval('c_cam_op_in')/2-tval('c_cam_ini_in');return camRng(0)&&camRng(1)&&Math.abs(a+6)<.6&&Math.abs(tval('c_cam_op_ex')-228)<1&&tval('c_cam_ini_ex')===-105?'':'In dieser BIN sind andere Nockenwellen eingetragen. Die Tabelle passt nur zu Serien-Nockenwellen.'},
+f:vanosV}];
 /** Als Patch-Gruppen mit einem Eintrag je Feld; unveränderte Felder bleiben draußen, damit andere eigene Änderungen nicht stören */
-function tuneGroups(){return TUNE.filter(t=>O&&t.M.every(tmap)).map(t=>{const no=t.no?.()||'',E=[];
+function tuneGroups(){engine();return TUNE.filter(t=>O&&t.M.every(tmap)).map(t=>{const no=t.no?.()||'',E=[];
 if(!no)for(const r of t.M){const m=tmap(r),B=Uint8Array.from(O);for(let i=0;i<m.r*m.c;i++){const v=t.f(m,i),x=v==null?NaN:inv(m,v),o=off(m,i);if(!isFinite(x)||o<0||o+m.b>O.length)continue;setRaw(m,i,x,B);const p=B.slice(o,o+m.b);if(p.some((y,k)=>y!==O[o+k]))E.push({a:o,z:m.b,p,b:null})}}
-return{k:t.k,T:t.M.map(r=>maps.indexOf(tmap(r))),P:[{t:'[PATCH] '+t.n,d:t.d,c:[],E}],c:[],n:t.n,d:t.d,r:'t',tg:t.tg,q:t.q,no}})}
+return{k:t.k,T:t.M.map(r=>maps.indexOf(tmap(r))),P:[{t:'[PATCH] '+t.n,d:'',c:[],E}],c:[],n:t.n,d:t.d(),r:'t',tg:t.tg(),tw:t.w?.(),q:t.q,no}})}

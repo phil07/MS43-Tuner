@@ -16,13 +16,14 @@ sec.innerHTML=`<section class="cd"><h2>Leistung und Drehmoment <small>Vollgas, g
 <div id="sv" style="margin-top:12px"></div><div class="wl" id="sw"></div>
 <div class="st4" id="ss" style="margin-top:12px"></div><canvas id="tc"></canvas>
 <div class="lgd"><span><i style="background:var(--a)"></i>Lambda</span><span><i style="background:var(--a2)"></i>Leistung</span><span><i style="background:var(--ok)"></i>Last</span><span><i style="background:#a4a8af"></i>Tempo</span><span><i style="background:rgba(229,128,128,.6);height:10px"></i>kritisch</span><span><i style="background:rgba(222,176,106,.5);height:10px"></i>Achtung</span></div>
-<details><summary class="hint">Wie wird gerechnet?</summary><div class="nt">Verhaltensmodell, keine echte Steuergeräte- oder Getriebe-Emulation. Drehzahl- und Lastachsen kommen aus der BIN (über die Achsen-Verknüpfung der XDF). Vollgas = Lastspalten ab 500 mg/Hub von ${IG}, Lambda bei Vollgas = 1/(1+${FL}). Fahrzeug E39 530i: 1700 kg, cw·A 0,68, Reifen 225/55 R16. Schaltgetriebe 4,23/2,52/1,66/1,22/1,00, Automatik ZF 5HP19 3,67/2,00/1,41/1,00/0,74, Achse 3,46.</div></details></section>`;
+<details><summary class="hint">Wie wird gerechnet?</summary><div class="nt">Verhaltensmodell, keine echte Steuergeräte- oder Getriebe-Emulation. Drehzahl- und Lastachsen kommen aus der BIN (über die Achsen-Verknüpfung der XDF). Drehmoment nach den Werksangaben des erkannten Motors (M54B22, M54B25, M54B30, M52TUB28). Vollgas = oberste Lastspalten von ${IG}, Lambda bei Vollgas = 1/(1+${FL}). Fahrzeug immer E39 530i: 1700 kg, cw·A 0,68, Reifen 225/55 R16. Schaltgetriebe 4,23/2,52/1,66/1,22/1,00, Automatik ZF 5HP19 3,67/2,00/1,41/1,00/0,74, Achse 3,46.</div></details></section>`;
 host.append(sec);
 const fm=n=>maps.find(m=>m.t===n);
 const BC=[[800,190],[1000,215],[1500,245],[2000,265],[2500,285],[3000,300],[3500,300],[4000,292],[4500,286],[5000,281],[5500,278],[5900,275],[6200,262],[6500,245],[6800,220],[7200,190]];
-const tb=r=>{if(r<=BC[0][0])return BC[0][1];for(let i=1;i<BC.length;i++)if(r<=BC[i][0]){const[a,x]=BC[i-1],[b,y]=BC[i];return x+(y-x)*(r-a)/(b-a)}return 190};
+const tb0=r=>{if(r<=BC[0][0])return BC[0][1];for(let i=1;i<BC.length;i++)if(r<=BC[i][0]){const[a,x]=BC[i-1],[b,y]=BC[i];return x+(y-x)*(r-a)/(b-a)}return 190};
+const tb=r=>tb0(r)*ekf(r);
 function ri(m,r){const A=m.Y,n=m.r;if(A.u==='rpm'&&A.o!=null){const v=[...Array(n).keys()].map(i=>lab(A,i));if(v.every(isFinite)){if(r<=v[0])return 0;for(let i=1;i<n;i++)if(r<=v[i])return i-1+(r-v[i-1])/((v[i]-v[i-1])||1);return n-1}}return Math.max(0,Math.min(n-1,(r-600)/6200*(n-1)))}
-const FLC=m=>{const c=[];if(m.X.u===LU)for(let k=0;k<m.c;k++)if(lab(m.X,k)>=500)c.push(k);return c.length?c:[...Array(Math.min(4,m.c)).keys()].map(k=>m.c-1-k)};
+const FLC=m=>{const c=[];if(m.X.u===LU)for(let k=0;k<m.c;k++)if(lab(m.X,k)>=LT*1.25)c.push(k);return c.length?c:[...Array(Math.min(4,m.c)).keys()].map(k=>m.c-1-k)};
 function rowv(m,r,fn){const f=ri(m,r),a=Math.floor(f),b=Math.min(m.r-1,a+1),w=f-a;return fn(a)*(1-w)+fn(b)*w}
 function igD(r){const m=fm(IG);if(!m||!O)return 0;const C=FLC(m);return rowv(m,r,R=>{let s=0,k=0;for(const c of C){const i=R*m.c+c,d=P(W,m,i)-P(O,m,i);if(isFinite(d)){s+=d;k++}}return k?s/k:0})}
 function lam(B,r){const m=fm(FL);if(!m||!B)return 1/1.1;const v=rowv(m,r,R=>P(B,m,R*m.c));return isFinite(v)&&v>-.5?1/(1+v):1/1.1}

@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v9
+- Alle MS43-Motoren: M54B22, M54B25, M54B30 und M52TUB28 werden an der BIN erkannt
+- VANOS-Optimierung für alle vier Motoren, auf die Serienwerte des jeweiligen Motors übertragen (außer beim M54B30 nicht erprobt)
+- Schwelle für hohe Last, Warnungen und Leistungskurve richten sich nach dem Motor
+- Neue Warnung bei VANOS-Winkeln, die die Nockenwelle nicht erreicht
+
 ## v8
 - Neu: VANOS-Optimierung für den M54B30 nach dem MS4X-Wiki (DoCr), als Schalter unter Patches
 - Der Vorschlag für den M54B30 ist jetzt aufgeteilt und einzeln schaltbar unter Patches: Zündung für Super Plus 98 und Vollgas etwas fetter

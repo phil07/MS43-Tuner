@@ -127,11 +127,11 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 </details>
 </main>
 <footer>Simulation und Analyse, kein Ersatz für Prüfstand. Vor dem Flashen die gespeicherte BIN zusätzlich mit mscoder oder MS4x Flasher prüfen. Mehr Zündung nur mit Super Plus (98 Oktan). Änderungen an Abgaswerten können die Betriebserlaubnis betreffen.</footer>
-<script src="icons.js"></script><script src="edit.js"></script><script src="compare.js"></script><script src="tune.js"></script><script src="version.js"></script><script src="store.js"></script>
+<script src="icons.js"></script><script src="edit.js"></script><script src="compare.js"></script><script src="engine.js"></script><script src="tune.js"></script><script src="version.js"></script><script src="store.js"></script>
 <script>
 document.querySelectorAll('[data-ic]').forEach(e=>e.outerHTML=I(e.dataset.ic));
 const $=i=>document.getElementById(i),K='ms43v2_';
-let LK={},DLE=false,DSG=false;const LT=400,LU='mg/stk';let O=null,W=null,base=0,XB=0,DBY=2,maps=[],cur=null,sel=-1,DR=null,kb='',kx='';
+let LK={},DLE=false,DSG=false;/* Schwelle für „hohe Last“, wird je Motor gesetzt */let LT=400;const LU='mg/stk';let O=null,W=null,base=0,XB=0,DBY=2,maps=[],cur=null,sel=-1,DR=null,kb='',kx='';
 const FAV=[['ip_iga_ron_98_pl_ivvt__n__maf','Zündung · Super Plus 98','Zündzeitpunkt. Früher = mehr Leistung, aber Klopfgefahr.'],['ip_iga_ron_91_pl_ivvt__n__maf','Zündung · Normal 91','Zündzeitpunkt bei schlechtem Sprit (Klopfen erkannt).'],['ip_iga_tco_1_pl_ivvt__n__maf','Zündung · kalter Motor','Zündzeitpunkt in der Warmlaufphase.'],['ip_ti_fl__n','Vollgas-Anreicherung','Extra-Sprit bei Vollgas. Weniger = magerer = heißer.'],['ip_cam_sp_tco_2_in_fl__n','VANOS Einlass · Vollgas','Einlass-Nockenwelle, warmer Motor.'],['ip_cam_sp_tco_2_ex_fl__n','VANOS Auslass · Vollgas','Auslass-Nockenwelle, warmer Motor.'],['ip_cam_sp_tco_2_in_pl__n__maf_iv','VANOS Einlass · Teillast','Einlass-Nockenwelle im Alltag.'],['ip_cam_sp_tco_2_ex_pl__n__maf_iv','VANOS Auslass · Teillast','Auslass-Nockenwelle im Alltag.']];
 const CT=(()=>{const t=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xA001:c>>>1;t.push(c)}return t})();
 const r16=(B,o)=>B[o]|B[o+1]<<8,r32=(B,o)=>(B[o]|B[o+1]<<8|B[o+2]<<16|B[o+3]<<24)>>>0;
@@ -218,7 +218,7 @@ async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window
 const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(O[k]!==W[k])return false;return true};
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
 const fv=m=>FAV.find(f=>f[0]===m.t);
-function ui(){const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
+function ui(){engine();const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
 $('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald beide Dateien geladen sind.</div>';draw()}
 function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
 const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
@@ -235,7 +235,8 @@ for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(!isFinite(d)||Math.abs(d
 if(!ch)continue;n++;const L=fv(m)?.[1]||m.t;
 if(/iga/i.test(m.t)){const tl=hasL?` bei hoher Last (ab ${LT} mg/Hub)`:'';if(hv>6)o.push(['e',`${L}: Zündung${tl} bis ${sg(hv)}° früher – zu viel! Motorschaden möglich.`]);else if(hv>3)o.push(['w',`${L}: Zündung${tl} bis ${sg(hv)}° früher – nur mit 98 Oktan und Prüfstand.`]);else if(mx>8)o.push(['w',`${L}: in Teillast bis ${sg(mx)}° früher – ungewöhnlich viel.`]);else o.push(['g',`${L}: Zündung geändert (${sg(mn)}° bis ${sg(mx)}°)${hasL&&hv<=0?' – nur Teillast, unkritisch':''}.`])}
 else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas – Motor läuft magerer und heißer.`]);
-else o.push(['g',`${L}: ${ch} Werte geändert.`])}
+else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(let i=0;i<m.r*m.c;i++){const v=P(W,m,i);if(v!==P(O,m,i)&&(v<g[0]-.01||v>g[1]+.01))u++}
+if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
 $('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
 $('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
 $('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':n?'Alles in Ordnung':'Original – nichts geändert';
