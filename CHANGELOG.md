@@ -2,6 +2,14 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v20
+- Selbst fahren: + und − reagieren jetzt auch, während ein Finger auf dem Gas liegt
+- Selbst fahren im Querformat: Drehzahlmesser und Pedale nebeneinander
+- Genauer: Der beste Zündwinkel kommt jetzt aus BMWs eigenem Kennfeld statt aus einer Annahme. Die Serie liegt bei hoher Last schon fast genau darauf, mehr Zündung bringt deshalb rechnerisch nichts
+- Gegenprobe mit BMW-Werten für 0–1000 m: 530i 27,4 s (Werk 27,2), 525i 29,0 s (Werk 28,9)
+- Geänderte Achsen werden im Editor angezeigt und in „Fahrt“ berücksichtigt
+- Leistungskurve läuft bei wenig Drehmoment nicht mehr aus dem Bild
+
 ## v19
 - Neu unter Fahrt: „Selbst fahren“ mit Gas, Bremse und Gängen in Echtzeit. Begrenzer je Gang, Schubabschaltung, Gaspedal-Kennlinie und Launch Control kommen aus der BIN
 - Aktives Kennfeld live: zeigt, welche Felder von Zündung und VANOS du gerade fährst und welche du geändert hast

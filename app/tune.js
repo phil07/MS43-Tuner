@@ -48,7 +48,7 @@ return Math.max(lo,Math.min(hi,b30?v:P(O,m,i)+v*.375))}
 /* Prüfwert eines Kennfelds: Die Übertragung setzt die Serienwerte voraus, sonst würde sich die Änderung doppeln */
 const mapH=m=>{let h=0;for(let k=off(m,0),e=off(m,m.r*m.c);k<e;k++)h=(h*31+O[k])>>>0;return h};
 const TUNE=[
-{k:'t-iga',n:'Mehr Zündung für Super Plus 98',d:()=>`Zündung 1,5° früher bei 2500–4500 U/min und hoher Last (ab ${LT} mg/Hub). Rechnerisch bringt das höchstens 1–2 PS, weil die Serie schon nah am besten Zündwinkel liegt. Danach die Klopfrücknahme bei Vollgas prüfen: Nimmt das Steuergerät mehr als 1–2° zurück, wieder ausschalten.`,tg:()=>'Nur 98 Oktan',
+{k:'t-iga',n:'Mehr Zündung für Super Plus 98',d:()=>`Zündung 1,5° früher bei 2500–4500 U/min und hoher Last (ab ${LT} mg/Hub). Nach BMWs eigenen Tabellen liegt die Serie hier schon am besten Zündwinkel, rechnerisch bringt es deshalb praktisch nichts. Danach die Klopfrücknahme bei Vollgas prüfen: Nimmt das Steuergerät mehr als 1–2° zurück, wieder ausschalten.`,tg:()=>'Nur 98 Oktan',
 q:'Nur mit Super Plus (98 Oktan) fahren.',M:[/^ip_iga_ron_98_pl_ivvt__n__maf$/],f:(m,i)=>{const r=lab(m.Y,Math.floor(i/m.c));return r>=2500&&r<=4500&&ldv(m,i)>=LT?P(O,m,i)+1.5:null}},
 {k:'t-fl',n:'Vollgas etwas fetter',d:()=>'Gemisch bei Vollgas auf λ 0,88 zwischen 2000 und 4500 U/min. Der Motor läuft kühler, der Verbrauch steigt bei Vollgas leicht.',tg:()=>'',
 M:[/^ip_ti_fl__n$/],f:(m,i)=>{const r=lab(m.Y,i),t=1/.88-1;return r>=2000&&r<=4500&&P(O,m,i)<t?t:null}},

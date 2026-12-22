@@ -1,26 +1,24 @@
 /* Motormodell aus den Tabellen der BIN. BMW hinterlegt im Steuergerät ein Abbild des Motors:
-   Füllung je Ventilüberschneidung (ip_maf_vo_1…8), Moment je Füllung (ip_tqi_maf), Reibung (ip_tqfr), Bezugszündung (ip_iga_optm),
+   Füllung je Ventilüberschneidung (ip_maf_vo_1…8), Moment je Füllung (ip_tqi_maf), Reibung (ip_tqfr), bester Zündwinkel (ip_iga_optm),
    Wirkungsgrad der Zündung (ip_fac_iga_tqr), Füllung je Drosselklappe (ip_maf_1_diag).
    Diese Tabellen beschreiben den Motor und kommen immer aus dem Original O. Was das Steuergerät vorgibt
    (Zündung, Gemisch, VANOS, Gaspedal), kommt aus der BIN, die gerade gerechnet wird.
    Bei Vollgas ist das Original auf die Werkskurve abgeglichen (K); gerechnet werden also Unterschiede dazu.
-   Annahmen, die nicht in der BIN stehen: warmer Motor, 1000 mbar, Klopfgrenze 4° vor dem besten Zündwinkel bei hoher Last. */
+   Annahmen, die nicht in der BIN stehen: warmer Motor, 1000 mbar. */
 (()=>{
 const P0=1000,WT=[[0,1],[6,.995],[9,.983],[12,.954],[18,.844],[24,.707],[33,.44],[42,.12]];
 const gL=l=>1-1.5*(l-.88)**2;
 const ab=(A,x)=>{const n=A.length;if(n<2||x<=A[0])return[0,0];for(let i=1;i<n;i++)if(x<=A[i])return[i-1,(x-A[i-1])/((A[i]-A[i-1])||1)];return[n-2,1]};
 /** Kennfeld als Zahlenfeld mit Zwischenwerten: f(Zeile, Spalte); null, wenn es fehlt */
 function feld(B,t){const m=maps.find(m=>m.t===t)||maps.find(m=>m.t.startsWith(t+'__'));if(!m||!B||off(m,m.r*m.c)>B.length)return null;
-const ax=(A,n)=>{const v=Array.from({length:n},(_,i)=>+lab(A,i));return v.every(isFinite)?v:null},X=m.c>1?ax(m.X,m.c):[0],Y=m.r>1?ax(m.Y,m.r):[0];if(!X||!Y)return null;const c=m.c,Z=Array.from({length:m.r*c},(_,i)=>P(B,m,i));if(!Z.every(isFinite))return null;
+const ax=(A,n)=>{const v=Array.from({length:n},(_,i)=>+lab(A,i,B));return v.every(isFinite)?v:null},X=m.c>1?ax(m.X,m.c):[0],Y=m.r>1?ax(m.Y,m.r):[0];if(!X||!Y)return null;const c=m.c,Z=Array.from({length:m.r*c},(_,i)=>P(B,m,i));if(!Z.every(isFinite))return null;
 const f=(y,x)=>{const[r,s]=ab(Y,y),[k,q]=ab(X,x),r2=Math.min(Y.length-1,r+1),k2=Math.min(X.length-1,k+1);return(Z[r*c+k]*(1-q)+Z[r*c+k2]*q)*(1-s)+(Z[r2*c+k]*(1-q)+Z[r2*c+k2]*q)*s};
 f.X=X;f.Y=Y;f.Z=Z;f.m=m;return f}
 /* Kennlinie, egal ob als Zeile oder Spalte gespeichert */
 const linie=(B,t)=>{const f=feld(B,t);return f&&(x=>f.Y.length>1?f(x,0):f(0,x))},wert=(B,t)=>{const f=feld(B,t);return f?f(0,0):NaN};
 const wz=(T,d)=>{const[i,q]=ab(T.map(x=>x[0]),Math.abs(d));return T[i][1]*(1-q)+T[i+1][1]*q};
-/* Klopfgrenze vor dem besten Winkel: bei kleiner Last 0°, bei hoher 4° */
-const mbt=l=>4*Math.max(0,Math.min(1,(l-LT*.65)/(LT*.65)));
 /** Verlust durch Zündung ohne Kennfelder der BIN: g = Grad gegenüber Original bei Vollgas */
-const wirk=g=>wz(WT,g-4)/wz(WT,4);
+const wirk=g=>wz(WT,g);
 let CO=[];
 function koerper(){if(CO[0]===O&&CO[1]===maps)return CO[2];let k=null;engine();
 if(O){const F=t=>feld(O,t),vo=[1,2,3,4,5,6,7,8].map(i=>F('ip_maf_vo_'+i)),e={vo,tqi:F('ip_tqi_maf'),fr:F('ip_tqfr__n'),opt:F('ip_iga_optm_tco_2'),nr:linie(O,'ip_nr_ip_maf'),dk:F('ip_maf_1_diag'),zO:F('ip_iga_ron_98_pl_ivvt'),z91:F('ip_iga_ron_91_pl_ivvt'),di:wert(O,'c_cam_op_in'),de:wert(O,'c_cam_op_ex')};
@@ -47,7 +45,7 @@ const wot=(s,n)=>fuell(P0,n,cams(s,n,0,1));
 const hub=(engine()||ENG[0]).v;/* cm³; Unterschied der Ladungswechselarbeit durch anderen Saugrohrdruck */
 const KC=new Map();
 /* Abgleich auf die Werkskurve, je 100 U/min */
-const Kn=n=>{const i=Math.round(n/100);if(!KC.has(i)){const r=i*100,l=wot(sO,r),fr=k.fr(r,l),lo=1/(1+sO.fl(r));KC.set(i,(tb(r)+fr)/Math.max(20,k.tqi(r,l)*wz(k.wt,k.zO(r,l)-k.opt(r,l)-mbt(l))*gL(lo)))}return KC.get(i)};
+const Kn=n=>{const i=Math.round(n/100);if(!KC.has(i)){const r=i*100,l=wot(sO,r),fr=k.fr(r,l),lo=1/(1+sO.fl(r));KC.set(i,(tb(r)+fr)/Math.max(20,k.tqi(r,l)*wz(k.wt,k.zO(r,l)-k.opt(r,l))*gL(lo)))}return KC.get(i)};
 /** Zustand bei Drehzahl n und Pedal 0…1. s = Vorgaben (Standard: diese BIN) */
 function punkt(n,ped,s=sB){n=Math.max(400,Math.min(8200,n));const an=dkAnteil(s,n,ped),ref=wot(sO,n)*an;
 /* Serienzustand bei dieser Klappenstellung liefert die Durchlassfläche */
@@ -56,7 +54,7 @@ let l=ref,p=pO,c=cO,v=false;for(let i=0;i<3;i++){v=s.mf?l>=s.mf(n):ped*100>=s.pv
 const kl=okt<98&&k.z91?k.zO(n,l)+Math.min(0,k.z91(n,l)-k.zO(n,l))*3/7:Infinity,soll=mix(s.z1,s.z98,s.fz,n,l),z=Math.min(soll,kl);
 let e=s.fl3?s.fl3(n,l):ped*100>=s.pf(n)?s.fl(n):0,lam=1;const an2=s.fl3?e>0:ped*100>=s.pf(n);
 if(an2){lam=1/(1+e);/* geänderte Einspritzzeit wirkt nur ohne Lambdaregelung, also bei Volllast */if(s.ti2&&sO.ti2){const a=mix(s.ti1,s.ti2,s.fz,n,l),b=mix(sO.ti1,sO.ti2,sO.fz,n,l);if(a>0&&b>0)lam*=b/a}}
-const fr=k.fr(n,l),T=Kn(n)*k.tqi(n,l)*wz(k.wt,z-k.opt(n,l)-mbt(l))*gL(Math.max(.6,Math.min(1.25,lam)))-fr+(p-pO)*hub/125664;
+const fr=k.fr(n,l),T=Kn(n)*k.tqi(n,l)*wz(k.wt,z-k.opt(n,l))*gL(Math.max(.6,Math.min(1.25,lam)))-fr+(p-pO)*hub/125664;
 return{T,l,p,z,g:z-k.zO(n,l),lam,ein:c[0],aus:c[1],voll:v,fett:an2,klopf:soll>kl+.05,red:s.fz>=.5,camRed:s.fi>=.5}}
 const brems=n=>k.fr(n,40);
 return{punkt,brems,orig:(n,p)=>punkt(n,p,sO),puc:sB.puc?sB.puc(90):1300,k,sB}}

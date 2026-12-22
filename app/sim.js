@@ -50,10 +50,10 @@ function grid(x,w,h,p,n){x.strokeStyle='#242a37';x.lineWidth=1;for(let i=0;i<=n;
 const tile=(k,v)=>`<div><small>${k}</small><b>${v}</b></div>`;
 function pcurve(){const T=prep(),R=[],to=[],tt=[],po=[],pt=[];
 for(let r=1000;r<=6500;r+=100){const e=at(T,r),b=tb(r);R.push(r);to.push(b*e.f0);tt.push(b*e.f);po.push(b*e.f0*r/9549);pt.push(b*e.f*r/9549)}
-const[x,w,h]=cv($('pc'),220),p={l:38,r:38,t:12,b:22},hiN=Math.max(...tt,...to)*1.12,hiK=Math.max(...pt,...po)*1.12,n=R.length;
-grid(x,w,h,p,4);const X=i=>p.l+(w-p.l-p.r)*i/(n-1),YN=v=>h-p.b-(h-p.t-p.b)*(v-150)/(hiN-150),YK=v=>h-p.b-(h-p.t-p.b)*v/hiK;
+const[x,w,h]=cv($('pc'),220),p={l:38,r:38,t:12,b:22},hiN=Math.max(...tt,...to)*1.12,hiK=Math.max(...pt,...po)*1.12,loN=Math.max(0,Math.min(150,Math.floor(Math.min(...tt,...to)/25)*25)),n=R.length;
+grid(x,w,h,p,4);const X=i=>p.l+(w-p.l-p.r)*i/(n-1),YN=v=>h-p.b-(h-p.t-p.b)*(v-loN)/(hiN-loN),YK=v=>h-p.b-(h-p.t-p.b)*v/hiK;
 x.fillStyle='#969ba4';for(let r=1000;r<=6500;r+=1000)x.fillText(r,X((r-1000)/100)-10,h-6);
-for(let i=0;i<=4;i++){x.fillText(Math.round(150+(hiN-150)*(4-i)/4),4,p.t+(h-p.t-p.b)*i/4+3);x.fillText(Math.round(hiK*(4-i)/4),w-p.r+6,p.t+(h-p.t-p.b)*i/4+3)}
+for(let i=0;i<=4;i++){x.fillText(Math.round(loN+(hiN-loN)*(4-i)/4),4,p.t+(h-p.t-p.b)*i/4+3);x.fillText(Math.round(hiK*(4-i)/4),w-p.r+6,p.t+(h-p.t-p.b)*i/4+3)}
 ln(x,po,X,YK,'#786d57',2,[4,4]);ln(x,pt,X,YK,'#d3bd93',2.5);ln(x,to,X,YN,'#5b6675',2,[4,4]);ln(x,tt,X,YN,'#8ab6e8',2.5);
 const mN=Math.max(...tt),mN0=Math.max(...to),mK=Math.max(...pt),mK0=Math.max(...po),sg=v=>(v>=0?'+':'')+v.toFixed(1);
 const lmx=Math.max(...T.slice(30,66).map(e=>e.lt)),gmx=Math.max(...T.slice(10,70).map(e=>e.g));

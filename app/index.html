@@ -179,7 +179,7 @@ const rv=(B,o,n,le,sg)=>{if(!B||o<0||o+n>B.length)return NaN;let v=0;for(let k=0
 const TF=ed=>{const t=parseInt(ed?.getAttribute('mmedtypeflags')||'0',16);return{le:!!(t&2)||DLE,sg:!!(t&1)||DSG}};
 const FXC={},fx=eq=>FXC[eq]||(FXC[eq]=fx0(eq)),fx0=eq=>{eq=(eq||'').replace(/\bX0*\b/gi,'X');if(!eq||!/^(?:X|\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[+\-*\/() ])+$/i.test(eq))return x=>x;try{return new Function('X','return '+eq)}catch(e){return x=>x}};
 const off=(m,i)=>m.a-base+i*m.b;
-const lab=(d,i)=>d.o==null?i:d.f(rv(O,d.o-base+i*d.b,d.b,d.le,d.sg));
+const lab=(d,i,B=O)=>d.o==null?i:d.f(rv(B,d.o-base+i*d.b,d.b,d.le,d.sg));
 const fa=v=>isFinite(v)?String(+v.toFixed(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2)):'–';
 const ldv=(m,i)=>m.X.u==LU?lab(m.X,i%m.c):m.Y.u==LU?lab(m.Y,Math.floor(i/m.c)):NaN;
 const P=(B,m,i)=>m.f(rv(B,off(m,i),m.b,m.le,m.sg));

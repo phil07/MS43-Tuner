@@ -17,8 +17,8 @@ function redrawTb(){const m=cur;if(!m||!O){$('tb').innerHTML=$('tl').innerHTML='
 const n=m.r*m.c,vw=n>1?ED.vw:'w',abs=vw==='w'||vw==='o',R=cpR(),V=[],A=[];let lo=1/0,hi=-1/0,mx=0;
 for(let i=0;i<n;i++){const v=P(W,m,i),o=P(R,m,i);A.push(v-o);const x=vw==='w'?v:vw==='o'?o:vw==='d'?v-o:pct(v,o);V.push(x);if(abs)for(const y of[v,o])if(isFinite(y)){lo=Math.min(lo,y);hi=Math.max(hi,y)}if(isFinite(x)){mx=Math.max(mx,Math.abs(x))}}
 const S=new Set(edIds());
-let h='<table><tr><td class="h cn"></td>';for(let c=0;c<m.c;c++){const v=lab(m.X,c);h+=`<td class="h${m.X.u==LU&&v>=LT?' hl':''}" data-c="${c}">${fa(v)}</td>`}h+='</tr>';
-for(let r=0;r<m.r;r++){const v=lab(m.Y,r);h+=`<tr><td class="h rh${m.Y.u==LU&&v>=LT?' hl':''}" data-r="${r}">${fa(v)}</td>`;
+let h='<table><tr><td class="h cn"></td>';for(let c=0;c<m.c;c++){const v=lab(m.X,c,W);h+=`<td class="h${m.X.u==LU&&v>=LT?' hl':''}" data-c="${c}">${fa(v)}</td>`}h+='</tr>';
+for(let r=0;r<m.r;r++){const v=lab(m.Y,r,W);h+=`<tr><td class="h rh${m.Y.u==LU&&v>=LT?' hl':''}" data-r="${r}">${fa(v)}</td>`;
 for(let c=0;c<m.c;c++){const i=r*m.c+c,p=V[i],d=A[i],t=hi>lo?(p-lo)/(hi-lo):.5,ch=Math.abs(d)>1e-6;
 h+=`<td data-i="${i}" style="background:${abs?heat(isFinite(t)?t:0):dcol(ch&&mx?(isFinite(p)?p/mx:Math.sign(d)):0)}" class="${S.has(i)?'s ':''}${!abs?(ch?'':'z'):d>1e-6?'u':d<-1e-6?'d':''}">${abs?fmt(p):!ch?'·':vw==='d'?sg(p):fp(p).replace(' %','')}</td>`}h+='</tr>'}
 $('tb').innerHTML=h+'</table>';
@@ -50,7 +50,7 @@ if(ch)save();ui();
 st(`${name}: ${ch} ${ch===1?'Feld':'Felder'} geändert`+(sm?` · ${sm} unverändert, kleiner als ein Schritt (${fmt(rs)})`:'')+(li?` · ${li} am Wertebereich begrenzt`:'')+(no?` · ${no} nicht berechenbar`:''))}
 function edStep(dir){const m=cur,a=nz(ED.am[ED.op]);if(!m||!O||sel<0)return;if(ED.vw==='o')ED.vw='w';if(!isFinite(a)||(ED.op!=='f'&&a<=0))return st('Bitte eine Zahl größer als 0 eingeben');
 const L=edIds(),T=L.map(i=>{const c=P(W,m,i);return ED.op==='f'?a:c+dir*(ED.op==='p'?Math.abs(c)*a/100:a)});edWrite(L,T,ED.op==='f'?'Festwert '+fmt(a):(dir>0?'+':'−')+fmt(a)+(ED.op==='p'?' %':''))}
-const edPos=(d,n)=>{const v=[...Array(n).keys()].map(i=>+lab(d,i)),up=v.every((x,i)=>isFinite(x)&&(!i||x>v[i-1])),dn=v.every((x,i)=>isFinite(x)&&(!i||x<v[i-1]));return up||dn?v:v.map((_,i)=>i)};
+const edPos=(d,n)=>{const v=[...Array(n).keys()].map(i=>+lab(d,i,W)),up=v.every((x,i)=>isFinite(x)&&(!i||x>v[i-1])),dn=v.every((x,i)=>isFinite(x)&&(!i||x<v[i-1]));return up||dn?v:v.map((_,i)=>i)};
 function edTool(t){const m=cur,b=edBox(),L=edIds();if(!m||!O||!b)return;if(ED.vw==='o'&&t!=='copy')ED.vw='w';
 if(t==='take'){const R=cpR();if(cpAx(m,R)&&!confirm('Die Achsen sind in der zweiten BIN anders. Trotzdem übernehmen?'))return;return edWrite(L,L.map(i=>P(R,m,i)),'Aus 2. BIN')}
 if(t==='orig'){for(const i of L){const o=off(m,i);if(o>=0&&o+m.b<=W.length)W.set(O.subarray(o,o+m.b),o)}save();ui();return st(`${L.length} ${L.length===1?'Feld':'Felder'} auf Original`)}
@@ -70,7 +70,7 @@ const n=m.r*m.c,V=[],Z=[],R=cpR(),so=ED.vw==='o';for(let i=0;i<n;i++){V.push(P(W
 const F=V.concat(Z).filter(isFinite);if(!F.length)return;const lo=Math.min(...F),hi=Math.max(...F),nv=v=>hi>lo?(v-lo)/(hi-lo):.5,S=new Set(edIds());
 if(m.r===1||m.c===1){const A=m.c===1?m.Y:m.X,X=edPos(A,n),px=i=>44+(w-60)*(X[i]-X[0])/((X[n-1]-X[0])||1),py=v=>h-28-(h-46)*nv(v);
 x.strokeStyle='rgba(255,255,255,.08)';x.fillStyle='#969ba4';for(let k=0;k<5;k++){const y=py(lo+(hi-lo)*k/4);x.beginPath();x.moveTo(44,y);x.lineTo(w-16,y);x.stroke();x.fillText(fmt(+(lo+(hi-lo)*k/4).toPrecision(4)),2,y+4)}
-for(let i=0;i<n;i+=Math.max(1,Math.ceil(n/6))){const t=fa(lab(A,i)),l=x.measureText(t).width;x.fillText(t,Math.min(w-l-2,px(i)-l/2),h-8)};
+for(let i=0;i<n;i+=Math.max(1,Math.ceil(n/6))){const t=fa(lab(A,i,W)),l=x.measureText(t).width;x.fillText(t,Math.min(w-l-2,px(i)-l/2),h-8)};
 const ln=(B,c,q)=>{x.beginPath();B.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));x.setLineDash(q);x.strokeStyle=c;x.lineWidth=2;x.stroke();x.setLineDash([])};ln(Z,'#6d727b',[4,4]);ln(V,'#8ab6e8',[]);
 x.fillStyle='#fff';V.forEach((v,i)=>{if(S.has(i)){x.beginPath();x.arc(px(i),py(v),4,0,7);x.fill()}});$('gt').textContent=`Gestrichelt: ${cpN()}. Punkte: Auswahl.`;return}
 const c=Math.cos(ED.ya),s=Math.sin(ED.ya),sc=Math.min(w*.69,400),pr=(r,k,v)=>{const a=k/(m.c-1)-.5,b=r/(m.r-1)-.5,X=a*c-b*s,Y=a*s+b*c;return[w/2+X*sc,h*.69+Y*sc*.36-nv(v)*h*.42,Y]};
