@@ -43,3 +43,9 @@ Eigene Umsetzung in `app/ds2.js`, `Ds2.java` und `UsbCable.java`, ohne übernomm
 [RomRaider](https://github.com/RomRaider/RomRaider) und [ds2](https://github.com/handmade0octopus/ds2) (Rahmen, Speicher lesen),
 [MS43 Tuner von raph559](https://github.com/raph559/MS43_TUNER) (Lage des Fehlerspeichers, USB-Kabel),
 [MS4X](https://www.ms4x.net) (Messwertpaket 0B B0) und [ediabaslib](https://github.com/uholeschak/ediabaslib) (Telegramme des Deep-OBD-Steckers).
+
+## Kennfeld-Definition für 430069 (MS4X, GPL-3.0)
+
+`defs/Siemens_MS43_MS430069_ENG_512K_v1.16.xdf` stammt unverändert vom MS4x Dev Team, <https://github.com/ms4x-net/ms43>, und steht unter der
+GNU General Public License v3.0 ([Lizenztext](defs/LICENSE.txt)). `app/ms4x/MS430069.json` ist daraus mit `scripts/build-defs.mjs` erzeugt
+(Namen, Adressen, Größen, Umrechnungen) und steht unter derselben Lizenz. Der Lizenztext liegt auch in der APK.

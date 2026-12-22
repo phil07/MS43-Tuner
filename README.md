@@ -24,7 +24,7 @@
 
 1. Auf dem Handy die [neueste APK](https://github.com/phil07/MS43-Tuner/releases/latest) laden und antippen.
 2. Android fragt nach „Unbekannte Apps installieren“. Einmal erlauben.
-3. App öffnen, Kennfeld-Beschreibung (XDF) und eigene BIN wählen. Beide bleiben gespeichert.
+3. App öffnen und die eigene BIN wählen. Die Kennfeld-Beschreibung für Software 430069 ist eingebaut, für andere Versionen lässt sich eine XDF laden.
 
 **Updates:** Die App prüft beim Start höchstens einmal pro Stunde, ob es eine neue Version gibt. Von Hand geht es über **⋯ → Nach Updates suchen**. Sie lädt die APK und öffnet die Android-Installation. Gespeicherte Dateien und Änderungen bleiben erhalten.
 

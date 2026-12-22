@@ -48,7 +48,7 @@ h3{font-size:14px;font-weight:600;margin:24px 0 10px}
 #tb tr:first-child td{position:sticky;top:0;z-index:2;background:var(--p2);background-clip:border-box!important;border-radius:0;box-shadow:0 -2px var(--p2)}#tb td.rh,#tb td.cn{position:sticky;left:0;z-index:1;background:var(--p2);background-clip:border-box!important;border-radius:0;box-shadow:-3px 0 var(--p2);padding-left:18px;min-width:64px}#tb td.cn{box-shadow:-3px 0 var(--p2),0 -2px var(--p2)!important}#tb tr:first-child td.cn{z-index:3}#tb td.h{cursor:pointer}
 td.z{color:#6d727b}
 #gw{margin-top:14px}#gr{touch-action:pan-y;margin:0 0 6px}#vb{margin-top:16px;justify-content:space-between}#gb2.on{border-color:var(--a);color:var(--a)}
-#cpf:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--m)}#cpf span{flex:1 1 100%;overflow-wrap:anywhere}
+#stc>div:last-child{min-width:0;overflow-wrap:anywhere}#cpf:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--m)}#cpf span{flex:1 1 100%;overflow-wrap:anywhere}
 .cr{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--ln)}.cr button:first-child{flex:1;min-width:0;display:block;text-align:left;border:0;background:none;border-radius:0;padding:13px 0}.cr b{display:block;font-weight:500;overflow-wrap:anywhere}.cr em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--m);margin-top:3px}.cr em i{font-style:normal}.cr .up{color:#8fe3b8}.cr .dn{color:#ff9d9d}.cr em.wa{color:var(--wa)}.cr button:last-child{flex:none;font-size:13.5px;padding:6px 12px;min-height:40px}
 #cpc{scroll-margin-top:72px}#vb .sg{flex:1 1 100%}
 .lb{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--m);margin:22px 0 8px}.lb span{color:var(--t)}#pn .st4{margin-top:20px}
@@ -104,14 +104,16 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 <header><div><h1 id="ht">MS43 Tuner</h1>
 <button id="un" class="ic2" aria-label="Rückgängig" title="Rückgängig" disabled><i data-ic="undo"></i></button><button id="re" class="ic2" aria-label="Wiederholen" title="Wiederholen" disabled><i data-ic="redo"></i></button>
 <details class="mn"><summary aria-label="Menü"><i data-ic="more"></i></summary><div>
-<label class="fi"><i data-ic="file"></i>Andere XDF laden<input type="file" id="fx" accept="*/*"></label>
+<label class="fi"><i data-ic="file"></i>Eigene XDF laden<input type="file" id="fx" accept="*/*"></label>
+<button id="xb" style="display:none"><i data-ic="grid"></i>Eingebaute XDF verwenden</button>
 <label class="fi"><i data-ic="file"></i>Andere BIN laden<input type="file" id="fb" accept="*/*"></label>
 <button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Alle Änderungen verwerfen</button><button id="cl"><i data-ic="trash"></i>Gespeichertes löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button><div class="hint" id="upv"></div></div></details></div></header>
 <main>
-<section class="cd" id="obc"><h2>Dateien laden <small>Beide Dateien bleiben auf dem Gerät gespeichert.</small></h2>
-<div id="ob"><label for="fx" id="o1"><b>1</b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label>
-<label for="fb" id="o2"><b>2</b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label></div></section>
-<section class="cd" id="ssc"><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="wl" id="wn"></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
+<section class="cd" id="obc"><h2>BIN laden <small>Die ausgelesene Datei deines Steuergeräts. Sie bleibt auf dem Gerät.</small></h2>
+<div id="ob"><label for="fb" id="o2"><b><i data-ic="file"></i></b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label>
+<label for="fx" id="o1" style="display:none"><b><i data-ic="grid"></i></b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label></div>
+<div class="hint" id="obh" style="margin-top:12px">Die Kennfeld-Beschreibung für Software 430069 ist eingebaut. Für andere Versionen fragt die App danach.</div></section>
+<section class="cd" id="ssc"><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="st4" id="sin" style="margin-top:18px"></div><div class="wl" id="wn"></div><div id="snx" style="display:none;margin-top:18px"><button class="pr" data-t="p" style="width:100%"><i data-ic="sliders"></i>Abstimmung und Patches</button><button data-t="k" style="width:100%;margin-top:10px"><i data-ic="grid"></i>Kennfelder ansehen</button></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
 <div id="x4"></div>
 <section class="cd"><h2>Wichtige Kennfelder <small>Zum Ansehen und Ändern antippen</small></h2><div id="fav"></div></section>
 <section class="cd" id="cpc" style="display:none"><h2>Vergleich <small>Deine Anpassungen gegen das Original oder eine zweite BIN</small></h2><div class="sg wd" id="cps"><button data-b="o">Original</button><button data-b="c">Zweite BIN</button></div><input type="file" id="fc" accept="*/*" hidden><div id="cpf"></div><div class="hint" id="cph" style="margin-top:14px"></div><div id="cpl"></div><button id="cpx" style="margin-top:14px"><i data-ic="save"></i>Als Tabelle speichern</button></section>
@@ -176,7 +178,6 @@ const rd=f=>new Promise((y,n)=>{const r=new FileReader();r.onload=()=>y(new Uint
 const rv=(B,o,n,le,sg)=>{if(!B||o<0||o+n>B.length)return NaN;let v=0;for(let k=0;k<n;k++)v=v*256+B[o+(le?n-1-k:k)];if(sg&&v>=2**(8*n-1))v-=2**(8*n);return v};
 const TF=ed=>{const t=parseInt(ed?.getAttribute('mmedtypeflags')||'0',16);return{le:!!(t&2)||DLE,sg:!!(t&1)||DSG}};
 const FXC={},fx=eq=>FXC[eq]||(FXC[eq]=fx0(eq)),fx0=eq=>{eq=(eq||'').replace(/\bX0*\b/gi,'X');if(!eq||!/^(?:X|\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[+\-*\/() ])+$/i.test(eq))return x=>x;try{return new Function('X','return '+eq)}catch(e){return x=>x}};
-const desc=(e,n)=>{if(!e)return{o:null,n,u:'',q:''};const li=e.querySelector('embedinfo[type="3"]')?.getAttribute('linkobjid'),L=li&&LK[parseInt(li,16)],src=L?L.querySelector('XDFAXIS[id="z"]'):e,ed=src?.querySelector('EMBEDDEDDATA');return{o:ed?.hasAttribute('mmedaddress')?XB+parseInt(ed.getAttribute('mmedaddress'),16):null,b:ed?((+ed.getAttribute('mmedelementsizebits'))||DBY*8)/8:DBY,q:src?.querySelector('MATH')?.getAttribute('equation')||'',u:e.querySelector('units')?.textContent||'',n,...TF(ed)}};
 const off=(m,i)=>m.a-base+i*m.b;
 const lab=(d,i)=>d.o==null?i:d.f(rv(O,d.o-base+i*d.b,d.b,d.le,d.sg));
 const fa=v=>isFinite(v)?String(+v.toFixed(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2)):'–';
@@ -186,18 +187,19 @@ const inv=(m,p)=>{const f0=m.f(0),s=m.f(1)-f0;return s?(p-f0)/s:NaN};
 const res=m=>Math.abs(m.f(1)-m.f(0))||1;
 function setRaw(m,i,v,B=W){const o=off(m,i),N=2**(8*m.b);v=Math.round(v);v=m.sg?Math.max(-N/2,Math.min(N/2-1,v)):Math.max(0,Math.min(N-1,v));if(v<0)v+=N;if(o<0||o+m.b>B.length)return;for(let k=0;k<m.b;k++){B[o+(m.le?k:m.b-1-k)]=v%256;v=Math.floor(v/256)}}
 function parse(t){
-const d=new DOMParser().parseFromString(t,'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
+/* Achsenbeschriftungen und Kategorien braucht die App nicht; ohne sie liest der Browser die Datei mehrfach schneller */
+const d=new DOMParser().parseFromString(t.replace(/<(?:LABEL|CATEGORYMEM|CATEGORY)\b[^>]*\/>\s*/g,''),'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
 XB=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
 /* Definition nur für die 64-KB-Kalibrierung: ihre Adressen beginnen bei 0, in der ganzen BIN bei 0x70000 */
 if(!XB&&Number(d.querySelector('XDFHEADER>REGION')?.getAttribute('size'))===0x10000)XB=0x70000;
 const dd=d.querySelector('DEFAULTS');DBY=((+dd?.getAttribute('datasizeinbits'))||16)/8;DLE=dd?.getAttribute('lsbfirst')==='1';DSG=dd?.getAttribute('signed')==='1';
-LK={};d.querySelectorAll('XDFTABLE').forEach(T=>LK[parseInt(T.getAttribute('uniqueid'),16)]=T);
-d.querySelectorAll('XDFTABLE,XDFCONSTANT').forEach(T=>{
-const z=T.tagName==='XDFCONSTANT'?T:A(T,'z'),ze=z?.querySelector('EMBEDDEDDATA');if(!ze)return;
-const x=A(T,'x'),y=A(T,'y');
-const c=+(x?.querySelector('indexcount')?.textContent||ze.getAttribute('mmedcolcount')||1);
-const r=+(y?.querySelector('indexcount')?.textContent||ze.getAttribute('mmedrowcount')||1);
-o.push({t:T.querySelector('title')?.textContent||'?',d:T.querySelector('description')?.textContent.slice(0,140)||'',a:XB+parseInt(ze.getAttribute('mmedaddress'),16),b:((+ze.getAttribute('mmedelementsizebits'))||DBY*8)/8,r,c,q:z.querySelector('MATH')?.getAttribute('equation')||'',X:desc(x,c),Y:desc(y,r),...TF(ze)})});
+/* Direkt über die Kindelemente laufen statt über Suchausdrücke: bei fast 4000 Einträgen der größte Zeitgewinn */
+const kid=(e,n)=>{for(let c=e?.firstElementChild;c;c=c.nextElementSibling)if(c.tagName===n)return c;return null},ax=(e,i)=>{for(let c=e.firstElementChild;c;c=c.nextElementSibling)if(c.tagName==='XDFAXIS'&&c.getAttribute('id')===i)return c;return null},tx=(e,n)=>kid(e,n)?.textContent||'';
+const E=[];LK={};for(const T of d.documentElement.children){if(T.tagName==='XDFTABLE')LK[parseInt(T.getAttribute('uniqueid'),16)]=T;else if(T.tagName!=='XDFCONSTANT')continue;E.push(T)}
+const desc=(e,n)=>{if(!e)return{o:null,n,u:'',q:''};let li=null;for(let c=e.firstElementChild;c;c=c.nextElementSibling)if(c.tagName==='embedinfo'&&c.getAttribute('type')==='3')li=c.getAttribute('linkobjid');const L=li&&LK[parseInt(li,16)],src=L?ax(L,'z'):e,ed=kid(src,'EMBEDDEDDATA');return{o:ed?.hasAttribute('mmedaddress')?XB+parseInt(ed.getAttribute('mmedaddress'),16):null,b:ed?((+ed.getAttribute('mmedelementsizebits'))||DBY*8)/8:DBY,q:kid(src,'MATH')?.getAttribute('equation')||'',u:tx(e,'units'),n,...TF(ed)}};
+for(const T of E){const z=T.tagName==='XDFCONSTANT'?T:ax(T,'z'),ze=kid(z,'EMBEDDEDDATA');if(!ze)continue;const x=ax(T,'x'),y=ax(T,'y');
+const c=+(tx(x,'indexcount')||ze.getAttribute('mmedcolcount')||1),r=+(tx(y,'indexcount')||ze.getAttribute('mmedrowcount')||1);
+o.push({t:tx(T,'title')||'?',d:tx(T,'description').slice(0,140),a:XB+parseInt(ze.getAttribute('mmedaddress'),16),b:((+ze.getAttribute('mmedelementsizebits'))||DBY*8)/8,r,c,q:kid(z,'MATH')?.getAttribute('equation')||'',X:desc(x,c),Y:desc(y,r),...TF(ze)})}
 return hyd(o)}
 /* Formeln einsetzen – auch für die zwischengespeicherte Kennfeldliste */
 function hyd(L){for(const m of L){m.f=fx(m.q);m.X.f=fx(m.X.q);m.Y.f=fx(m.Y.q)}return L}
@@ -219,22 +221,29 @@ function step(A,B,k,msg){const h=A.pop();if(!h||!W)return;h.i.forEach((o,n)=>{W[
 function save(){if(!W)return;hist();hbt();putW()}
 function setBin(u){
 if(u.length!==524288&&u.length!==65536)return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB oder 64 KB.');
-O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}let pm='';if(!passt(XSW))pm=dropXdf();list();ui();if(pm){st(pm);alert(pm)}return true}
+O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=u.length===65536?0x70000:0;$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}let pm='';if(!passt(XSW)){pm=dropXdf();if(bsw()==='430069')pm=''}list();ui();if(pm){st(pm);alert(pm)}eingebaut();return true}
 /* Software-Version von XDF und BIN müssen zusammenpassen, sonst zeigen alle Adressen ins Falsche */
+/* Stand des Einlesens: nur erhöhen, wenn parse() etwas anderes liefert. Sonst bleibt die fertige Liste über App-Updates erhalten. */
+const PV='p1';
 let XSW='';const xsw=t=>t.slice(0,20000).match(/<deftitle>[^<]*?(43[0-9X]\d{3})/)?.[1]||'',bsw=()=>{const v=O?swOf(O):'';return/^43[0-9X]\d{3}$/.test(v)?v:''};
 const passt=v=>!v||!bsw()||v===bsw(),pMsg=v=>`Diese Kennfeld-Beschreibung ist für Software ${v}, deine BIN hat ${bsw()}. Bitte die passende XDF laden.`;
-function dropXdf(){const v=XSW;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('nx').textContent='passt nicht zur BIN';$('fx').value='';kx='';DB.set({x:null,mc:null}).catch(full);return pMsg(v)}
+/* Eingebaute Definition (MS4X, GPL-3.0; Original in defs/, Liste erzeugt von scripts/build-defs.mjs). Eine selbst gewählte XDF hat immer Vorrang. */
+let XEIG=false,xlauf=null;const DEFV='1.16';
+function eingebaut(){if(bsw()!=='430069'||maps.some(m=>!m.pl))return Promise.resolve(false);if(xlauf)return xlauf;xlauf=(async()=>{try{await 0;st('Kennfelder werden eingerichtet …');await new Promise(r=>setTimeout(r,40));const r=await fetch('ms4x/MS430069.json');if(!r.ok)return false;const L=hyd(await r.json());if(bsw()!=='430069'||maps.some(m=>!m.pl))return false;nimm(L,'430069',null);window.nachXdf?.();return true}catch(e){return false}finally{xlauf=null;if(!maps.some(m=>!m.pl))ui()}})();ui();return xlauf}
+function dropXdf(){const v=XSW;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('nx').textContent='passt nicht zur BIN';$('fx').value='';kx='';XEIG=false;DB.set({x:null,mc:null}).catch(full);return pMsg(v)}
+/** Kennfeldliste übernehmen und sichern; t = Text der eigenen XDF, null = eingebaut */
+function nimm(L,v,t){maps=L;XSW=v;XEIG=t!=null;cur=null;edReset();DB.set({x:t,mc:{v:PV,L:dry(L),s:v,ein:t==null}}).catch(full);list();ui()}
 function setXdf(t){const v=xsw(t);if(!passt(v)){st(pMsg(v));alert(pMsg(v));return false}const L=parse(t);if(!L.length){st('In der XDF wurden keine Kennfelder gefunden.');return false}
 if(/<XDFPATCH\b/.test(t)&&!L.some(m=>fv(m))){st('Das ist eine Patchliste. Hier wird die Kennfeld-XDF gebraucht (MS430069, 512 KB).');return false}
-maps=L;XSW=v;cur=null;edReset();DB.set({x:t,mc:{v:APP_VERSION,L:dry(L),s:v}}).catch(full);list();ui();return true}
+nimm(L,v,t);return true}
 const fk=f=>f.name+f.size+'_'+f.lastModified;
 async function ldB(f){if(!f)return;const k=fk(f);if(k===kb)return;kb=k;const u=await rd(f);if(O&&W.some((v,i)=>v!==O[i])&&!confirm('Neue BIN laden? Deine Änderungen an der bisherigen BIN gehen dabei verloren.')){kb='';$('fb').value='';return}const n=FN;FN=f.name;if(!setBin(u)){FN=n;kb='';$('fb').value=''}}
 async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window.setXdf(await f.text()))$('nx').textContent=f.name;else{kx='';$('fx').value=''}}
 const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(O[k]!==W[k])return false;return true};
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
 const fv=m=>FAV.find(f=>f[0]===m.t);
-function ui(){engine();const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
-$('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald beide Dateien geladen sind.</div>';draw()}
+function ui(){engine();const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok||xlauf?'none':'';$('o1').style.display=O&&!hx0?'':'none';$('obh').textContent=O&&!hx0?`Deine BIN hat Software ${bsw()||'unbekannt'}. Dafür wird die passende XDF gebraucht, zum Beispiel von MS4X.`:'Die Kennfeld-Beschreibung für Software 430069 ist eingebaut. Für andere Versionen fragt die App danach.';$('xb').style.display=XEIG&&bsw()==='430069'?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
+$('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald deine BIN geladen ist.</div>';draw()}
 function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
 const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
 $('cnt').textContent=L.length+' Treffer';
@@ -245,8 +254,12 @@ function heat(t){t=Math.max(0,Math.min(1,t));let i=1;while(i<HS.length-1&&t>HS[i
 function reg(a){a+=base;return a<0x10000?'Boot':a<0x70000?'Prog':'Cal'}
 function mapOf(x){return maps.filter(m=>{const s=m.a-base;return x.a<s+m.r*m.c*m.b&&x.b>=s}).slice(0,2).map(m=>m.t).join(', ')}
 /* Zusammenfassung unter dem Status. Maßstab ist jedes geänderte Byte, nicht nur die Kennfelder */
-function sumT(n,p){const t=[n?n+(n===1?' Kennfeld':' Kennfelder'):'',p?p+(p===1?' Patch':' Patches'):''].filter(Boolean).join(' und ');return t?t+' geändert':CB.own?'BIN geändert':'Die BIN ist unverändert'}
-let NM=0;
+function sumT(n,p){const t=[n?n+(n===1?' Kennfeld':' Kennfelder'):'',p?p+(p===1?' Patch':' Patches'):''].filter(Boolean).join(' und ');return t?t+' geändert':CB.own?'BIN geändert':FN+' · unverändert'}
+let NM=0,CKO=[];
+/* Startkarte: was ist geladen, und wie geht es weiter? */
+function kopf(){const e=O&&engine(),x=O&&maps.some(m=>!m.pl);if(CKO[0]!==O)CKO=[O,O&&can(O)?check(O).every(c=>c.ok):null];
+$('sin').innerHTML=!O?'':[['Motor',e?e.n:'nicht erkannt'],['Software',bsw()||'unbekannt'],['Checksummen',CKO[1]==null?'nicht prüfbar':CKO[1]?'gültig':'fehlerhaft']].map(([a,b])=>`<div><small>${a}</small><b style="font-size:15px">${b}</b></div>`).join('');
+const neu=O&&x&&!CB.own;$('snx').style.display=neu?'':'none';$('ex').style.display=$('exh').style.display=neu?'none':''}
 function warns(){const o=[];let n=0;
 if(O)for(const m of maps){if(same(m))continue;let mx=-1e9,mn=1e9,hv=-1e9,ch=0;const hasL=m.X.u==LU||m.Y.u==LU;
 for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(!isFinite(d)||Math.abs(d)<1e-6)continue;ch++;mx=Math.max(mx,d);mn=Math.min(mn,d);if(!hasL||ldv(m,i)>=LT)hv=Math.max(hv,d)}
@@ -257,7 +270,7 @@ else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(
 if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
 if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Ansehen und Vergleichen geht, Speichern nur bei 430069 und 43X001.`]);
 if(xlOff())o.push(['e','Die geladene XDF ist für den Patch „Extended Load“, deine BIN hat ihn nicht. Alle Lastwerte wären falsch. Bitte die normale XDF laden.']);
-NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
+kopf();NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
 $('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
 $('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':CB.own?'Alles in Ordnung':'Original – nichts geändert';
 $('st').textContent=O?sumT(n,0):'';
@@ -277,6 +290,8 @@ $('hd').innerHTML=m?`<h2>${esc(f?f[1]:m.t)}<small>${esc(f?f[2]:m.d)}</small></h2
 redrawTb();pnl();cmp();warns()}
 function pick(i){cur=maps[i];edReset();ui();window.goTab?.('k');$('ed').scrollIntoView({behavior:'smooth',block:'start'})}
 $('fb').onchange=e=>ldB(e.target.files[0]);$('fx').onchange=e=>ldX(e.target.files[0]);
+$('snx').onclick=e=>{const b=e.target.closest('button');if(b)goTab(b.dataset.t,1)};
+$('xb').onclick=()=>{$('xb').closest('details').open=false;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('fx').value='';kx='';eingebaut().then(ok=>{if(ok)st('Eingebaute XDF v'+DEFV+' aktiv')})};
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
 $('cl').onclick=()=>{if(confirm('Gespeicherte Dateien und Änderungen löschen?'))localStorage.removeItem(KJ),DB.clear().then(()=>location.reload(),full)};
@@ -291,10 +306,10 @@ $('dg').onclick=diff;$('dc').onclick=csv;$('ex').onclick=exp;$('ckd').ontoggle=(
 $('un').onclick=()=>step(UD,RD,'a','Rückgängig gemacht');$('re').onclick=()=>step(RD,UD,'b','Wiederholt');
 /* Start: gespeicherten Stand laden. Die Module warten auf READY. */
 const READY=(async()=>{try{const s=await DB.start();
-if(s.mc&&s.mc.v===APP_VERSION){maps=hyd(s.mc.L);XSW=s.mc.s||''}else{const x=await DB.get('x');if(x){maps=parse(x);XSW=xsw(x);DB.set({mc:{v:APP_VERSION,L:dry(maps),s:XSW}}).catch(full)}}
+if(s.mc&&s.mc.v===PV){maps=hyd(s.mc.L);XSW=s.mc.s||'';XEIG=!s.mc.ein}else{const x=await DB.get('x');if(x){maps=parse(x);XSW=xsw(x);XEIG=true;DB.set({mc:{v:PV,L:dry(maps),s:XSW}}).catch(full)}}
 if(maps.length)$('nx').textContent='gespeichert';
 if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=O.length===65536?0x70000:0;BID=s.id||'';journal();hist();if(!passt(XSW)){const m=dropXdf();setTimeout(()=>st(m),0)}}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
-list();ui();cpLoad();
+list();ui();cpLoad();if(O)await eingebaut();
 if(O&&can(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
 </script>
 <script src="sim.js"></script>

@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v15
+- Erster Start viel einfacher: Die Kennfeld-Beschreibung für Software 430069 ist eingebaut (MS4X v1.16), es braucht nur noch die eigene BIN
+- Startseite zeigt Motor, Software und Checksummen und führt direkt weiter
+- Eigene XDF weiterhin möglich, zurück zur eingebauten über das Menü
+- Änderungen erscheinen etwa dreimal so schnell, unsichtbare Bereiche werden erst beim Öffnen gezeichnet
+- Eingelesene XDFs bleiben über App-Updates erhalten
+
 ## v14
 Zweite Fehlersuche:
 - Behoben: Mit einer 64-KB-Definition (…_64K.xdf) waren alle Adressen falsch. Jetzt passen 64-KB- und 512-KB-Dateien in jeder Kombination

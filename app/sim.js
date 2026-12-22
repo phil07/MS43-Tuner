@@ -102,7 +102,7 @@ let gb='MT',pf='st',last=null;
 $('gb').onclick=e=>{const b=e.target.closest('button');if(!b)return;gb=b.dataset.g;$('gb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));run()};
 const run=()=>{last=sim(pf,gb);show(last)};
 $('go').onclick=run;$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;pf=b.dataset.p;$('sp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));run()};
-const _w=warns;window.warns=function(){_w();try{pcurve()}catch(e){}};
+const _w=warns;window.warns=function(){_w();if(!window.TAB||TAB==='f')try{pcurve()}catch(e){}};
 addEventListener('resize',()=>{pcurve();if(last)run()});
 pcurve();READY.then(()=>run());
 console.log('ms43_sim2.js v'+V2+' geladen');

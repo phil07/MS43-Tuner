@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 const APP = new URL('../app/', import.meta.url);
 const VERSION = readFileSync(new URL('version.js', APP), 'utf8').match(/APP_VERSION = '(v\d+)'/)[1];
 const N = +VERSION.slice(1);
-let srv, base, br;
+let srv, base, br, ein = false;   // ein: eingebaute XDF ausliefern
 
 function bin() {
   const b = Buffer.alloc(0x80000);
@@ -26,7 +26,7 @@ function bin() {
 before(async () => {
   srv = http.createServer((q, r) => {
     const f = new URL('.' + new URL(q.url, 'http://x').pathname, APP);
-    if (!f.href.startsWith(APP.href) || !existsSync(f)) return r.writeHead(404).end();
+    if (!f.href.startsWith(APP.href) || !existsSync(f) || (/ms4x/.test(f.href) && !ein)) return r.writeHead(404).end();
     r.writeHead(200, { 'content-type': f.pathname.endsWith('.html') ? 'text/html' : f.pathname.endsWith('.js') ? 'text/javascript' : 'text/xml' }).end(readFileSync(f));
   });
   await new Promise(y => srv.listen(0, '127.0.0.1', y));
@@ -46,7 +46,7 @@ async function open(init, arg) {
   return p;
 }
 const tab = (p, t) => p.click(`#nav [data-t=${t}]`);
-const loadBin = async p => { await p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() }); await p.waitForFunction(() => W); };
+const loadBin = async p => { await p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() }); await p.waitForFunction(() => W && !xlauf); };
 
 test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
   const p = await open();
@@ -57,7 +57,7 @@ test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () =>
 
 test('Jeder Patch-Schalter ändert die BIN; Speichern korrigiert Checksummen', async () => {
   const p = await open(); await loadBin(p);
-  await p.waitForSelector('#pl input[data-g]', { state: 'attached' });
+  await tab(p, 'p'); await p.waitForSelector('#pl input[data-g]', { state: 'attached' });
   const ids = await p.$$eval('#pl input[data-g]:not(:disabled)', a => a.map(x => x.dataset.g));
   assert.ok(ids.length > 15, `nur ${ids.length} Schalter`);
   const set = (g, on) => p.evaluate(([g, on]) => { const c = document.querySelector(`#pl input[data-g="${g}"]`); c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); return W.some((v, i) => v !== O[i]); }, [g, on]);
@@ -65,6 +65,7 @@ test('Jeder Patch-Schalter ändert die BIN; Speichern korrigiert Checksummen', a
   await p.evaluate(() => { W.set(O); ui(); });
   const g = await p.evaluate(() => { const L = [...document.querySelectorAll('#pl .pr2')]; return L.find(x => /Schnellere Logger/.test(x.textContent)).querySelector('input').dataset.g; });
   assert.equal(await set(g, true), true);
+  await tab(p, 's');
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#ex')]);
   const out = readFileSync(await d.path());
   assert.equal(out.length, 0x80000);
@@ -224,7 +225,7 @@ test('M54B25: gleiche VANOS-Änderung auf die Serienwerte des Motors, Lastschwel
   const r = await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in')), a = [...Array(192).keys()].map(i => P(W, m, i)), l = 175 * 2979 / 2494, d = i => VD.in[i] * .375;
     return { lo: Math.min(...a), hi: Math.max(...a), base: P(O, m, 0), LT, at: a[3 * 12 + 4], soll: P(O, m, 0) + d(3 * 12 + 4) + (d(3 * 12 + 5) - d(3 * 12 + 4)) * (l - 175) / 75 }; });
   assert.ok(r.lo >= 79.875 && r.hi <= 120, JSON.stringify(r)); assert.equal(r.LT, 335); assert.ok(Math.abs(r.at - r.soll) < .2 && r.at > r.base + 5, JSON.stringify(r));
-  const ps = await p.evaluate(() => document.getElementById('ps').textContent); assert.match(ps, /24[0-9] Nm/); assert.match(ps, /14[0-3] kW/);
+  await tab(p, 'f'); const ps = await p.evaluate(() => document.getElementById('ps').textContent); assert.match(ps, /24[0-9] Nm/); assert.match(ps, /14[0-3] kW/); await tab(p, 'p');
   await flip(p, 'VANOS-Optimierung'); assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i]))); assert.deepEqual(p.errs, []);
 });
 
@@ -436,6 +437,28 @@ test('Halb aktiver Patch wird als Warnung gezeigt', async () => {
   const p = await open(); await loadBin(p); await tab(p, 'p'); await p.locator('#pl .pr2', { hasText: 'Mehr Logger-Werte' }).first().locator('.sw').click(); await tab(p, 's');
   assert.equal(await p.textContent('#sth'), 'Alles in Ordnung'); await p.evaluate(() => { W[0x4A900] ^= 1; save(); ui(); });
   assert.match(await p.textContent('#sth'), /Achtung/); assert.match(await p.textContent('#wn'), /nur teilweise aktiv: Mehr Logger-Werte/); assert.deepEqual(p.errs, []);
+});
+
+test('Erster Start: nur die BIN wählen, Kennfelder sind eingebaut; eigene XDF hat Vorrang', async () => {
+  ein = true; try {
+    const p = await open(); assert.ok(!await p.isVisible('#o1')); const n = () => p.evaluate(() => maps.filter(m => !m.pl).length);
+    await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl)); assert.ok(await n() > 3000); assert.ok(!await p.isVisible('#obc')); assert.equal(await p.evaluate(() => XEIG), false);
+    await p.waitForFunction(() => DB.get('mc').then(m => m?.ein)); ein = false; await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.ok(await n() > 3000); ein = true;
+    await loadXdf(p); await p.waitForFunction(() => XEIG); assert.equal(await n(), 1); await p.click('.mn summary'); await p.click('#xb'); await p.waitForFunction(() => !XEIG && maps.length > 3000); assert.ok(await p.evaluate(() => $('xb').style.display === 'none'));
+    const q = await open(), b = bin(); b.write('430037', 0x70042, 'latin1'); await q.setInputFiles('#fb', { name: 'alt.bin', mimeType: 'application/octet-stream', buffer: b }); await q.waitForFunction(() => W); assert.ok(await q.isVisible('#o1')); assert.match(await q.textContent('#obh'), /Software 430037/); assert.equal(await q.evaluate(() => maps.filter(m => !m.pl).length), 0);
+    assert.deepEqual([...p.errs, ...q.errs], []);
+  } finally { ein = false; }
+});
+
+test('Eingebaute Kennfeldliste entspricht der Original-XDF', async () => {
+  const x = readFileSync(new URL('../defs/Siemens_MS43_MS430069_ENG_512K_v1.16.xdf', import.meta.url), 'utf8'), j = readFileSync(new URL('ms4x/MS430069.json', APP), 'utf8');
+  const p = await open(); assert.ok(await p.evaluate(x => JSON.stringify(dry(parse(x))), x) === j, 'veraltet: node scripts/build-defs.mjs ausführen'); assert.match(await p.evaluate(x => xsw(x), x), /430069/);
+});
+
+test('Schalter zeigen nach jedem Wechsel den aktuellen Stand', async () => {
+  const p = await open(); await loadBin(p); await tab(p, 'p'); const c = () => p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('input').isChecked();
+  await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); assert.ok(await c()); await tab(p, 's'); await p.click('#un'); await tab(p, 'p'); assert.ok(!await c());
+  await tab(p, 's'); await p.click('#re'); await tab(p, 'p'); assert.ok(await c()); await p.click('#un'); assert.ok(!await c()); assert.deepEqual(p.errs, []);
 });
 
 test('Klopf-Log: Rücknahme wirkt je Log nur einmal', async () => {

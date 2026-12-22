@@ -13,7 +13,7 @@ const pos={};
 /** Bereich wechseln; die Scrollposition jedes Bereichs bleibt erhalten */
 window.goTab=(t,top)=>{if(window.TAB)pos[TAB]=scrollY;const ch=window.TAB!==t;window.TAB=t;$('ht').textContent=t==='s'?'MS43 Tuner':T.find(x=>x[0]===t)[2];for(const k in box)box[k].hidden=k!==t;
 nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
-if(ch)scrollTo(0,top?0:pos[t]||0);if(ch&&(t==='f'||t==='k'))dispatchEvent(new Event('resize'));warn()};
+if(t==='p')window.patchShow?.();if(ch)scrollTo(0,top?0:pos[t]||0);if(ch&&(t==='f'||t==='k'))dispatchEvent(new Event('resize'));warn()};
 /* kritische Hinweise in jedem Bereich sichtbar halten */
 function warn(){const c=$('stc').className,on=TAB!=='s'&&TAB!=='d'&&(c==='w'||c==='e');wb.hidden=!on;wb.className=c;if(on){wb.innerHTML=I(c==='e'?'stop':'alert')+'<span></span>';wb.lastChild.textContent=$('sth').textContent}}
 const _w=window.warns;window.warns=function(){_w();warn()};

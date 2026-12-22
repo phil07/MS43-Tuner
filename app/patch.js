@@ -119,7 +119,8 @@ const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))re
 $('wn').insertAdjacentHTML('beforeend',A.map(g=>{const h=!g.T&&est(g)<0;return`<div class="${h||g.r==='e'||g.r==='m'?'w':'g'}">${h?'Patch nur teilweise aktiv: '+esc(g.n)+'. Bitte aus- und wieder einschalten.':(g.T?'Abstimmung':'Patch')+' aktiv: '+esc(g.n)+(g.tg?' – '+esc(g.tg):'')}</div>`}).join(''));
 if(A.some(g=>g.r==='e'||g.r==='m'||(!g.T&&est(g)<0))&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
 const _sx=setXdf;window.tuneState=()=>{all();return GR.filter(g=>g.T).map(g=>({n:g.n,felder:g.P[0].E.length,an:est(g),no:g.no}))};
-window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
-const _ui=ui;window.ui=()=>{_ui();render()};
+window.nachXdf=()=>{merge();ui()};window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
+/* Schalterliste nur zeichnen, wenn sie zu sehen ist; sonst beim Öffnen des Bereichs */
+let alt=true;const _ui=ui;window.ui=()=>{_ui();if(!window.TAB||TAB==='p'){render();alt=false}else alt=true};window.patchShow=()=>{if(alt){render();alt=false}};
 READY.then(async()=>{const[t,n]=await Promise.all([DB.get('p'),DB.get('pn')]).catch(()=>[]);if(!(t&&n&&load(t,n)))await builtin()});
 })();
