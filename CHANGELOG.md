@@ -2,6 +2,15 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v10
+- Behoben: Mit aktiven Patches stand auf der Startseite noch „Original – nichts geändert“
+- Die Startseite nennt jetzt die Zahl der geänderten Kennfelder und Patches
+- Behoben: „Alte Launch Control entfernen“ galt nach dem Einschalten von „Mehr Logger-Werte“ fälschlich als aktiv und konnte den Logger-Code überschreiben
+- Patches, die dieselbe Stelle ändern, schließen sich jetzt gegenseitig aus (Luftmassenmesser 2048 und 4096 kg/h)
+- Kennfelder und Einstellungen unter den Patches als aufgeräumte Liste, nichts ragt mehr über den Rand
+- Behoben: Farbreste über der Kopfzeile beim Scrollen in Kennfeldern
+- M52TUB28 wird als Umbau auf MS43 bezeichnet, da er ab Werk ein MS42 hat
+
 ## v9
 - Alle MS43-Motoren: M54B22, M54B25, M54B30 und M52TUB28 werden an der BIN erkannt
 - VANOS-Optimierung für alle vier Motoren, auf die Serienwerte des jeweiligen Motors übertragen (außer beim M54B30 nicht erprobt)

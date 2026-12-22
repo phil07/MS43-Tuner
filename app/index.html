@@ -43,7 +43,9 @@ h3{font-size:14px;font-weight:600;margin:24px 0 10px}
 #hd>small{color:var(--m);font:12px var(--mo);word-break:break-all}
 .em{padding:28px 10px;text-align:center;color:var(--m)}
 #tb{overflow:auto;margin:14px -18px 12px;max-height:54vh;overscroll-behavior-x:contain;-webkit-user-select:none;user-select:none}
-#tb tr:first-child td{position:sticky;top:0;z-index:2;background:var(--p2)}#tb td.rh,#tb td.cn{position:sticky;left:0;z-index:1;background:var(--p2);padding-left:18px;min-width:64px}#tb tr:first-child td.cn{z-index:3}#tb td.rh{box-shadow:-3px 0 var(--p2)}#tb td.cn{box-shadow:-3px 0 var(--p2),0 -3px var(--p2)}#tb td.h{cursor:pointer}
+/* Abstand als Zellrand statt border-spacing: sonst scheinen Felder in den Lücken der festen Kopfzeile durch */
+#tb table{border-spacing:0}#tb td{border:1px solid transparent;background-clip:padding-box!important}
+#tb tr:first-child td{position:sticky;top:0;z-index:2;background:var(--p2);background-clip:border-box!important;border-radius:0;box-shadow:0 -2px var(--p2)}#tb td.rh,#tb td.cn{position:sticky;left:0;z-index:1;background:var(--p2);background-clip:border-box!important;border-radius:0;box-shadow:-3px 0 var(--p2);padding-left:18px;min-width:64px}#tb td.cn{box-shadow:-3px 0 var(--p2),0 -2px var(--p2)!important}#tb tr:first-child td.cn{z-index:3}#tb td.h{cursor:pointer}
 td.z{color:#6d727b}
 #gw{margin-top:14px}#gr{touch-action:pan-y;margin:0 0 6px}#vb{margin-top:16px;justify-content:space-between}#gb2.on{border-color:var(--a);color:var(--a)}
 #cpf:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--m)}#cpf span{flex:1 1 100%;overflow-wrap:anywhere}
@@ -229,6 +231,9 @@ const HS=[[0,212,42,30],[.35,165,36,27],[.6,82,36,28],[.8,38,56,33],[1,6,52,40]]
 function heat(t){t=Math.max(0,Math.min(1,t));let i=1;while(i<HS.length-1&&t>HS[i][0])i++;const a=HS[i-1],b=HS[i],k=(t-a[0])/(b[0]-a[0]),m=n=>(a[n]+(b[n]-a[n])*k).toFixed(1);return`hsl(${m(1)} ${m(2)}% ${m(3)}%)`}
 function reg(a){a+=base;return a<0x10000?'Boot':a<0x70000?'Prog':'Cal'}
 function mapOf(x){return maps.filter(m=>{const s=m.a-base;return x.a<s+m.r*m.c*m.b&&x.b>=s}).slice(0,2).map(m=>m.t).join(', ')}
+/* Zusammenfassung unter dem Status. Maßstab ist jedes geänderte Byte, nicht nur die Kennfelder */
+function sumT(n,p){const t=[n?n+(n===1?' Kennfeld':' Kennfelder'):'',p?p+(p===1?' Patch':' Patches'):''].filter(Boolean).join(' und ');return t?t+' geändert':CB.own?'BIN geändert':'Die BIN ist unverändert'}
+let NM=0;
 function warns(){const o=[];let n=0;
 if(O)for(const m of maps){if(same(m))continue;let mx=-1e9,mn=1e9,hv=-1e9,ch=0;const hasL=m.X.u==LU||m.Y.u==LU;
 for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(!isFinite(d)||Math.abs(d)<1e-6)continue;ch++;mx=Math.max(mx,d);mn=Math.min(mn,d);if(!hasL||ldv(m,i)>=LT)hv=Math.max(hv,d)}
@@ -237,10 +242,10 @@ if(/iga/i.test(m.t)){const tl=hasL?` bei hoher Last (ab ${LT} mg/Hub)`:'';if(hv>
 else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas – Motor läuft magerer und heißer.`]);
 else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(let i=0;i<m.r*m.c;i++){const v=P(W,m,i);if(v!==P(O,m,i)&&(v<g[0]-.01||v>g[1]+.01))u++}
 if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
-$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
+NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
 $('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
-$('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':n?'Alles in Ordnung':'Original – nichts geändert';
-$('st').textContent=O?(n?n+' Kennfeld(er) geändert':'Noch nichts geändert'):'';
+$('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':CB.own?'Alles in Ordnung':'Original – nichts geändert';
+$('st').textContent=O?sumT(n,0):'';
 $('wn').innerHTML=o.map(([c,t])=>`<div class="${c}">${esc(t)}</div>`).join('');
 if($('ckd').open)$('cw').innerHTML=ckui()}
 function diff(){if(!O)return $('dt').textContent='Keine BIN geladen.';

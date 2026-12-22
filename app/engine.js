@@ -1,11 +1,12 @@
-/* Motorerkennung für alle MS43-Motoren. Grundlage: Achsen und Nockenwellen-Konstanten der Serien-BINs (430069).
+/* Motorerkennung für alle MS43-Motoren. Grundlage: Achsen und Nockenwellen-Konstanten der 430069-BINs von MS4X.
    v = Hubraum cm³ (skaliert die Last in mg/Hub), l = Lastachse der VANOS-Teillastkennfelder, k = Drehmoment im Verhältnis zum M54B30,
-   h = Prüfwerte der Serien-VANOS-Kennfelder (Einlass, Auslass) */
+   h = Prüfwerte der unveränderten VANOS-Kennfelder (Einlass, Auslass) */
 const ENG=[
 {n:'M54B30',v:2979,l:[50,75,100,125,175,250,325,400,450,500,550,600],k:[[0,1]]},
 {n:'M54B25',v:2494,l:[75,100,125,150,175,225,250,280,320,360,400,440],k:[[3500,.817],[6000,.829]],h:[697066349,933039325]},
 {n:'M54B22',v:2171,l:[33,71,93,103,114,131,147,202,251,300,380,550],k:[[3500,.7],[6100,.735]],h:[2464583091,2756569380]},
-{n:'M52TUB28',v:2793,l:[50,75,125,175,225,275,325,375,425,475,525,575],k:[[3500,.933],[5500,.887],[5900,.83],[7200,.8]],h:[3157092604,2136001880]}];
+/* ab Werk mit MS42; MS43 nur nach Umbau, Datei von MS4X erstellt */
+{n:'M52TUB28',u:'Umbau auf MS43',v:2793,l:[50,75,125,175,225,275,325,375,425,475,525,575],k:[[3500,.933],[5500,.887],[5900,.83],[7200,.8]],h:[3157092604,2136001880]}];
 const tmap=r=>maps.find(m=>!m.pl&&r.test(m.t)),tval=t=>{const m=maps.find(m=>m.t===t);return m&&O?P(O,m,0):NaN};
 let EC=[];
 /** erkannter Motor oder null; wird nur bei neuer BIN oder XDF neu bestimmt */

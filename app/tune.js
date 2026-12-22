@@ -52,11 +52,11 @@ const TUNE=[
 q:'Nur mit Super Plus (98 Oktan) fahren.',M:[/^ip_iga_ron_98_pl_ivvt__n__maf$/],f:(m,i)=>{const r=lab(m.Y,Math.floor(i/m.c));return r>=2500&&r<=4500&&ldv(m,i)>=LT?P(O,m,i)+1.5:null}},
 {k:'t-fl',n:'Vollgas etwas fetter',d:()=>'Gemisch bei Vollgas auf λ 0,88 zwischen 2000 und 4500 U/min. Der Motor läuft kühler, der Verbrauch steigt bei Vollgas leicht.',tg:()=>'',
 M:[/^ip_ti_fl__n$/],f:(m,i)=>{const r=lab(m.Y,i),t=1/.88-1;return r>=2000&&r<=4500&&P(O,m,i)<t?t:null}},
-{k:'t-vanos',n:'VANOS-Optimierung',d:()=>{const e=engine(),b=!e||e===ENG[0];return'Andere Nockenwellen-Steuerzeiten in Teillast bei warmem Motor, für etwas mehr Kraft im mittleren Drehzahlbereich. '+(b?'Tabelle aus dem MS4X-Wiki, gedacht für den M54B30 mit Serienauspuff.':`Überträgt die Änderungen der M54B30-Tabelle aus dem MS4X-Wiki auf die Serienwerte des ${e.n}. Mit diesem Motor ist das nicht erprobt.`)+' Die Wirkung ist nicht gemessen und in „Fahrt“ nicht berechnet. Wirkt nicht zusammen mit „Weniger Kennfelder“.'},
+{k:'t-vanos',n:'VANOS-Optimierung',d:()=>{const e=engine(),b=!e||e===ENG[0];return'Andere Nockenwellen-Steuerzeiten in Teillast bei warmem Motor, für etwas mehr Kraft im mittleren Drehzahlbereich. '+(b?'Tabelle aus dem MS4X-Wiki, gedacht für den M54B30 mit Serienauspuff.':`Überträgt die Änderungen der M54B30-Tabelle aus dem MS4X-Wiki auf die ${e.u?'Ausgangswerte der MS4X-Datei für den':'Serienwerte des'} ${e.n}. Mit diesem Motor ist das nicht erprobt.`)+' Die Wirkung ist nicht gemessen und in „Fahrt“ nicht berechnet. Wirkt nicht zusammen mit „Weniger Kennfelder“.'},
 tg:()=>engine()&&engine()!==ENG[0]?'Übertragen, nicht erprobt':'',w:()=>engine()!==ENG[0],
 M:[/^ip_cam_sp_tco_2_in_pl__n__maf_iv/,/^ip_cam_sp_tco_2_ex_pl__n__maf_iv/],
 no:()=>{if(!engine())return'Der Motor ist an dieser BIN nicht erkennbar. Die Werte brauchen den passenden Motor.';
-const e=engine();if(e.h&&!TUNE[2].M.every((x,k)=>mapH(tmap(x))===e.h[k]))return`Die VANOS-Kennfelder in dieser BIN sind nicht mehr Serie. Die Übertragung auf den ${e.n} braucht die Serienwerte.`;
+const e=engine();if(e.h&&!TUNE[2].M.every((x,k)=>mapH(tmap(x))===e.h[k]))return`Die VANOS-Kennfelder in dieser BIN sind schon geändert. Die Übertragung auf den ${e.n} braucht die unveränderten Werte.`;
 const a=tval('c_cam_op_in')/2-tval('c_cam_ini_in');return camRng(0)&&camRng(1)&&Math.abs(a+6)<.6&&Math.abs(tval('c_cam_op_ex')-228)<1&&tval('c_cam_ini_ex')===-105?'':'In dieser BIN sind andere Nockenwellen eingetragen. Die Tabelle passt nur zu Serien-Nockenwellen.'},
 f:vanosV}];
 /** Als Patch-Gruppen mit einem Eintrag je Feld; unveränderte Felder bleiben draußen, damit andere eigene Änderungen nicht stören */

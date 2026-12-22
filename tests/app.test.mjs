@@ -72,6 +72,30 @@ test('Jeder Patch-Schalter ändert die BIN; Speichern korrigiert Checksummen', a
   assert.deepEqual(p.errs, []);
 });
 
+test('Status: aktiver Patch ist nicht mehr Original', async () => {
+  const p = await open(); await loadBin(p); await tab(p, 's');
+  assert.match(await p.textContent('#sth'), /^Original/); assert.match(await p.textContent('#st'), /unverändert/);
+  await tab(p, 'p'); await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); await p.evaluate(() => ui()); await tab(p, 's');
+  assert.equal(await p.textContent('#sth'), 'Alles in Ordnung'); assert.match(await p.textContent('#st'), /1 Patch geändert/);
+  await p.click('#un'); await p.evaluate(() => ui()); assert.match(await p.textContent('#sth'), /^Original/); assert.deepEqual(p.errs, []);
+});
+
+test('Überschneidende Patches zerstören sich nicht gegenseitig', async () => {
+  const p = await open(); await loadBin(p);
+  // Zustand einer Serien-BIN: Platz der alten Launch Control ist schon frei
+  await p.evaluate(async () => { const PT0 = await (await fetch('patchlist.xdf')).text(), d = new DOMParser().parseFromString(PT0, 'text/xml'), xb = Number(d.querySelector('BASEOFFSET').getAttribute('offset')); for (const P of d.querySelectorAll('XDFPATCH')) { const low = /Remove Deprecated/.test(P.querySelector('title').textContent); for (const e of P.querySelectorAll('XDFPATCHENTRY')) (low ? e.getAttribute('patchdata') : e.getAttribute('basedata') || '').match(/../g)?.forEach((h, i) => O[xb + parseInt(e.getAttribute('address'), 16) + i] = parseInt(h, 16)); } W = Uint8Array.from(O); ui(); });
+  await tab(p, 'p'); const box = n => p.locator('#pl .pr2').filter({ has: p.locator('b', { hasText: new RegExp('^' + n + '$') }) }), click = n => box(n).locator('.sw').click(), on = n => box(n).locator('input').isChecked();
+  assert.match(await box('Alte Launch Control entfernen').textContent(), /schon so/);
+  await click('Mehr Logger-Werte'); assert.ok(await on('Mehr Logger-Werte'));
+  assert.match(await box('Alte Launch Control entfernen').textContent(), /schon so/); assert.ok(await box('Alte Launch Control entfernen').locator('input').isDisabled());
+  assert.doesNotMatch(await p.textContent('#wn'), /Launch Control/);
+  await click('Mehr Logger-Werte'); assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i])));
+  const a = 'Luftmassenmesser bis 2048 kg/h', b = 'Luftmassenmesser bis 4096 kg/h';
+  await click(b); const nurB = await p.evaluate(() => b64(W)); await click(b);
+  await click(a); await click(b); assert.ok(!await on(a) && await on(b)); assert.equal(await p.evaluate(() => b64(W)) === nurB, true);
+  assert.deepEqual(p.errs, []);
+});
+
 test('Eigene Patchliste bleibt gespeichert, Zurück zur eingebauten geht', async () => {
   const p = await open();
   const own = readFileSync(new URL('patchlist.xdf', APP), 'utf8').replace('<fileversion>2.9.2', '<fileversion>9.9');
@@ -194,7 +218,7 @@ test('M54B30: veröffentlichte VANOS-Tabelle bleibt unverändert (alle 384 Felde
 
 test('M54B25: gleiche VANOS-Änderung auf die Serienwerte des Motors, Lastschwelle und Leistung passen', async () => {
   const p = await open(); await loadTune(p, 120, 228, B25);
-  assert.ok(await sw(p, 'VANOS-Optimierung').locator('input').isDisabled()); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /nicht mehr Serie/);   // künstliche BIN ≠ Serie
+  assert.ok(await sw(p, 'VANOS-Optimierung').locator('input').isDisabled()); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /schon geändert/);   // künstliche BIN ≠ Serie
   await p.evaluate(() => { ENG[1].h = TUNE[2].M.map(x => mapH(tmap(x))); O = Uint8Array.from(O); ui(); });
   await flip(p, 'VANOS-Optimierung'); assert.match(await p.textContent('#pl h3'), /M54B25/); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /nicht erprobt/);
   const r = await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_in')), a = [...Array(192).keys()].map(i => P(W, m, i)), l = 175 * 2979 / 2494, d = i => VD.in[i] * .375;

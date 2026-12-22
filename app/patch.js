@@ -10,7 +10,10 @@ const cs=document.createElement('style');cs.textContent=`
 .pr2{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--ln)}
 .pr2 b{font-weight:500}.pr2 .hint{margin-top:2px}
 .tg2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tg2 span{font-size:11px;padding:2px 9px;border-radius:6px;background:rgba(255,255,255,.05);color:var(--m)}
-.ps{margin:0 0 8px;padding:8px 0 8px 12px;border-left:1px solid var(--b)}.pv{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0}.pv b{font-size:14px;font-weight:500}
+.pr2{align-items:flex-start}.pr2:has(+.ps){border:0;padding-bottom:4px}.pr2>div{min-width:0}
+.ps{margin:8px 0 14px;padding:2px 14px;border-radius:12px;background:var(--p)}.ps .cap{padding:12px 0 8px;font-size:12.5px;color:var(--m)}
+.pv{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--ln)}.pv>div:first-child{min-width:0;overflow-wrap:anywhere}.pv b{display:block;font-size:14.5px;font-weight:500}
+.pv:not(.go){flex-wrap:wrap}.pv:not(.go)>div:first-child{flex:1 1 100%}.ps .pin{width:100%}.ps .pin input{flex:1;min-width:0;width:auto;text-align:left;padding:10px 14px}.ps .pin span:empty{display:none}.pv.go{cursor:pointer}.pv.go>button{flex:none;border:0;background:none;padding:0;width:44px;min-height:44px;margin-right:-12px;color:var(--m)}
 .pin{display:flex;gap:6px;align-items:center;flex:none}.pin input{width:96px;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:8px;font:inherit;text-align:right}.pin span{font-size:12px;color:var(--m);min-width:34px}
 .ib{min-height:34px;width:34px;padding:0;border-radius:50%;margin-left:4px;vertical-align:middle;border:0;color:var(--m)}.ib.on{color:var(--a)}
 .ids{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12.5px;color:var(--t);white-space:pre-line}
@@ -50,10 +53,10 @@ id_maf_fl_ivvt__n:'Vollgas-Schwelle für VANOS',id_maf_fl_vim__n_vim:'Vollgas-Sc
 const OP=new Set();const XC={'launch control & rolling anti lag':[17,18,19]};let TM={};
 function meta(t){const d=new DOMParser().parseFromString(t,'text/xml');TM={};d.querySelectorAll('XDFTABLE,XDFCONSTANT').forEach(T=>{const u=[...T.querySelectorAll('units')].map(x=>x.textContent);TM[T.querySelector('title')?.textContent||'']={c:[...T.querySelectorAll('CATEGORYMEM')].map(x=>+x.getAttribute('category')),u:u[u.length-1]||'',d:T.querySelector('description')?.textContent.trim()||''}})}
 const sets=g=>g.T?g.T.map(i=>[maps[i],i]):maps.map((m,i)=>[m,i]).filter(([m])=>{const t=TM[m.t];return m.pl&&t&&!t.c.includes(100)&&t.c.some(c=>g.c.includes(c))});
-function setsHtml(g){const L=sets(g);if(!L.length)return'';let h=`<div class="ps"><div class="hint" style="margin-bottom:4px">${g.T?'Kennfelder':'Einstellungen'}</div>`;
+function setsHtml(g){const L=sets(g);if(!L.length)return'';let h=`<div class="ps"><div class="cap">${g.T?'Kennfelder':'Einstellungen'}</div>`;
 for(const[m,i]of L){const t=TM[m.t]||{u:'',d:''},lb=LBL[m.t]||fv(m)?.[1]||m.t,u=t.u&&!/^\[/.test(t.u)&&t.u!=='-'?esc(t.u):'';
 if(m.r*m.c===1){const v=P(W,m,0),o=P(O,m,0);h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)}${Math.abs(v-o)>1e-9?` · Original ${fmt(o)}`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><div class="pin"><input type="number" data-m="${i}" value="${fmt(v)}" step="${res(m)}"><span>${u}</span></div></div>`}
-else h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)} · ${m.r}×${m.c}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><button data-o="${i}">Öffnen</button></div>`}
+else{const c=nch(m);h+=`<div class="pv go" data-o="${i}"><div><b>${esc(lb)}</b><div class="hint">${g.T?'':esc(m.t)+' · '}${m.r}×${m.c}${c?` · ${c} ${c===1?'Wert':'Werte'} geändert`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><button aria-label="${esc(lb)} öffnen">${I('next')}</button></div>`}}
 return h+'</div>'}
 const AL={'immobilizer bypass dtc fix':'immobilizer bypass','m3 cluster default values':'m cluster led support','lc & ral default values':'launch control & rolling anti lag','maf based fl default values - m54b30':'maf based full load enrichment'};
 const SEC=[['t','Abstimmung'],['g','Empfohlen & unkritisch'],['w','Mit Bedacht – Umbau oder Abstimmung nötig'],['e','Vorsicht'],['m','Nicht für den E39 / Sonderfall']];
@@ -63,13 +66,27 @@ function pp(t){const d=new DOMParser().parseFromString(t,'text/xml'),xb=Number(d
 return[...d.querySelectorAll('XDFPATCH')].map(P=>({t:P.querySelector('title')?.textContent.trim()||'?',d:P.querySelector('description')?.textContent.trim()||'',
 c:[...P.querySelectorAll('CATEGORYMEM')].map(x=>+x.getAttribute('category')),E:[...P.querySelectorAll('XDFPATCHENTRY')].map(e=>({a:xb+parseInt(e.getAttribute('address'),16),z:parseInt(e.getAttribute('datasize'),16),p:hb(e.getAttribute('patchdata')),b:e.hasAttribute('basedata')?hb(e.getAttribute('basedata')):null})).filter(e=>e.p.length===e.z&&e.a>=0&&e.a+e.z<=0x80000)})).filter(p=>p.E.length)}
 function group(){const g={};for(const p of PS){const k=nk(p.t);(g[k]=g[k]||{k,P:[]}).P.push(p)}
-PG=Object.values(g).map(x=>{const de=DE[x.k];return{...x,c:[...new Set(x.P.flatMap(p=>p.c).concat(XC[x.k]||[]))],n:de?.[0]||x.P[0].t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,''),d:de?.[1]||x.P[0].d.slice(0,220),r:de?.[2]||'w',tg:de?.[3]||'',dt:x.P.length>1}});TK=[]}
+PG=Object.values(g).map(x=>{const de=DE[x.k];return{...x,c:[...new Set(x.P.flatMap(p=>p.c).concat(XC[x.k]||[]))],n:de?.[0]||x.P[0].t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,''),d:de?.[1]||x.P[0].d.slice(0,220),r:de?.[2]||'w',tg:de?.[3]||'',dt:x.P.length>1}});TK=[];link()}
 /* Abstimmungen hängen an BIN und XDF: nur neu berechnen, wenn sich eins davon ändert */
 function all(){if(TK[0]!==O||TK[1]!==maps||!TK.length){TK=[O,maps];GR=(O?tuneGroups():[]).concat(PG)}}
 const eqb=(x,B,a)=>x&&x.every((v,i)=>v===B[a+i]);
-function est(g){let on=0,off=0,n=0;const C=g.P.filter(p=>/^\s*\[PATCH\]/i.test(p.t));for(const p of(C.length?C:g.P))for(const e of p.E){n++;if(eqb(e.p,W,e.a))on++;else if(e.b?eqb(e.b,W,e.a):O.subarray(e.a,e.a+e.z).every((v,i)=>v===W[e.a+i]))off++}return on===n?1:off===n?0:-1}
-const isOrig=g=>g.P.every(p=>p.E.every(e=>O.subarray(e.a,e.a+e.z).every((v,i)=>v===W[e.a+i])));
-function setG(g,on){for(const p of g.P)for(const e of p.E)W.set(on?e.p:(e.b||O.subarray(e.a,e.a+e.z)),e.a)}
+/* Überschneidungen: Manche Patches schreiben an dieselbe Stelle.
+   low räumt nur Platz frei, den z. B. der Logger-Patch danach belegt: fremde Bytes zählen dort nicht und bleiben unberührt.
+   Alle anderen überschneidenden Patches schließen sich gegenseitig aus. */
+const LOW='remove deprecated launch control',hits=(g,h)=>g.P.some(p=>p.E.some(a=>h.P.some(q=>q.E.some(b=>a.a<b.a+b.z&&b.a<a.a+a.z))));
+function link(){for(const g of PG){g.low=g.k===LOW;g.X=PG.filter(h=>h!==g&&hits(g,h))}}
+const main=g=>{const C=g.P.filter(p=>/^\s*\[PATCH\]/i.test(p.t));return C.length?C:g.P};
+/** Bytes, die anderen eingeschalteten Patches gehören */
+function taken(g){const S=new Set();for(const h of g.X||[])if(!h.low&&est(h)===1)for(const p of h.P)for(const e of p.E)for(let k=0;k<e.z;k++)S.add(e.a+k);return S}
+const same2=(x,e,T)=>{for(let k=0;k<e.z;k++)if(!(T&&T.has(e.a+k))&&x[k]!==W[e.a+k])return false;return true},org=e=>O.subarray(e.a,e.a+e.z);
+function est(g){let on=0,off=0,n=0;const T=g.low?taken(g):null;for(const p of main(g))for(const e of p.E){n++;if(same2(e.p,e,T))on++;else if(same2(e.b||org(e),e,T))off++}return on===n?1:off===n?0:-1}
+const isOrig=g=>{const T=g.low?taken(g):null;return g.P.every(p=>p.E.every(e=>same2(org(e),e,T)))};
+function put(g,on){const T=taken(g);for(const p of g.P)for(const e of p.E){const x=on?e.p:(e.b||org(e));for(let k=0;k<e.z;k++)if(!T.has(e.a+k))W[e.a+k]=x[k]}}
+/** Schalten. Liefert die Namen der Patches, die dafür mit geändert wurden */
+function setG(g,on){const L=[];if(on&&!g.low)for(const h of g.X||[]){
+if(h.low){if(main(h).some(p=>p.E.some(e=>e.b&&eqb(e.b,W,e.a)))){put(h,1);L.push('alte Launch Control entfernt')}}
+else if(est(h)!==0){put(h,0);L.push(h.n+' ausgeschaltet')}}
+put(g,on);return L}
 const host=document.getElementById('x4')||document.querySelector('main'),sec=document.createElement('section');sec.className='cd';sec.id='plc';
 sec.innerHTML=`<h2>Patches <small>Abstimmung und MS4X-Community-Patches, einzeln schaltbar</small></h2>
 <div class="hint" id="pn2">Patchliste wird geladen …</div>
@@ -78,7 +95,7 @@ sec.innerHTML=`<h2>Patches <small>Abstimmung und MS4X-Community-Patches, einzeln
 <div id="pl"></div>`;host.append(sec);
 function render(){all();const el=$('pl');if(!GR.length&&!PS.length){el.innerHTML='';return}
 if(!O){el.innerHTML='<div class="hint" style="margin-top:10px">Die Schalter erscheinen, sobald deine BIN geladen ist.</div>';return}
-const bad=ver(O)!=='430069';let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r&&(r==='t'||!bad));if(!L.length){if(r==='t'&&!maps.some(m=>!m.pl))h+=`<h3>${tt}</h3><div class="hint" style="margin-top:8px">Erscheint, sobald die Kennfeld-XDF geladen ist.</div>`;continue}h+=`<h3>${tt}${r==='t'&&engine()?' für den '+engine().n:''}</h3>`;
+const bad=ver(O)!=='430069';let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r&&(r==='t'||!bad));if(!L.length){if(r==='t'&&!maps.some(m=>!m.pl))h+=`<h3>${tt}</h3><div class="hint" style="margin-top:8px">Erscheint, sobald die Kennfeld-XDF geladen ist.</div>`;continue}h+=`<h3>${tt}${r==='t'&&engine()?` für den ${engine().n}${engine().u?` (${engine().u})`:''}`:''}</h3>`;
 for(const[g,i]of L){const s=g.no?0:est(g),ch=!g.no&&!isOrig(g),pre=!g.no&&s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div>${g.no?`<div class="hint" style="color:var(--wa);margin-top:6px">${esc(g.no)}</div>`:''}<div class="tg2">${g.tg?`<span class="${g.tw?'w':r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre||g.no?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre||g.no?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(!g.T&&sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
 if(bad)h+='<div class="wl" style="margin-top:16px"><div class="e">Die Community-Patches gibt es nur für eine 512-KB-BIN mit Software 430069.</div></div>';
 el.innerHTML=h+'<div class="hint" style="margin-top:10px">Abstimmungen ändern nur Kennfelder, die MS4X-Patches auch Programmcode. Beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
@@ -97,8 +114,8 @@ $('pl').onchange=e=>{const c=e.target;if(c.dataset.m!=null&&O){const m=maps[+c.d
 if(on&&g.r==='e'&&!confirm(`${g.n}\n\n${g.d}\n\nWirklich einschalten?`)){c.checked=false;return}
 if(on&&g.r==='m'&&!confirm(`${g.n}: ${g.tg}.\n\n${g.d}\n\nTrotzdem einschalten?`)){c.checked=false;return}
 if(on&&g.q&&!confirm(`${g.n}\n\n${g.q} Eigene Änderungen in den betroffenen Feldern werden überschrieben. Einschalten?`)){c.checked=est(g)===1;return}
-setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}`)};
-const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!g.no&&!isOrig(g)&&est(g)!==0);if(!A.length)return;
+const L=setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}${L.length?' · '+L.join(' · '):''}`)};
+const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!g.no&&!isOrig(g)&&est(g)!==0);if(!A.length)return;$('st').textContent=sumT(NM,A.filter(g=>!g.T).length);
 $('wn').insertAdjacentHTML('beforeend',A.map(g=>`<div class="${g.r==='e'?'w':g.r==='m'?'w':'g'}">${g.T?'Abstimmung':'Patch'} aktiv: ${esc(g.n)}${g.tg?' – '+esc(g.tg):''}</div>`).join(''));
 if(A.some(g=>g.r==='e'||g.r==='m')&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
 const _sx=setXdf;window.tuneState=()=>{all();return GR.filter(g=>g.T).map(g=>({n:g.n,felder:g.P[0].E.length,an:est(g),no:g.no}))};

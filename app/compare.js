@@ -1,6 +1,6 @@
 /* Vergleich: Arbeitsstand gegen Original oder gegen eine zweite BIN.
    Warnungen und „Auf Original“ beziehen sich immer auf das Original, nur die Anzeige wechselt die Basis. */
-const CB={raw:null,n:'',b:null,on:false,L:[]};
+const CB={own:0,raw:null,n:'',b:null,on:false,L:[]};
 const cpR=()=>CB.on&&CB.b?CB.b:O,cpN=()=>CB.on&&CB.b?'2. BIN':'Original';
 const swOf=B=>String.fromCharCode(...B.subarray(B.length-0xFFBE,B.length-0xFFB8));
 /** Zweite BIN an die geladene anpassen (512 KB oder nur 64 KB Kalibrierung). Liefert Fehlertext oder '' */
@@ -15,7 +15,7 @@ if(e){[CB.raw,CB.n]=o;cpFit();cmp();return st(e)}CB.on=true;DB.set({c:CB.raw,cn:
 const cpSame=(m,A,B)=>{const a=Math.max(0,off(m,0)),e=Math.min(A.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(A[k]!==B[k])return false;return true};
 /** Haben die Achsen in der Vergleichs-BIN andere Stützstellen? Dann sind gleiche Felder nicht direkt vergleichbar. */
 const cpAx=(m,R)=>R!==O&&[m.X,m.Y].some(d=>{if(d.o==null)return false;const s=d.o-base;for(let k=Math.max(0,s);k<s+d.n*d.b;k++)if(O[k]!==R[k])return true;return false});
-function cmp(){const box=$('cpl');if(!O){$('cpc').style.display=$('cpb').style.display='none';return}
+function cmp(){const box=$('cpl');CB.own=0;if(!O){$('cpc').style.display=$('cpb').style.display='none';return}
 $('cpc').style.display='';const R=cpR(),two=R!==O,cov=new Uint8Array(W.length),L=[];let vals=0,rest=0,own=0;
 /* Definitionen überschneiden sich teils: jedes Byte zählt einmal, XDF vor Patchliste. Fahrzeugdaten (FIN usw.) sind keine Kennfelder. */
 for(const m of [...maps.filter(fv),...maps.filter(m=>!m.pl),...maps.filter(m=>m.pl&&!/^(UIF|User Info)/.test(m.t))]){if(cpSame(m,W,R))continue;
@@ -23,7 +23,7 @@ let neu=false;for(let k=Math.max(0,off(m,0));k<Math.min(W.length,off(m,m.r*m.c))
 for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(R,m,i);if(isFinite(d)&&Math.abs(d)>1e-9){n++;lo=Math.min(lo,d);hi=Math.max(hi,d)}}
 cov.fill(1,Math.max(0,off(m,0)),Math.max(0,off(m,m.r*m.c)));if(n){vals+=n;L.push({m,n,lo,hi,ax:cpAx(m,R)})}}
 for(let k=0;k<W.length;k++){if(W[k]!==R[k]&&!cov[k])rest++;if(W[k]!==O[k])own++}
-CB.L=L;$('cpb').style.display=own?'':'none';
+CB.L=L;CB.own=own;$('cpb').style.display=own?'':'none';
 $('cps').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.b==='c')===CB.on));
 $('cpf').innerHTML=CB.on?(CB.b?`<span>${esc(CB.n)}</span><button data-x="f">Andere wählen</button><button data-x="d">Entfernen</button>`:'<span>Zum Beispiel einen früheren Stand oder eine andere Abstimmung.</span><button data-x="f" class="pr">Zweite BIN wählen</button>'):'';
 if(CB.on&&!CB.b){box.innerHTML=$('cph').innerHTML='';$('cpx').style.display='none';return}
