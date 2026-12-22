@@ -295,6 +295,7 @@ test('Bereiche: immer genau einer sichtbar, Zurück führt zum Start', async () 
   for (const t of ['k', 'p', 'f', 'd', 's']) { await tab(p, t); assert.deepEqual(await p.$$eval('.tp:not([hidden])', a => a.map(x => x.id)), ['tab-' + t]); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
   await tab(p, 'p'); assert.equal(await p.evaluate(() => appBack()), true); assert.equal(await p.evaluate(() => TAB), 's'); assert.equal(await p.evaluate(() => appBack()), false);
   assert.deepEqual(p.errs, []);
+  for (const t of ['s', 'k', 'p', 'f', 'd']) { await tab(p, t); assert.equal(await p.locator('main > *:visible').count(), 1, 'außerhalb der Bereiche liegt etwas in ' + t); }
 });
 
 test('CRC16/ARC: bekannter Prüfwert', async () => {
@@ -459,6 +460,31 @@ test('Schalter zeigen nach jedem Wechsel den aktuellen Stand', async () => {
   const p = await open(); await loadBin(p); await tab(p, 'p'); const c = () => p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('input').isChecked();
   await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); assert.ok(await c()); await tab(p, 's'); await p.click('#un'); await tab(p, 'p'); assert.ok(!await c());
   await tab(p, 's'); await p.click('#re'); await tab(p, 'p'); assert.ok(await c()); await p.click('#un'); assert.ok(!await c()); assert.deepEqual(p.errs, []);
+});
+
+test('Fahrt: Werksangaben getroffen, Felgen und Sprit wirken und bleiben gespeichert', async () => {
+  const p = await open(); await loadTune(p, 126); await tab(p, 'f');
+  const s = (...a) => p.evaluate(a => simTest(...a), a), mt = await s('MT', 16, 98), at = await s('AT', 16, 98);
+  assert.ok(mt.vm >= 249 && mt.vm <= 256 && Math.abs(mt.t100 - 7.1) < .25, JSON.stringify(mt)); assert.ok(Math.abs(at.vm - 244) < 2 && Math.abs(at.t100 - 7.6) < .25, JSON.stringify(at)); assert.ok(Math.abs(mt.vEnde - mt.vm) < 4 && mt.gang === 5);
+  const s95 = await s('AT', 16, 95), z18 = await s('MT', 18, 98); assert.ok(s95.kw < at.kw - 3 && s95.vm < at.vm && s95.t100 > at.t100); assert.ok(z18.t100 > mt.t100 && z18.t100 < mt.t100 + .5); assert.equal((await s('MT', 16, 102)).kw, mt.kw);
+  await p.click('#sf [data-f="18"]'); await p.click('#so [data-o="95"]'); await p.click('#sp [data-p=vl]'); assert.match(await p.textContent('#ss'), /Höchsttempo\d+ km\/hWerk 250/); assert.match(await p.textContent('#ss'), /0–100 km\/h\d+,\d sWerk 7,1/); assert.match(await p.textContent('#sfr'), /265\/35 R18/); assert.match(await p.textContent('#sfz'), /530i/);
+  await tab(p, 'p'); await flip(p, 'Mehr Zündung'); await tab(p, 'f'); await p.click('#go'); assert.match(await p.textContent('#sw'), /aber Super 95 gewählt/); assert.match(await p.textContent('#ps'), /Gewinn\+0/); await p.click('#so [data-o="98"]'); assert.doesNotMatch(await p.textContent('#sw'), /Super 95/); assert.doesNotMatch(await p.textContent('#ps'), /Gewinn\+0 /);
+  await p.reload(); await p.waitForFunction(() => window.TAB); await tab(p, 'f'); assert.equal(await p.textContent('#sf .on'), '18″'); assert.deepEqual(p.errs, []);
+});
+
+test('Begrenzer: Drehzahl und Tempo ändern, ausschalten, zurücksetzen', async () => {
+  ein = true; try {
+    const p = await open(); await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl));
+    await p.evaluate(() => { const s = (t, a) => { const m = maps.find(m => m.t === t); a.forEach((v, i) => setRaw(m, i, inv(m, v), O)); }, n = [6464, 6528, 6528, 6528, 6560, 6592], h = [6592, 6624, 6624, 6624, 6656, 6688]; for (const k of ['mt', 'at']) { s(`id_n_max_${k}__gear`, n); s(`id_n_max_max_${k}__gear`, h); s(`id_n_max_vs_max_${k}__gear`, [6640, 6640, 6640, 6640, 6680, 6720]); s(`c_vs_max_${k}_1`, [250]); } s('c_vs_max_add', [5]); s('c_n_min_vs_max', [800]); O = Uint8Array.from(O); W = Uint8Array.from(O); save(); ui(); });
+    await tab(p, 'p'); assert.match(await p.textContent('#lis'), /6688 U\/min · 250 km\/h/); await p.click('#lic summary');
+    const w = t => p.evaluate(t => { const m = maps.find(m => m.t === t); return [...Array(m.r * m.c).keys()].map(i => P(W, m, i)); }, t), setz = async (l, v) => { await p.fill(`#lib [data-l=${l}]`, String(v)); await p.press(`#lib [data-l=${l}]`, 'Tab'); };
+    await setz('h', 6784); assert.deepEqual(await w('id_n_max_max_mt__gear'), [6688, 6720, 6720, 6720, 6752, 6784]); assert.deepEqual(await w('id_n_max_mt__gear'), [6560, 6624, 6624, 6624, 6656, 6688]); assert.deepEqual(await w('id_n_max_vs_max_mt__gear'), [6736, 6736, 6736, 6736, 6776, 6816]); assert.deepEqual(await w('id_n_max_max_at__gear'), [6592, 6624, 6624, 6624, 6656, 6688]);
+    assert.match(await p.textContent('#wn'), /Schaltgetriebe\): 6784 statt 6688/); await p.click('#lib [data-a=s]'); assert.deepEqual(await w('id_n_max_mt__gear'), await w('id_n_max_max_mt__gear'));
+    await p.click('#lib [data-a=h]'); assert.deepEqual(await w('id_n_max_max_mt__gear'), Array(6).fill(8160)); assert.match(await p.textContent('#sth'), /Kritisch/); assert.match(await p.textContent('#wn'), /Drehzahlbegrenzer \(Schaltgetriebe\) ist aus/);
+    await setz('h', 6688); assert.deepEqual(await w('id_n_max_max_mt__gear'), [6592, 6624, 6624, 6624, 6656, 6688]); assert.deepEqual(await w('id_n_max_mt__gear'), [6464, 6528, 6528, 6528, 6560, 6592]); await setz('s', 7000); assert.ok((await w('id_n_max_mt__gear')).every(v => v <= 6688)); await setz('h', 9000); assert.equal((await w('id_n_max_max_mt__gear'))[5], 6688);
+    await setz('v', 230); assert.deepEqual(await w('c_vs_max_mt_1'), [230]); await setz('a', 240); assert.deepEqual(await w('c_vs_max_add'), [10]); await p.click('#lib [data-a=v]'); assert.deepEqual(await w('c_n_min_vs_max'), [8160]); assert.match(await p.textContent('#lis'), /Tempo aus/); assert.equal(await p.evaluate(() => simTest('MT', 16, 98).vl), 400);
+    await setz('v', 250); assert.deepEqual(await w('c_n_min_vs_max'), [800]); await p.click('#lio'); assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i]))); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
 });
 
 test('Klopf-Log: Rücknahme wirkt je Log nur einmal', async () => {

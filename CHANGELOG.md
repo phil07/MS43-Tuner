@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v16
+- Fahrt: Felgengröße (15 bis 19 Zoll) und Sprit (Super 95, Super Plus 98, 102 Oktan) wählbar
+- Fahrt: Höchsttempo und 0–100 stimmen jetzt mit den Werksangaben überein. Vorher war die Achsübersetzung beim Schaltgetriebe falsch und der Vollgaslauf zu kurz
+- Vollgas startet bei 0 km/h und läuft bis zum Höchsttempo, mit Werksangabe zum Vergleich
+- Neu unter Patches: Begrenzer für Drehzahl und Tempo ändern oder ausschalten, weich und hart, mit Warnungen
+- Passendes E39-Modell je Motor (520i, 525i, 528i, 530i), Tempo- und Drehzahlbegrenzer aus der BIN
+
 ## v15
 - Erster Start viel einfacher: Die Kennfeld-Beschreibung für Software 430069 ist eingebaut (MS4X v1.16), es braucht nur noch die eigene BIN
 - Startseite zeigt Motor, Software und Checksummen und führt direkt weiter

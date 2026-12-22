@@ -263,11 +263,12 @@ const neu=O&&x&&!CB.own;$('snx').style.display=neu?'':'none';$('ex').style.displ
 function warns(){const o=[];let n=0;
 if(O)for(const m of maps){if(same(m))continue;let mx=-1e9,mn=1e9,hv=-1e9,ch=0;const hasL=m.X.u==LU||m.Y.u==LU;
 for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(!isFinite(d)||Math.abs(d)<1e-6)continue;ch++;mx=Math.max(mx,d);mn=Math.min(mn,d);if(!hasL||ldv(m,i)>=LT)hv=Math.max(hv,d)}
-if(!ch)continue;n++;const L=fv(m)?.[1]||m.t;
+if(!ch)continue;n++;if(window.LIMN?.has(m.t))continue;const L=fv(m)?.[1]||m.t;
 if(/iga/i.test(m.t)){const tl=hasL?` bei hoher Last (ab ${LT} mg/Hub)`:'';if(hv>6)o.push(['e',`${L}: Zündung${tl} bis ${sg(hv)}° früher – zu viel! Motorschaden möglich.`]);else if(hv>3)o.push(['w',`${L}: Zündung${tl} bis ${sg(hv)}° früher – nur mit 98 Oktan und Prüfstand.`]);else if(mx>8)o.push(['w',`${L}: in Teillast bis ${sg(mx)}° früher – ungewöhnlich viel.`]);else o.push(['g',`${L}: Zündung geändert (${sg(mn)}° bis ${sg(mx)}°)${hasL&&hv<=0?' – nur Teillast, unkritisch':''}.`])}
 else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas – Motor läuft magerer und heißer.`]);
 else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(let i=0;i<m.r*m.c;i++){const v=P(W,m,i);if(v!==P(O,m,i)&&(v<g[0]-.01||v>g[1]+.01))u++}
 if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
+if(window.limWarn)o.push(...limWarn());
 if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Ansehen und Vergleichen geht, Speichern nur bei 430069 und 43X001.`]);
 if(xlOff())o.push(['e','Die geladene XDF ist für den Patch „Extended Load“, deine BIN hat ihn nicht. Alle Lastwerte wären falsch. Bitte die normale XDF laden.']);
 kopf();NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
@@ -312,6 +313,7 @@ if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w
 list();ui();cpLoad();if(O)await eingebaut();
 if(O&&can(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
 </script>
+<script src="limit.js"></script>
 <script src="sim.js"></script>
 <script src="log.js"></script>
 <script src="patch.js"></script><script src="dtc.js"></script><script src="ds2.js"></script><script src="obd.js"></script>

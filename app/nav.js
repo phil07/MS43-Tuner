@@ -4,8 +4,8 @@ const T=[['s','home','Start'],['k','grid','Kennfelder'],['p','sliders','Patches'
 const wb=document.createElement('button');wb.id='wb';wb.hidden=true;main.prepend(wb);
 for(const[t]of T){const d=box[t]=document.createElement('div');d.className='tp';d.id='tab-'+t;main.append(d)}
 const sec=(t,...e)=>e.forEach(x=>x&&box[t].append(x)),up=i=>$(i).closest('section,details.cd');
-sec('s',$('obc'),up('stc'),document.querySelector('footer'));sec('k',up('fav'),$('cpc'),$('ed'),[...main.children].find(e=>e.matches('details.cd')));
-sec('p',$('x4'));sec('f',$('x2'),$('x3'));sec('d',$('odc'));
+sec('s',$('obc'),up('stc'),document.querySelector('footer'));sec('k',up('fav'),$('cpc'),$('ed'),[...main.children].find(e=>e.matches('details.cd:not(#lic)')));
+sec('p',$('lic'),$('x4'));sec('f',$('x2'),$('x3'));sec('d',$('odc'));
 const nav=document.createElement('nav');nav.id='nav';nav.setAttribute('aria-label','Bereiche');
 nav.innerHTML='<div>'+T.map(([t,i,n])=>`<button data-t="${t}">${I(i)}${n}</button>`).join('')+'</div>';
 const to=document.createElement('div');to.id='to';to.setAttribute('role','status');document.body.append(nav,to);
