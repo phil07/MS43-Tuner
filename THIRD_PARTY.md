@@ -31,3 +31,8 @@ SOFTWARE.
 ## MS4X Community Patchlist
 
 `app/patchlist.xdf` stammt unverändert vom MS4x Dev Team (<https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist>). Eine Lizenz ist dort nicht angegeben, die Rechte liegen beim MS4x Dev Team.
+
+## VANOS-Tabelle (MS4X-Wiki)
+
+Die Zahlenwerte der VANOS-Optimierung in `app/tune.js` stammen aus dem Abschnitt „VANOS Tweak“ von DoCr im
+[MS4X-Wiki](https://www.ms4x.net/wiki/Siemens_MS43). Die App begrenzt sie auf den Verstellbereich aus der BIN.

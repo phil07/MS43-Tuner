@@ -12,7 +12,7 @@
 
 [Installation](#installation) · [Funktionen](#funktionen) · [Grenzen](#grenzen) · [Entwicklung](#entwicklung)
 
-<img src="docs/screenshots/start.jpg" width="150" alt="Status und Vorschlag"/>
+<img src="docs/screenshots/start.jpg" width="150" alt="Status und Hinweise"/>
 <img src="docs/screenshots/patches.jpg" width="150" alt="Patch-Schalter"/>
 <img src="docs/screenshots/kennfeld.jpg" width="150" alt="Kennfeld-Editor"/>
 <img src="docs/screenshots/simulation.jpg" width="150" alt="Leistungskurve und Probefahrt"/>
@@ -38,7 +38,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Vergleich** | Eigene Anpassungen gegen das Original oder eine zweite BIN: Liste aller Unterschiede, Umschalten im Kennfeld, einzeln zurücksetzen oder übernehmen, Tabelle speichern |
 | **Community-Patchliste** | MS4X Community Patchlist v2.9.2 eingebaut. Jede Maßnahme hat einen eigenen Schalter, eine Einordnung für den E39 und ihre Einstellwerte |
 | **Checksummen** | Alle fünf Checksummen werden beim Speichern korrigiert und nachgeprüft (Software 430069 / 43X001) |
-| **Vorschlag M54B30** | Kleine, umkehrbare Anpassung für Super Plus 98 |
+| **Abstimmung M54B30** | Zündung für Super Plus 98, Vollgas-Anreicherung und VANOS-Optimierung, einzeln schaltbar unter Patches |
 | **Simulation** | Leistungskurve und Probefahrt mit Schaltgetriebe oder Automatik, als Modellrechnung |
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |

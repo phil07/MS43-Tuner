@@ -148,6 +148,48 @@ test('Vergleich: Original und zweite BIN, umschalten, zurücksetzen, übernehmen
   assert.deepEqual(p.errs, []);
 });
 
+// XDF mit den Kennfeldern der Abstimmungen; Achsen und Konstanten liegen in der künstlichen BIN
+const tuneXdf = () => {
+  const ed = (a, z, r, c, f) => `<EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x${a.toString(16)}" mmedelementsizebits="${z}" mmedrowcount="${r}" mmedcolcount="${c}"/>${f ? `<MATH equation="${f}"/>` : ''}`;
+  const tb = (t, a, z, r, c, f, x = '', y = '') => `<XDFTABLE uniqueid="0x${a.toString(16)}"><title>${t}</title><XDFAXIS id="x"><indexcount>${c}</indexcount>${x}</XDFAXIS><XDFAXIS id="y"><indexcount>${r}</indexcount>${y}</XDFAXIS><XDFAXIS id="z">${ed(a, z, r, c, f)}</XDFAXIS></XDFTABLE>`;
+  const co = (t, a, f) => `<XDFCONSTANT uniqueid="0x${a.toString(16)}"><title>${t}</title>${ed(a, 16, 1, 1, f)}</XDFCONSTANT>`;
+  const X = '<units>mg/stk</units>' + ed(0x3000, 16, 1, 12, 'X'), Y = '<units>rpm</units>' + ed(0x3040, 16, 16, 1, 'X');
+  return `<XDFFORMAT><XDFHEADER><BASEOFFSET offset="458752"/><DEFAULTS datasizeinbits="8"/></XDFHEADER>${tb('ip_iga_ron_98_pl_ivvt__n__maf', 0x3100, 8, 16, 12, 'X*0.375', X, Y)}${tb('ip_ti_fl__n', 0x3200, 8, 16, 1, 'X/256', '', Y)}${tb('ip_cam_sp_tco_2_in_pl__n__maf_iv', 0x3300, 8, 16, 12, 'X*0.375+60', X, Y)}${tb('ip_cam_sp_tco_2_ex_pl__n__maf_iv', 0x3400, 8, 16, 12, 'X*0.375-150', X, Y)}${co('c_cam_ini_in', 0x3500, 'X*0.375')}${co('c_cam_ini_ex', 0x3502, '0-X*0.375')}${co('c_cam_adj_rng_max_in', 0x3504, 'X*0.375')}${co('c_cam_adj_rng_max_ex', 0x3506, 'X*0.375')}</XDFFORMAT>`;
+};
+const tuneBin = iniIn => {
+  const b = bin(), w = (o, v) => b.writeUInt16LE(v, 0x70000 + o);
+  [50, 75, 100, 125, 175, 250, 325, 400, 450, 500, 550, 600].forEach((v, i) => w(0x3000 + i * 2, v));
+  [600, 1000, 1200, 1500, 1600, 2000, 2500, 3000, 3500, 3900, 4100, 4500, 4800, 5500, 6000, 6500].forEach((v, i) => w(0x3040 + i * 2, v));
+  b.fill(50, 0x73100, 0x731c0); b.fill(100, 0x73300, 0x733c0); b.fill(140, 0x73400, 0x734c0);
+  w(0x3500, iniIn / .375); w(0x3502, 280); w(0x3504, 107); w(0x3506, 67); return b;
+};
+const loadTune = async (p, iniIn) => {
+  await p.setInputFiles('#fb', { name: 't.bin', mimeType: 'application/octet-stream', buffer: tuneBin(iniIn) }); await p.waitForFunction(() => W);
+  await p.setInputFiles('#fx', { name: 't.xdf', mimeType: 'text/xml', buffer: Buffer.from(tuneXdf()) }); await p.waitForFunction(() => maps.some(m => !m.pl)); await tab(p, 'p');
+};
+const sw = (p, n) => p.locator('#pl .pr2', { hasText: n }), flip = (p, n) => sw(p, n).locator('.sw').click(), isOn = (p, n) => sw(p, n).locator('input').isChecked();
+
+test('Abstimmungen sind Patches: einzeln schaltbar, VANOS bleibt im Verstellbereich', async () => {
+  const p = await open(); await loadTune(p, 126);
+  assert.equal(await p.locator('#tab-s button:visible, #vsc').count(), 0);
+  await flip(p, 'VANOS-Optimierung'); assert.ok(await isOn(p, 'VANOS-Optimierung')); assert.ok(!await isOn(p, 'Mehr Zündung'));
+  const v = await p.evaluate(() => ['in', 'ex'].map(k => { const m = maps.find(m => m.t.startsWith('ip_cam_sp_tco_2_' + k)), a = [...Array(192).keys()].map(i => P(W, m, i)); return [Math.min(...a), Math.max(...a), a[0], a[191], Math.max(...a.map((x, i) => Math.abs(x - VT[k][i])))]; }));
+  assert.ok(v[0][0] >= 85.875 && v[0][1] <= 126 && v[0][4] <= .19, String(v[0])); assert.ok(v[1][0] >= -105 && v[1][1] <= -79.875 && v[1][4] <= 1.11, String(v[1]));
+  assert.deepEqual([v[0][2], v[0][3], v[1][2]], [126, 126, -105]);
+  await flip(p, 'Mehr Zündung');
+  const z = await p.evaluate(() => { const m = maps.find(m => m.t.startsWith('ip_iga')); return [...Array(192).keys()].filter(i => W[off(m, i)] !== O[off(m, i)]).map(i => [lab(m.Y, Math.floor(i / 12)), ldv(m, i), W[off(m, i)] - O[off(m, i)]]); });
+  assert.equal(z.length, 30); assert.ok(z.every(([n, l, d]) => n >= 2500 && n <= 4500 && l >= 400 && d === 4));
+  await flip(p, 'VANOS-Optimierung'); assert.ok(await isOn(p, 'Mehr Zündung')); assert.ok(!await isOn(p, 'VANOS-Optimierung'));
+  await flip(p, 'Mehr Zündung'); await flip(p, 'Vollgas etwas fetter'); await flip(p, 'Vollgas etwas fetter');
+  assert.ok(await p.evaluate(() => W.every((x, i) => x === O[i]))); assert.deepEqual(p.errs, []);
+});
+
+test('VANOS-Optimierung ist bei anderem Motor gesperrt', async () => {
+  const p = await open(); await loadTune(p, 120);
+  assert.ok(await sw(p, 'VANOS-Optimierung').locator('input').isDisabled()); assert.match(await sw(p, 'VANOS-Optimierung').textContent(), /nicht als M54B30/);
+  assert.ok(!await sw(p, 'Mehr Zündung').locator('input').isDisabled()); assert.deepEqual(p.errs, []);
+});
+
 test('Prozent erhöht auch negative Werte; XDF-Formeln mit X000 und e-Schreibweise', async () => {
   const p = await open(); await loadBin(p);
   const r = await p.evaluate(() => { cur = { t: 'x', d: '', a: 0x71000, b: 1, r: 1, c: 2, f: x => x, sg: true, le: true, X: { o: null, u: '' }, Y: { o: null, u: '' } }; W[0x71000] = 256 - 20; W[0x71001] = 20; sel = 0; ED.sc = 'a'; ED.op = 'p'; ED.am.p = '10'; ED.ok = cur; edStep(1); return [P(W, cur, 0), P(W, cur, 1), fx('0.1*X000')(50), fx('0.5*X+1e-007')(4).toFixed(3), fx('x')(3), fx('alert(1)')(9)]; });

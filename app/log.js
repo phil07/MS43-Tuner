@@ -40,7 +40,7 @@ let mx=0,sum=0,p1=0,p2=0;for(const r of A){const k=kr(r);mx=Math.max(mx,k);sum+=
 const n=A.length,pc=x=>n?Math.round(x/n*100):0;
 $('ls').innerHTML=[['Zeilen gesamt',D.R.length],['davon Volllast',n+(hasL?'':' <small>(ohne Last)</small>')],['Max. Rücknahme',fa1(mx)+'<small>°</small>'],['Ø Rücknahme',fa1(n?sum/n:0)+'<small>°</small>'],['Anteil > 1°',pc(p1)+'<small> %</small>'],['Anteil > 2°',pc(p2)+'<small> %</small>']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
 let lv;if(!n)lv=vd('m','info','Keine Vollgas-Daten im Log',`Es gibt keine Zeilen ab 1500 U/min${hasL?` und ${LT} mg/Hub`:''}. Bitte einen Vollgaszug loggen.`);
-else if(mx<1)lv=vd('','check','Kein nennenswertes Klopfen','Die Zündung passt so. Der Vorschlag kann bleiben.');
+else if(mx<1)lv=vd('','check','Kein nennenswertes Klopfen','Die Zündung passt so. Die Zündungs-Anpassung kann bleiben.');
 else if(mx<=2&&pc(p2)<5)lv=vd('w','alert','Leichtes Klopfen','Bis 2° Rücknahme. Beobachten – bei Bedarf die markierten Felder zurücknehmen.');
 else lv=vd('e','stop','Deutliches Klopfen','Mehr als 2° Rücknahme. Zündung in den markierten Feldern zurücknehmen!');
 if(!hasL&&n)lv+='<div class="hint" style="margin-top:6px">Ohne Lastspalte zählen alle Zeilen ab 1500 U/min.</div>';$('lv').innerHTML=lv;

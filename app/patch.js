@@ -1,6 +1,6 @@
 /* MS43 Sim: MS4X Community-Patchliste – jede Maßnahme einzeln per Schalter (liest XDFPATCH aus der Patchlisten-XDF) */
 (()=>{
-let PM=null,PT='',PS=[],GR=[];
+let PM=null,PT='',PS=[],GR=[],PG=[],TK=[];
 const cs=document.createElement('style');cs.textContent=`
 .sw{position:relative;width:54px;height:32px;flex:none;display:inline-block}.sw input{opacity:0;width:0;height:0;position:absolute}
 .sw span{position:absolute;inset:0;border-radius:99px;background:#34373d;transition:.2s;cursor:pointer}
@@ -45,41 +45,43 @@ c_tco_max_lc_nls_ral_iga_rtd:'Max. Kühlmitteltemperatur für die Zündrücknahm
 c_conf_lc:'Launch-Control-Modus (0 = aus, 1 = bei getretener Kupplung, 2 = Kupplung + Tempomat aktiviert)',c_conf_lc_iga_rtd:'Zusätzliche Zündrücknahme bei Launch Control (0 = aus, 1 = an)',c_n_max_lc:'Launch-Control-Drehzahl',c_vs_max_lc:'Launch Control aktiv bis',
 c_conf_ral:'Anti-Lag (0 = aus, 1 = an)',c_pvs_min_ral:'Mindest-Pedalstellung für Anti-Lag',c_maf_fl_accin:'Last-Schwelle: Klimakompressor aus bei Vollgas',
 id_icl_toil_led__n:'Warmlauf-LEDs nach Öltemperatur',id_icl_n_led__n:'Schaltblitz-LEDs nach Drehzahl','id_maf_tab__v_maf (2048kg/h)':'LMM-Kennlinie (2048 kg/h)','id_maf_tab__v_maf_1__v_maf_2 (2048kg/h)':'LMM-Kennfeld 16×16 (2048 kg/h)',
-'id_maf_tab__v_maf (4096kg/h)':'LMM-Kennlinie (4096 kg/h)','id_maf_tab__v_maf_1__v_maf_2 (4096kg/h)':'LMM-Kennfeld 16×16 (4096 kg/h)',ip_cppwm_min__n__maf:'Ladedruck-Taktung',ip_cppwm_min_cat_var__n__maf:'Ladedruck-Taktung (Kat-Variante)',
+'id_maf_tab__v_maf (4096kg/h)':'LMM-Kennlinie (4096 kg/h)','id_maf_tab__v_maf_1__v_maf_2 (4096kg/h)':'LMM-Kennfeld 16×16 (4096 kg/h)',ip_cam_sp_tco_2_in_pl__n__maf_iv:'VANOS Einlass · Teillast',ip_cam_sp_tco_2_ex_pl__n__maf_iv:'VANOS Auslass · Teillast',ip_cppwm_min__n__maf:'Ladedruck-Taktung',ip_cppwm_min_cat_var__n__maf:'Ladedruck-Taktung (Kat-Variante)',
 id_maf_fl_ivvt__n:'Vollgas-Schwelle für VANOS',id_maf_fl_vim__n_vim:'Vollgas-Schwelle für DISA',ip_ti_fl__n__maf:'Vollgas-Anreicherung (Faktor)',ip_ti_fl__n__maf___afr:'Vollgas-Anreicherung als AFR',ip_ti_fl__n__maf___lambda:'Vollgas-Anreicherung als Lambda'};
 const OP=new Set();const XC={'launch control & rolling anti lag':[17,18,19]};let TM={};
 function meta(t){const d=new DOMParser().parseFromString(t,'text/xml');TM={};d.querySelectorAll('XDFTABLE,XDFCONSTANT').forEach(T=>{const u=[...T.querySelectorAll('units')].map(x=>x.textContent);TM[T.querySelector('title')?.textContent||'']={c:[...T.querySelectorAll('CATEGORYMEM')].map(x=>+x.getAttribute('category')),u:u[u.length-1]||'',d:T.querySelector('description')?.textContent.trim()||''}})}
-const sets=g=>maps.map((m,i)=>[m,i]).filter(([m])=>{const t=TM[m.t];return m.pl&&t&&!t.c.includes(100)&&t.c.some(c=>g.c.includes(c))});
-function setsHtml(g){const L=sets(g);if(!L.length)return'';let h='<div class="ps"><div class="hint" style="margin-bottom:4px">Einstellungen</div>';
-for(const[m,i]of L){const t=TM[m.t],lb=LBL[m.t]||m.t,u=t.u&&!/^\[/.test(t.u)&&t.u!=='-'?esc(t.u):'';
+const sets=g=>g.T?g.T.map(i=>[maps[i],i]):maps.map((m,i)=>[m,i]).filter(([m])=>{const t=TM[m.t];return m.pl&&t&&!t.c.includes(100)&&t.c.some(c=>g.c.includes(c))});
+function setsHtml(g){const L=sets(g);if(!L.length)return'';let h=`<div class="ps"><div class="hint" style="margin-bottom:4px">${g.T?'Kennfelder':'Einstellungen'}</div>`;
+for(const[m,i]of L){const t=TM[m.t]||{u:'',d:''},lb=LBL[m.t]||fv(m)?.[1]||m.t,u=t.u&&!/^\[/.test(t.u)&&t.u!=='-'?esc(t.u):'';
 if(m.r*m.c===1){const v=P(W,m,0),o=P(O,m,0);h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)}${Math.abs(v-o)>1e-9?` · Original ${fmt(o)}`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><div class="pin"><input type="number" data-m="${i}" value="${fmt(v)}" step="${res(m)}"><span>${u}</span></div></div>`}
 else h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)} · ${m.r}×${m.c}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><button data-o="${i}">Öffnen</button></div>`}
 return h+'</div>'}
 const AL={'immobilizer bypass dtc fix':'immobilizer bypass','m3 cluster default values':'m cluster led support','lc & ral default values':'launch control & rolling anti lag','maf based fl default values - m54b30':'maf based full load enrichment'};
-const SEC=[['g','Empfohlen & unkritisch'],['w','Mit Bedacht – Umbau oder Abstimmung nötig'],['e','Vorsicht'],['m','Nicht für den E39 / Sonderfall']];
+const SEC=[['t','Abstimmung M54B30'],['g','Empfohlen & unkritisch'],['w','Mit Bedacht – Umbau oder Abstimmung nötig'],['e','Vorsicht'],['m','Nicht für den E39 / Sonderfall']];
 const nk=t=>{const k=t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,'').trim().toLowerCase();return AL[k]||k};
 const hb=h=>Uint8Array.from((h||'').match(/../g)||[],x=>parseInt(x,16));
 function pp(t){const d=new DOMParser().parseFromString(t,'text/xml'),xb=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
 return[...d.querySelectorAll('XDFPATCH')].map(P=>({t:P.querySelector('title')?.textContent.trim()||'?',d:P.querySelector('description')?.textContent.trim()||'',
 c:[...P.querySelectorAll('CATEGORYMEM')].map(x=>+x.getAttribute('category')),E:[...P.querySelectorAll('XDFPATCHENTRY')].map(e=>({a:xb+parseInt(e.getAttribute('address'),16),z:parseInt(e.getAttribute('datasize'),16),p:hb(e.getAttribute('patchdata')),b:e.hasAttribute('basedata')?hb(e.getAttribute('basedata')):null})).filter(e=>e.p.length===e.z&&e.a>=0&&e.a+e.z<=0x80000)})).filter(p=>p.E.length)}
 function group(){const g={};for(const p of PS){const k=nk(p.t);(g[k]=g[k]||{k,P:[]}).P.push(p)}
-GR=Object.values(g).map(x=>{const de=DE[x.k];return{...x,c:[...new Set(x.P.flatMap(p=>p.c).concat(XC[x.k]||[]))],n:de?.[0]||x.P[0].t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,''),d:de?.[1]||x.P[0].d.slice(0,220),r:de?.[2]||'w',tg:de?.[3]||'',dt:x.P.length>1}})}
+PG=Object.values(g).map(x=>{const de=DE[x.k];return{...x,c:[...new Set(x.P.flatMap(p=>p.c).concat(XC[x.k]||[]))],n:de?.[0]||x.P[0].t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,''),d:de?.[1]||x.P[0].d.slice(0,220),r:de?.[2]||'w',tg:de?.[3]||'',dt:x.P.length>1}});TK=[]}
+/* Abstimmungen hängen an BIN und XDF: nur neu berechnen, wenn sich eins davon ändert */
+function all(){if(TK[0]!==O||TK[1]!==maps||!TK.length){TK=[O,maps];GR=(O?tuneGroups():[]).concat(PG)}}
 const eqb=(x,B,a)=>x&&x.every((v,i)=>v===B[a+i]);
 function est(g){let on=0,off=0,n=0;const C=g.P.filter(p=>/^\s*\[PATCH\]/i.test(p.t));for(const p of(C.length?C:g.P))for(const e of p.E){n++;if(eqb(e.p,W,e.a))on++;else if(e.b?eqb(e.b,W,e.a):O.subarray(e.a,e.a+e.z).every((v,i)=>v===W[e.a+i]))off++}return on===n?1:off===n?0:-1}
 const isOrig=g=>g.P.every(p=>p.E.every(e=>O.subarray(e.a,e.a+e.z).every((v,i)=>v===W[e.a+i])));
 function setG(g,on){for(const p of g.P)for(const e of p.E)W.set(on?e.p:(e.b||O.subarray(e.a,e.a+e.z)),e.a)}
 const host=document.getElementById('x4')||document.querySelector('main'),sec=document.createElement('section');sec.className='cd';sec.id='plc';
-sec.innerHTML=`<h2>Community-Patchliste <small>Von MS4X, jede Maßnahme einzeln schaltbar</small></h2>
+sec.innerHTML=`<h2>Patches <small>Abstimmung und MS4X-Community-Patches, einzeln schaltbar</small></h2>
 <div class="hint" id="pn2">Patchliste wird geladen …</div>
 <details><summary class="hint">Andere Version der Patchliste verwenden</summary><div class="row" style="margin-top:8px"><label class="fi">${I('file')}XDF wählen<input type="file" id="pf" accept="*/*"></label><button id="pr0" style="display:none">Eingebaute Liste</button></div>
 <div class="hint" style="margin-top:6px">Quelle: MS4x Dev Team, <a href="https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist" style="color:var(--a)">MS4X-Wiki</a>. Nur für Software 430069.</div></details>
 <div id="pl"></div>`;host.append(sec);
-function render(){const el=$('pl');if(!PS.length){el.innerHTML='';return}
+function render(){all();const el=$('pl');if(!GR.length&&!PS.length){el.innerHTML='';return}
 if(!O){el.innerHTML='<div class="hint" style="margin-top:10px">Die Schalter erscheinen, sobald deine BIN geladen ist.</div>';return}
-if(ver(O)!=='430069'){el.innerHTML='<div class="wl"><div class="e">Die Patchliste funktioniert nur mit einer 512-KB-BIN mit Software 430069.</div></div>';return}
-let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r);if(!L.length)continue;h+=`<h3>${tt}</h3>`;
-for(const[g,i]of L){const s=est(g),ch=!isOrig(g),pre=s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div><div class="tg2">${g.tg?`<span class="${r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
-el.innerHTML=h+'<div class="hint" style="margin-top:10px">Patches ändern Programmcode – beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
+const bad=ver(O)!=='430069';let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r&&(r==='t'||!bad));if(!L.length){if(r==='t'&&!maps.some(m=>!m.pl))h+=`<h3>${tt}</h3><div class="hint" style="margin-top:8px">Erscheint, sobald die Kennfeld-XDF geladen ist.</div>`;continue}h+=`<h3>${tt}</h3>`;
+for(const[g,i]of L){const s=g.no?0:est(g),ch=!g.no&&!isOrig(g),pre=!g.no&&s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div>${g.no?`<div class="hint" style="color:var(--wa);margin-top:6px">${esc(g.no)}</div>`:''}<div class="tg2">${g.tg?`<span class="${r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre||g.no?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre||g.no?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(!g.T&&sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
+if(bad)h+='<div class="wl" style="margin-top:16px"><div class="e">Die Community-Patches gibt es nur für eine 512-KB-BIN mit Software 430069.</div></div>';
+el.innerHTML=h+'<div class="hint" style="margin-top:10px">Abstimmungen ändern nur Kennfelder, die MS4X-Patches auch Programmcode. Beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
 el.querySelectorAll('input[data-g]').forEach(c=>{if(est(GR[+c.dataset.g])<0)c.indeterminate=true})}
 function merge(){if(!PT)return;const base=maps.filter(m=>!m.pl),add=(PM||(PM=parse(PT))).filter(m=>!base.some(b=>b.t===m.t)).map(m=>(m.pl=1,m));maps=base.concat(add);list()}
 /* own = Name einer selbst gewählten XDF; ohne own gilt die mitgelieferte Liste (patchlist.xdf) */
@@ -94,11 +96,13 @@ $('pl').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.datase
 $('pl').onchange=e=>{const c=e.target;if(c.dataset.m!=null&&O){const m=maps[+c.dataset.m],r=inv(m,+String(c.value).replace(',','.'));if(isFinite(r)){setRaw(m,0,r);save();ui();render();st(`${LBL[m.t]||m.t}: ${fmt(P(W,m,0))}`)}return}if(c.dataset.g==null||!O)return;const g=GR[+c.dataset.g],on=c.checked;
 if(on&&g.r==='e'&&!confirm(`${g.n}\n\n${g.d}\n\nWirklich einschalten?`)){c.checked=false;return}
 if(on&&g.r==='m'&&!confirm(`${g.n}: ${g.tg}.\n\n${g.d}\n\nTrotzdem einschalten?`)){c.checked=false;return}
+if(on&&g.q&&!confirm(`${g.n}\n\n${g.q} Eigene Änderungen in den betroffenen Feldern werden überschrieben. Einschalten?`)){c.checked=est(g)===1;return}
 setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}`)};
-const _w=warns;window.warns=function(){_w();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!isOrig(g)&&est(g)!==0);if(!A.length)return;
-$('wn').insertAdjacentHTML('beforeend',A.map(g=>`<div class="${g.r==='e'?'w':g.r==='m'?'w':'g'}">Patch aktiv: ${esc(g.n)}${g.tg?' – '+esc(g.tg):''}</div>`).join(''));
+const _w=warns;window.warns=function(){_w();all();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!g.no&&!isOrig(g)&&est(g)!==0);if(!A.length)return;
+$('wn').insertAdjacentHTML('beforeend',A.map(g=>`<div class="${g.r==='e'?'w':g.r==='m'?'w':'g'}">${g.T?'Abstimmung':'Patch'} aktiv: ${esc(g.n)}${g.tg?' – '+esc(g.tg):''}</div>`).join(''));
 if(A.some(g=>g.r==='e'||g.r==='m')&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
-const _sx=setXdf;window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
+const _sx=setXdf;window.tuneState=()=>{all();return GR.filter(g=>g.T).map(g=>({n:g.n,felder:g.P[0].E.length,an:est(g),no:g.no}))};
+window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
 const _ui=ui;window.ui=()=>{_ui();render()};
 READY.then(async()=>{const[t,n]=await Promise.all([DB.get('p'),DB.get('pn')]).catch(()=>[]);if(!(t&&n&&load(t,n)))await builtin()});
 })();

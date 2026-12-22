@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v8
+- Neu: VANOS-Optimierung für den M54B30 nach dem MS4X-Wiki (DoCr), als Schalter unter Patches
+- Der Vorschlag für den M54B30 ist jetzt aufgeteilt und einzeln schaltbar unter Patches: Zündung für Super Plus 98 und Vollgas etwas fetter
+- Startseite aufgeräumt
+
 ## v7
 - Neuer Vergleich: alle geänderten Kennfelder auf einen Blick, gegen das Original oder eine zweite BIN
 - Im Kennfeld zwischen Jetzt, Original, Differenz und Prozent umschalten, auch im 3D-Diagramm und mit gleicher Farbskala

@@ -110,10 +110,6 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 <div id="ob"><label for="fx" id="o1"><b>1</b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label>
 <label for="fb" id="o2"><b>2</b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label></div></section>
 <section class="cd" id="ssc"><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="wl" id="wn"></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
-<section class="cd" id="vsc"><h2>Vorschlag für den M54B30 <small>Zurückhaltende Anpassung für Super Plus 98</small></h2>
-<div class="wl"><div>Zündung 98 Oktan: +1,5° früher bei 2500–4500 U/min und hoher Last (ab 400 mg/Hub)</div><div>Vollgas-Anreicherung: etwas fetter (λ 0,88) bei 2000–4500 U/min – Motor läuft kühler</div></div>
-<div class="row" style="margin-top:12px"><button id="va" class="pr">Anwenden</button><button id="vu">Zurücknehmen</button></div>
-<div class="hint" style="margin-top:8px">Erwartung: nur wenige PS mehr. Danach mit INPA oder einem Logger die Klopfrücknahme bei Vollgas prüfen – nimmt sie mehr als 1–2° zurück, den Vorschlag wieder zurücknehmen.</div></section>
 <div id="x4"></div>
 <section class="cd"><h2>Wichtige Kennfelder <small>Zum Ansehen und Ändern antippen</small></h2><div id="fav"></div></section>
 <section class="cd" id="cpc" style="display:none"><h2>Vergleich <small>Deine Anpassungen gegen das Original oder eine zweite BIN</small></h2><div class="sg wd" id="cps"><button data-b="o">Original</button><button data-b="c">Zweite BIN</button></div><input type="file" id="fc" accept="*/*" hidden><div id="cpf"></div><div class="hint" id="cph" style="margin-top:14px"></div><div id="cpl"></div><button id="cpx" style="margin-top:14px"><i data-ic="save"></i>Als Tabelle speichern</button></section>
@@ -131,7 +127,7 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 </details>
 </main>
 <footer>Simulation und Analyse, kein Ersatz für Prüfstand. Vor dem Flashen die gespeicherte BIN zusätzlich mit mscoder oder MS4x Flasher prüfen. Mehr Zündung nur mit Super Plus (98 Oktan). Änderungen an Abgaswerten können die Betriebserlaubnis betreffen.</footer>
-<script src="icons.js"></script><script src="edit.js"></script><script src="compare.js"></script><script src="version.js"></script><script src="store.js"></script>
+<script src="icons.js"></script><script src="edit.js"></script><script src="compare.js"></script><script src="tune.js"></script><script src="version.js"></script><script src="store.js"></script>
 <script>
 document.querySelectorAll('[data-ic]').forEach(e=>e.outerHTML=I(e.dataset.ic));
 const $=i=>document.getElementById(i),K='ms43v2_';
@@ -179,7 +175,7 @@ const ldv=(m,i)=>m.X.u==LU?lab(m.X,i%m.c):m.Y.u==LU?lab(m.Y,Math.floor(i/m.c)):N
 const P=(B,m,i)=>m.f(rv(B,off(m,i),m.b,m.le,m.sg));
 const inv=(m,p)=>{const f0=m.f(0),s=m.f(1)-f0;return s?(p-f0)/s:NaN};
 const res=m=>Math.abs(m.f(1)-m.f(0))||1;
-function setRaw(m,i,v){const o=off(m,i),N=2**(8*m.b);v=Math.round(v);v=m.sg?Math.max(-N/2,Math.min(N/2-1,v)):Math.max(0,Math.min(N-1,v));if(v<0)v+=N;if(o<0||o+m.b>W.length)return;for(let k=0;k<m.b;k++){W[o+(m.le?k:m.b-1-k)]=v%256;v=Math.floor(v/256)}}
+function setRaw(m,i,v,B=W){const o=off(m,i),N=2**(8*m.b);v=Math.round(v);v=m.sg?Math.max(-N/2,Math.min(N/2-1,v)):Math.max(0,Math.min(N-1,v));if(v<0)v+=N;if(o<0||o+m.b>B.length)return;for(let k=0;k<m.b;k++){B[o+(m.le?k:m.b-1-k)]=v%256;v=Math.floor(v/256)}}
 function parse(t){
 const d=new DOMParser().parseFromString(t,'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
 XB=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
@@ -222,7 +218,7 @@ async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window
 const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(O[k]!==W[k])return false;return true};
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
 const fv=m=>FAV.find(f=>f[0]===m.t);
-function ui(){const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';$('vsc').style.display=ok&&VS.every(v=>maps.some(m=>m.t===v.t))?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
+function ui(){const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
 $('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald beide Dateien geladen sind.</div>';draw()}
 function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
 const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
@@ -258,10 +254,6 @@ sv(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_diff.csv')}
 function draw(){const m=cur,f=m&&fv(m);$('ed').style.display=m&&O?'':'none';
 $('hd').innerHTML=m?`<h2>${esc(f?f[1]:m.t)}<small>${esc(f?f[2]:m.d)}</small></h2><small>${esc(m.t)} · ${m.r}×${m.c}</small>`:'';
 redrawTb();pnl();cmp();warns()}
-const VS=[{t:'ip_iga_ron_98_pl_ivvt__n__maf',fn:(m,i)=>{const r=lab(m.Y,Math.floor(i/m.c));return r>=2500&&r<=4500&&ldv(m,i)>=LT?P(O,m,i)+1.5:null}},{t:'ip_ti_fl__n',fn:(m,i)=>{const r=lab(m.Y,i),t=1/.88-1;return r>=2000&&r<=4500&&P(O,m,i)<t?t:null}}];
-function vor(on){if(!O)return;if(on&&!confirm('Nur mit Super Plus (98 Oktan) fahren. Eigene Änderungen in diesen Feldern werden überschrieben. Vorschlag anwenden?'))return;let n=0;
-for(const v of VS){const m=maps.find(x=>x.t===v.t);if(!m)continue;for(let i=0;i<m.r*m.c;i++){const t=v.fn(m,i);if(t==null)continue;if(on){const r=inv(m,t);if(isFinite(r)){setRaw(m,i,r);n++}}else{const o=off(m,i);W.set(O.subarray(o,o+m.b),o);n++}}}
-save();ui();$('go')?.click();st(on?`Vorschlag angewendet: ${n} Werte geändert`:'Vorschlag zurückgenommen');window.goTab?.('s')}
 function pick(i){cur=maps[i];edReset();ui();window.goTab?.('k');$('ed').scrollIntoView({behavior:'smooth',block:'start'})}
 $('fb').onchange=e=>ldB(e.target.files[0]);$('fx').onchange=e=>ldX(e.target.files[0]);
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
@@ -274,7 +266,7 @@ $('qc').onclick=e=>{const b=e.target.closest('button');if(b){$('fl').value=b.dat
 $('fav').onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)};
 $('list').onclick=e=>{const d=e.target.closest('[data-i]');if(d)pick(+d.dataset.i)};
 edInit();cpInit();
-$('dg').onclick=diff;$('dc').onclick=csv;$('ex').onclick=exp;$('va').onclick=()=>vor(1);$('vu').onclick=()=>vor(0);$('ckd').ontoggle=()=>{if($('ckd').open)$('cw').innerHTML=ckui()};
+$('dg').onclick=diff;$('dc').onclick=csv;$('ex').onclick=exp;$('ckd').ontoggle=()=>{if($('ckd').open)$('cw').innerHTML=ckui()};
 $('un').onclick=()=>step(UD,RD,'a','Rückgängig gemacht');$('re').onclick=()=>step(RD,UD,'b','Wiederholt');
 /* Start: gespeicherten Stand laden. Die Module warten auf READY. */
 const READY=(async()=>{try{const s=await DB.start();
