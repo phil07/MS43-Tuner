@@ -118,5 +118,7 @@ public class Main extends Activity {
   }
 
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); w.saveState(o); }
-  @Override public void onBackPressed() { if (w.canGoBack()) w.goBack(); else super.onBackPressed(); }
+  @Override public void onBackPressed() {
+    w.evaluateJavascript("!!(window.appBack&&appBack())", r -> { if (!"true".equals(r)) Main.super.onBackPressed(); });
+  }
 }

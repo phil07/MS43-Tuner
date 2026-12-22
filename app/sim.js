@@ -112,6 +112,6 @@ const run=()=>{last=sim(pf,gb);show(last)};
 $('go').onclick=run;$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;pf=b.dataset.p;$('sp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));run()};
 const _w=warns;window.warns=function(){_w();try{pcurve()}catch(e){}};
 addEventListener('resize',()=>{pcurve();if(last)show(last)});
-pcurve();run();
+pcurve();READY.then(()=>run());
 console.log('ms43_sim2.js v'+V2+' geladen');
 })();

@@ -4,7 +4,7 @@ const U=window.MS43UP,V=self.APP_VERSION,R=self.APP_REPO,KT='ms43v2_upt',$=id=>d
 const num=v=>{const m=/^v([1-9]\d{0,8})$/.exec(String(v||''));return m?+m[1]:0};
 const newer=(a,b)=>num(a)>num(b);
 const cs=document.createElement('style');cs.textContent=`
-#upb{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:50;background:var(--p2);border:1px solid var(--a);border-radius:16px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#upb{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:50;background:var(--p2);border:1px solid var(--a);border-radius:16px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #upb b{font-size:15px}#upb .row{margin-top:10px}#upb .bar{height:8px;border-radius:99px;background:var(--b);overflow:hidden;margin-top:10px}#upb .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .15s}
 #upb p{margin:6px 0 0;font-size:13px;color:var(--m);white-space:pre-line;max-height:30vh;overflow:auto}`;document.head.append(cs);
 $('upv').textContent='Version '+V;

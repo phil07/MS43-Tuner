@@ -45,6 +45,7 @@ async function open(init, arg) {
   await p.waitForFunction(() => /Patches/.test(document.getElementById('pn2').textContent));
   return p;
 }
+const tab = (p, t) => p.click(`#nav [data-t=${t}]`);
 const loadBin = p => p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() });
 
 test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
@@ -83,6 +84,58 @@ test('Eigene Patchliste bleibt gespeichert, Zurück zur eingebauten geht', async
   assert.deepEqual(p.errs, []);
 });
 
+// kleine Kennfeld-XDF: 3×2 Bytes ab 0x71000, ein Feld entspricht einem Rohwert
+const XDF = `<XDFFORMAT><XDFHEADER><BASEOFFSET offset="458752"/><DEFAULTS datasizeinbits="8"/></XDFHEADER><XDFTABLE uniqueid="0x1"><title>ip_iga_ron_98_pl_ivvt__n__maf</title><XDFAXIS id="x"><indexcount>3</indexcount></XDFAXIS><XDFAXIS id="y"><indexcount>2</indexcount></XDFAXIS><XDFAXIS id="z"><EMBEDDEDDATA mmedaddress="0x1000" mmedelementsizebits="8" mmedrowcount="2" mmedcolcount="3"/><MATH equation="X*0.375"/></XDFAXIS></XDFTABLE></XDFFORMAT>`;
+const loadXdf = p => p.setInputFiles('#fx', { name: 'test.xdf', mimeType: 'text/xml', buffer: Buffer.from(XDF) });
+const cells = p => p.evaluate(() => [...W.subarray(0x71000, 0x71006)]);
+
+test('Ganzes Kennfeld bleibt nach +/− gewählt; Rückgängig und Wiederholen', async () => {
+  const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k');
+  await p.click('#fav button'); await p.click('#tb td[data-i="1"]'); await p.check('#al');
+  await p.click('#pu'); await p.click('#pu');
+  assert.ok(await p.isChecked('#al'));
+  assert.deepEqual(await cells(p), [2, 2, 2, 2, 2, 2]);
+  await p.click('#un'); assert.deepEqual(await cells(p), [1, 1, 1, 1, 1, 1]);
+  await p.click('#un'); assert.deepEqual(await cells(p), [0, 0, 0, 0, 0, 0]);
+  assert.ok(await p.isDisabled('#un'));
+  await p.click('#re'); assert.deepEqual(await cells(p), [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(p.errs, []);
+});
+
+test('Dateien und Änderungen überstehen einen Neustart', async () => {
+  const p = await open(); await loadBin(p); await loadXdf(p); await tab(p, 'k');
+  await p.click('#fav button'); await p.click('#tb td[data-i="0"]'); await p.click('#pu');
+  await p.reload(); await p.waitForFunction(() => O && document.querySelector('#fav button'));
+  assert.deepEqual(await cells(p), [1, 0, 0, 0, 0, 0]);
+  assert.equal(await p.evaluate(() => P(W, maps.find(m => !m.pl), 0)), 0.375);
+  assert.deepEqual(p.errs, []);
+});
+
+test('Gespeicherter Stand aus v2 (localStorage) wird übernommen', async () => {
+  const w = bin(); w[0x71002] = 7;
+  const p = await open(([o, w, x]) => { if (!sessionStorage.m) { sessionStorage.m = 1; Object.assign(localStorage, { ms43v2_o: o, ms43v2_w: w, ms43v2_x: x, ms43v2_n: 'meine.bin' }); } }, [bin().toString('base64'), w.toString('base64'), XDF]);
+  await p.waitForFunction(() => O);
+  assert.deepEqual(await cells(p), [0, 0, 7, 0, 0, 0]);
+  assert.equal(await p.textContent('#nb'), 'meine.bin');
+  assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => /^ms43v2_[owxn]$/.test(k)).length), 0);
+  await p.reload(); await p.waitForFunction(() => O); assert.equal((await cells(p))[2], 7);
+  assert.deepEqual(p.errs, []);
+});
+
+test('Patchliste als Kennfeld-XDF wird abgelehnt, vorhandene bleibt', async () => {
+  const p = await open(); await loadXdf(p); await p.waitForFunction(() => /test\.xdf/.test(nx.textContent));
+  await p.setInputFiles('#fx', { name: 'pl.xdf', mimeType: 'text/xml', buffer: readFileSync(new URL('patchlist.xdf', APP)) });
+  await p.waitForFunction(() => /Das ist eine Patchliste/.test(st.textContent || document.getElementById('st').textContent));
+  assert.equal(await p.textContent('#nx'), 'test.xdf');
+});
+
+test('Bereiche: immer genau einer sichtbar, Zurück führt zum Start', async () => {
+  const p = await open(); await loadBin(p);
+  for (const t of ['k', 'p', 'f', 'd', 's']) { await tab(p, t); assert.deepEqual(await p.$$eval('.tp:not([hidden])', a => a.map(x => x.id)), ['tab-' + t]); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
+  await tab(p, 'p'); assert.equal(await p.evaluate(() => appBack()), true); assert.equal(await p.evaluate(() => TAB), 's'); assert.equal(await p.evaluate(() => appBack()), false);
+  assert.deepEqual(p.errs, []);
+});
+
 test('CRC16/ARC: bekannter Prüfwert', async () => {
   const p = await open();
   assert.equal(await p.evaluate(() => { let v = 0; for (const c of '123456789') v = (v >>> 8) ^ CT[(v ^ c.charCodeAt(0)) & 255]; return v; }), 0xbb3d);
@@ -117,6 +170,7 @@ const elm = () => { let on = false; const R = { ATI: 'ELM327 v1.5', ATRV: '12.4V
     connect() { setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); }, cmd(id, c) { sent.push(c); setTimeout(() => OBD.ev('res', { id, t: (R[c] ?? (/^AT/.test(c) ? 'OK' : 'NO DATA')) + '\r\r' }), 2); } }; };
 test('Diagnose: Fehler lesen mit Erklärung, löschen nur über Modus 04', async () => {
   const p = await open(elm);
+  await tab(p, 'd');
   await p.click('#op button[data-a="AA"]'); await p.click('#oc'); await p.click('#oro');
   await p.waitForFunction(() => /P0171/.test(document.getElementById('ofl').textContent));
   const t = await p.textContent('#ofl');

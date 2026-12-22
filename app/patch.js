@@ -1,6 +1,6 @@
 /* MS43 Sim: MS4X Community-Patchliste – jede Maßnahme einzeln per Schalter (liest XDFPATCH aus der Patchlisten-XDF) */
 (()=>{
-const KP=K+'p';let PT='',PS=[],GR=[];
+let PM=null,PT='',PS=[],GR=[];
 const cs=document.createElement('style');cs.textContent=`
 .sw{position:relative;width:54px;height:32px;flex:none;display:inline-block}.sw input{opacity:0;width:0;height:0;position:absolute}
 .sw span{position:absolute;inset:0;border-radius:99px;background:#2b3243;transition:.2s;cursor:pointer}
@@ -81,26 +81,24 @@ let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r==
 for(const[g,i]of L){const s=est(g),ch=!isOrig(g),pre=s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div><div class="tg2">${g.tg?`<span class="${r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(sets(g).length?`<div class="hint" style="margin:0 0 6px">⚙ ${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
 el.innerHTML=h+'<div class="hint" style="margin-top:10px">Patches ändern Programmcode – beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
 el.querySelectorAll('input[data-g]').forEach(c=>{if(est(GR[+c.dataset.g])<0)c.indeterminate=true})}
-function merge(){if(!PT)return;const base=maps.filter(m=>!m.pl),add=parse(PT).filter(m=>!base.some(b=>b.t===m.t)).map(m=>(m.pl=1,m));maps=base.concat(add);list()}
-const KN=K+'pn';
+function merge(){if(!PT)return;const base=maps.filter(m=>!m.pl),add=(PM||(PM=parse(PT))).filter(m=>!base.some(b=>b.t===m.t)).map(m=>(m.pl=1,m));maps=base.concat(add);list()}
 /* own = Name einer selbst gewählten XDF; ohne own gilt die mitgelieferte Liste (patchlist.xdf) */
 function load(t,own){const n=pp(t);if(!n.length){st('In dieser XDF sind keine Patches');return false}
-PS=n;meta(t);PT=t;group();const v=t.match(/<fileversion>([^<]*)/)?.[1];
+PS=n;meta(t);PT=t;PM=null;group();const v=t.match(/<fileversion>([^<]*)/)?.[1];
 $('pn2').textContent=`${own?'Eigene Datei: '+own:'✓ Eingebaut: MS4X Community Patchlist'}${v?' v'+v:''} · ${PS.length} Patches`;
 $('pr0').style.display=own?'':'none';merge();ui();return true}
 async function builtin(){try{const r=await fetch('patchlist.xdf');if(!r.ok)throw r.status;load(await r.text())}catch(e){$('pn2').textContent='Eingebaute Patchliste nicht lesbar – bitte unten eine XDF wählen.'}}
-$('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();if(load(t,f.name))try{localStorage[KP]=t;localStorage[KN]=f.name}catch(x){st('Speicher voll: '+x.message)}};
-$('pr0').onclick=()=>{localStorage.removeItem(KP);localStorage.removeItem(KN);builtin()};
+$('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();if(load(t,f.name))DB.set({p:t,pn:f.name}).catch(full)};
+$('pr0').onclick=()=>{DB.set({p:null,pn:null}).catch(full);builtin()};
 $('pl').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.d,x=d.closest('.pv').querySelector('.ids');x.hidden=!x.hidden;x.hidden?OP.delete(i):OP.add(i);d.classList.toggle('on',!x.hidden);return}const b=e.target.closest('[data-o]');if(b)pick(+b.dataset.o)};
-$('pl').onchange=e=>{const c=e.target;if(c.dataset.m!=null&&O){const m=maps[+c.dataset.m],r=inv(m,+String(c.value).replace(',','.'));if(isFinite(r)){setRaw(m,0,r);save(false);ui();render();st(`${LBL[m.t]||m.t}: ${fmt(P(W,m,0))}`)}return}if(c.dataset.g==null||!O)return;const g=GR[+c.dataset.g],on=c.checked;
+$('pl').onchange=e=>{const c=e.target;if(c.dataset.m!=null&&O){const m=maps[+c.dataset.m],r=inv(m,+String(c.value).replace(',','.'));if(isFinite(r)){setRaw(m,0,r);save();ui();render();st(`${LBL[m.t]||m.t}: ${fmt(P(W,m,0))}`)}return}if(c.dataset.g==null||!O)return;const g=GR[+c.dataset.g],on=c.checked;
 if(on&&g.r==='e'&&!confirm(`${g.n}\n\n${g.d}\n\nWirklich einschalten?`)){c.checked=false;return}
 if(on&&g.r==='m'&&!confirm(`${g.n}: ${g.tg}.\n\n${g.d}\n\nTrotzdem einschalten?`)){c.checked=false;return}
-setG(g,on);save(false);ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}`)};
+setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}`)};
 const _w=warns;window.warns=function(){_w();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!isOrig(g)&&est(g)!==0);if(!A.length)return;
 $('wn').insertAdjacentHTML('beforeend',A.map(g=>`<div class="${g.r==='e'?'w':g.r==='m'?'w':'g'}">Patch aktiv: ${esc(g.n)}${g.tg?' – '+esc(g.tg):''}</div>`).join(''));
 if(A.some(g=>g.r==='e'||g.r==='m')&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').textContent='⚠️';$('sth').textContent='Achtung – bitte prüfen'}};
-const _sx=setXdf;window.setXdf=t=>{_sx(t);merge();render()};
+const _sx=setXdf;window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
 const _ui=ui;window.ui=()=>{_ui();render()};
-/* Version 1.0 speicherte die Liste ohne Namen – die mitgelieferte ersetzt sie */
-if(localStorage[KP]&&localStorage[KN])load(localStorage[KP],localStorage[KN])||builtin();else{localStorage.removeItem(KP);builtin()}
+READY.then(async()=>{const[t,n]=await Promise.all([DB.get('p'),DB.get('pn')]).catch(()=>[]);if(!(t&&n&&load(t,n)))await builtin()});
 })();

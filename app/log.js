@@ -56,7 +56,7 @@ $('lg').innerHTML=h+'</table>';if(mx>=1)$('lfx').style.display=''}}
 const vd=(c,i,t,s)=>`<div class="vd ${c}"><div class="ic">${i}</div><div><b>${t}</b><div class="hint">${s}</div></div></div>`;
 function fixk(){const m=maps.find(x=>x.t===IGM);if(!G||!m||!O)return;if(!confirm('Zündung 98 in allen Feldern mit mehr als 1° Klopfrücknahme um den gemessenen Wert später stellen?'))return;
 const rs=res(m);let n=0;for(let y=0;y<m.r;y++)for(let x=0;x<m.c;x++){const k=G[y][x];if(k==null||k<1)continue;const i=y*m.c+x,v=inv(m,P(W,m,i)-Math.ceil(k/rs)*rs);if(isFinite(v)){setRaw(m,i,v);n++}}
-save(false);ui();st(`Zündung in ${n} Feldern zurückgenommen – danach erneut loggen`);$('stc').scrollIntoView({behavior:'smooth'})}
+save();ui();st(`Zündung in ${n} Feldern zurückgenommen – danach erneut loggen`);window.goTab?.('s',1)}
 $('lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{D=pcsv(await f.text());auto();form();$('li').textContent=`${f.name}: ${D.R.length} Zeilen, ${D.H.length} Spalten · erkannt: Drehzahl „${D.H[M.r]||'–'}“, Last „${D.H[M.l]||'–'}“, Klopfen: ${M.k.map(k=>D.H[k]).join(', ')||'–'}`;ana()}catch(x){D=null;$('li').textContent='Log nicht lesbar: '+x}};
 $('lm').onchange=e=>{const t=e.target;if(t.id==='lmr')M.r=+t.value;else if(t.id==='lml')M.l=+t.value;else if(t.dataset.k!=null){const k=+t.dataset.k;M.k=t.checked?[...M.k,k]:M.k.filter(x=>x!==k);sign()}ana()};
 $('lfx').onclick=fixk;

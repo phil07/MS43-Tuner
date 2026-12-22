@@ -2,6 +2,15 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v3
+- Fünf Bereiche mit Leiste unten statt einer langen Seite
+- Rückgängig und Wiederholen für alle Änderungen, auch für Patches
+- App startet mit gespeicherten Dateien deutlich schneller
+- Mehr Platz für gespeicherte Dateien, vorhandene Daten werden übernommen
+- „Ganzes Kennfeld“ bleibt nach + und − gewählt
+- Rückfrage, bevor eine neue BIN deine Änderungen ersetzt
+- Zurück-Taste führt erst zum Start, statt die App zu schließen
+
 ## v2
 - MS4X Community Patchlist v2.9.2 ist fest eingebaut, kein Laden mehr nötig
 - Updates direkt in der App laden und installieren (Menü ⋯ → Nach Updates suchen)
