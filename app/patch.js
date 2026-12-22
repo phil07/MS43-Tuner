@@ -3,19 +3,19 @@
 let PM=null,PT='',PS=[],GR=[];
 const cs=document.createElement('style');cs.textContent=`
 .sw{position:relative;width:54px;height:32px;flex:none;display:inline-block}.sw input{opacity:0;width:0;height:0;position:absolute}
-.sw span{position:absolute;inset:0;border-radius:99px;background:#2b3243;transition:.2s;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:99px;background:#34373d;transition:.2s;cursor:pointer}
 .sw span::before{content:'';position:absolute;width:26px;height:26px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
-.sw input:checked+span{background:var(--ok)}.sw input:checked+span::before{transform:translateX(22px)}
+.sw input:checked+span{background:#4f9d7a}.sw input:checked+span::before{transform:translateX(22px)}
 .sw input:indeterminate+span{background:var(--wa)}.sw input:indeterminate+span::before{transform:translateX(11px)}
-.pr2{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--b)}
-.pr2 b{font-size:15px}.pr2 .hint{margin-top:2px}
-.tg2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tg2 span{font-size:11px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--m)}
-.ps{margin:0 0 8px;padding:8px 0 8px 12px;border-left:2px solid var(--a)}.pv{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0}.pv b{font-size:14px}
+.pr2{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--ln)}
+.pr2 b{font-weight:500}.pr2 .hint{margin-top:2px}
+.tg2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tg2 span{font-size:11px;padding:2px 9px;border-radius:6px;background:rgba(255,255,255,.05);color:var(--m)}
+.ps{margin:0 0 8px;padding:8px 0 8px 12px;border-left:1px solid var(--b)}.pv{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0}.pv b{font-size:14px;font-weight:500}
 .pin{display:flex;gap:6px;align-items:center;flex:none}.pin input{width:96px;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:8px;font:inherit;text-align:right}.pin span{font-size:12px;color:var(--m);min-width:34px}
-.ib{min-height:34px;width:34px;padding:0;border-radius:50%;font-size:14px;margin-left:4px;vertical-align:middle;background:rgba(76,194,255,.1);border-color:rgba(76,194,255,.35);color:var(--a)}.ib.on{background:var(--a);color:#081018}
+.ib{min-height:34px;width:34px;padding:0;border-radius:50%;margin-left:4px;vertical-align:middle;border:0;color:var(--m)}.ib.on{color:var(--a)}
 .ids{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12.5px;color:var(--t);white-space:pre-line}
-.tg2 .g{background:rgba(61,220,151,.14);color:var(--ok)}.tg2 .w{background:rgba(255,181,71,.14);color:var(--wa)}.tg2 .e{background:rgba(255,93,108,.15);color:var(--er)}
-#pl h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--m);margin:18px 0 0}`;
+.tg2 .g{background:rgba(121,194,160,.1);color:var(--ok)}.tg2 .w{background:rgba(222,176,106,.11);color:var(--wa)}.tg2 .e{background:rgba(229,128,128,.12);color:var(--er)}
+#pl h3{color:var(--a);margin:26px 0 0}`;
 document.head.append(cs);
 /* deutsche Kurzbeschreibung, Einordnung (g empfohlen/unkritisch, w mit Bedacht, e Vorsicht, m nicht für E39/Sonderfall), Hinweis */
 const DE={
@@ -50,10 +50,10 @@ id_maf_fl_ivvt__n:'Vollgas-Schwelle für VANOS',id_maf_fl_vim__n_vim:'Vollgas-Sc
 const OP=new Set();const XC={'launch control & rolling anti lag':[17,18,19]};let TM={};
 function meta(t){const d=new DOMParser().parseFromString(t,'text/xml');TM={};d.querySelectorAll('XDFTABLE,XDFCONSTANT').forEach(T=>{const u=[...T.querySelectorAll('units')].map(x=>x.textContent);TM[T.querySelector('title')?.textContent||'']={c:[...T.querySelectorAll('CATEGORYMEM')].map(x=>+x.getAttribute('category')),u:u[u.length-1]||'',d:T.querySelector('description')?.textContent.trim()||''}})}
 const sets=g=>maps.map((m,i)=>[m,i]).filter(([m])=>{const t=TM[m.t];return m.pl&&t&&!t.c.includes(100)&&t.c.some(c=>g.c.includes(c))});
-function setsHtml(g){const L=sets(g);if(!L.length)return'';let h='<div class="ps"><div class="hint" style="margin-bottom:4px">⚙ Einstellungen</div>';
+function setsHtml(g){const L=sets(g);if(!L.length)return'';let h='<div class="ps"><div class="hint" style="margin-bottom:4px">Einstellungen</div>';
 for(const[m,i]of L){const t=TM[m.t],lb=LBL[m.t]||m.t,u=t.u&&!/^\[/.test(t.u)&&t.u!=='-'?esc(t.u):'';
-if(m.r*m.c===1){const v=P(W,m,0),o=P(O,m,0);h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)}${Math.abs(v-o)>1e-9?` · Original ${fmt(o)}`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">ⓘ</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><div class="pin"><input type="number" data-m="${i}" value="${fmt(v)}" step="${res(m)}"><span>${u}</span></div></div>`}
-else h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)} · ${m.r}×${m.c}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">ⓘ</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><button data-o="${i}">Öffnen</button></div>`}
+if(m.r*m.c===1){const v=P(W,m,0),o=P(O,m,0);h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)}${Math.abs(v-o)>1e-9?` · Original ${fmt(o)}`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><div class="pin"><input type="number" data-m="${i}" value="${fmt(v)}" step="${res(m)}"><span>${u}</span></div></div>`}
+else h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)} · ${m.r}×${m.c}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><button data-o="${i}">Öffnen</button></div>`}
 return h+'</div>'}
 const AL={'immobilizer bypass dtc fix':'immobilizer bypass','m3 cluster default values':'m cluster led support','lc & ral default values':'launch control & rolling anti lag','maf based fl default values - m54b30':'maf based full load enrichment'};
 const SEC=[['g','Empfohlen & unkritisch'],['w','Mit Bedacht – Umbau oder Abstimmung nötig'],['e','Vorsicht'],['m','Nicht für den E39 / Sonderfall']];
@@ -69,23 +69,23 @@ function est(g){let on=0,off=0,n=0;const C=g.P.filter(p=>/^\s*\[PATCH\]/i.test(p
 const isOrig=g=>g.P.every(p=>p.E.every(e=>O.subarray(e.a,e.a+e.z).every((v,i)=>v===W[e.a+i])));
 function setG(g,on){for(const p of g.P)for(const e of p.E)W.set(on?e.p:(e.b||O.subarray(e.a,e.a+e.z)),e.a)}
 const host=document.getElementById('x4')||document.querySelector('main'),sec=document.createElement('section');sec.className='cd';sec.id='plc';
-sec.innerHTML=`<h2>🧩 Community-Patchliste (MS4X) <small>Jede Maßnahme einzeln ein- oder ausschalten</small></h2>
+sec.innerHTML=`<h2>Community-Patchliste <small>Von MS4X, jede Maßnahme einzeln schaltbar</small></h2>
 <div class="hint" id="pn2">Patchliste wird geladen …</div>
-<details><summary class="hint">Andere Version der Patchliste verwenden</summary><div class="row" style="margin-top:8px"><label class="fi">📄 XDF wählen<input type="file" id="pf" accept="*/*"></label><button id="pr0" style="display:none">↺ Eingebaute Liste</button></div>
+<details><summary class="hint">Andere Version der Patchliste verwenden</summary><div class="row" style="margin-top:8px"><label class="fi">${I('file')}XDF wählen<input type="file" id="pf" accept="*/*"></label><button id="pr0" style="display:none">Eingebaute Liste</button></div>
 <div class="hint" style="margin-top:6px">Quelle: MS4x Dev Team, <a href="https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist" style="color:var(--a)">MS4X-Wiki</a>. Nur für Software 430069.</div></details>
 <div id="pl"></div>`;host.append(sec);
 function render(){const el=$('pl');if(!PS.length){el.innerHTML='';return}
 if(!O){el.innerHTML='<div class="hint" style="margin-top:10px">Die Schalter erscheinen, sobald deine BIN geladen ist.</div>';return}
 if(ver(O)!=='430069'){el.innerHTML='<div class="wl"><div class="e">Die Patchliste funktioniert nur mit einer 512-KB-BIN mit Software 430069.</div></div>';return}
 let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r);if(!L.length)continue;h+=`<h3>${tt}</h3>`;
-for(const[g,i]of L){const s=est(g),ch=!isOrig(g),pre=s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div><div class="tg2">${g.tg?`<span class="${r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(sets(g).length?`<div class="hint" style="margin:0 0 6px">⚙ ${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
+for(const[g,i]of L){const s=est(g),ch=!isOrig(g),pre=s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div><div class="tg2">${g.tg?`<span class="${r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
 el.innerHTML=h+'<div class="hint" style="margin-top:10px">Patches ändern Programmcode – beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
 el.querySelectorAll('input[data-g]').forEach(c=>{if(est(GR[+c.dataset.g])<0)c.indeterminate=true})}
 function merge(){if(!PT)return;const base=maps.filter(m=>!m.pl),add=(PM||(PM=parse(PT))).filter(m=>!base.some(b=>b.t===m.t)).map(m=>(m.pl=1,m));maps=base.concat(add);list()}
 /* own = Name einer selbst gewählten XDF; ohne own gilt die mitgelieferte Liste (patchlist.xdf) */
 function load(t,own){const n=pp(t);if(!n.length){st('In dieser XDF sind keine Patches');return false}
 PS=n;meta(t);PT=t;PM=null;group();const v=t.match(/<fileversion>([^<]*)/)?.[1];
-$('pn2').textContent=`${own?'Eigene Datei: '+own:'✓ Eingebaut: MS4X Community Patchlist'}${v?' v'+v:''} · ${PS.length} Patches`;
+$('pn2').textContent=`${own?'Eigene Datei: '+own:'Eingebaut'}${v?' v'+v:''} · ${PS.length} Patches`;
 $('pr0').style.display=own?'':'none';merge();ui();return true}
 async function builtin(){try{const r=await fetch('patchlist.xdf');if(!r.ok)throw r.status;load(await r.text())}catch(e){$('pn2').textContent='Eingebaute Patchliste nicht lesbar – bitte unten eine XDF wählen.'}}
 $('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();if(load(t,f.name))DB.set({p:t,pn:f.name}).catch(full)};
@@ -97,7 +97,7 @@ if(on&&g.r==='m'&&!confirm(`${g.n}: ${g.tg}.\n\n${g.d}\n\nTrotzdem einschalten?`
 setG(g,on);save();ui();render();st(`${g.n}: ${on?'eingeschaltet':'ausgeschaltet'}`)};
 const _w=warns;window.warns=function(){_w();if(!O||!GR.length||!$('wn'))return;const A=GR.filter(g=>!isOrig(g)&&est(g)!==0);if(!A.length)return;
 $('wn').insertAdjacentHTML('beforeend',A.map(g=>`<div class="${g.r==='e'?'w':g.r==='m'?'w':'g'}">Patch aktiv: ${esc(g.n)}${g.tg?' – '+esc(g.tg):''}</div>`).join(''));
-if(A.some(g=>g.r==='e'||g.r==='m')&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').textContent='⚠️';$('sth').textContent='Achtung – bitte prüfen'}};
+if(A.some(g=>g.r==='e'||g.r==='m')&&$('stc').className===''){$('stc').className='w';$('stc').querySelector('.ic').innerHTML=I('alert');$('sth').textContent='Achtung – bitte prüfen'}};
 const _sx=setXdf;window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
 const _ui=ui;window.ui=()=>{_ui();render()};
 READY.then(async()=>{const[t,n]=await Promise.all([DB.get('p'),DB.get('pn')]).catch(()=>[]);if(!(t&&n&&load(t,n)))await builtin()});

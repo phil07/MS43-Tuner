@@ -9,7 +9,7 @@ ok=1
 for i in $(seq 1 20); do
   sleep 3
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml emulator/ui.xml >/dev/null 2>&1
-  if grep -q "Los geht" emulator/ui.xml 2>/dev/null; then ok=0; break; fi
+  if grep -q "Dateien laden" emulator/ui.xml 2>/dev/null; then ok=0; break; fi
 done
 adb exec-out screencap -p > emulator/start.png
 adb logcat -d > emulator/logcat.txt

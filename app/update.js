@@ -4,8 +4,8 @@ const U=window.MS43UP,V=self.APP_VERSION,R=self.APP_REPO,KT='ms43v2_upt',$=id=>d
 const num=v=>{const m=/^v([1-9]\d{0,8})$/.exec(String(v||''));return m?+m[1]:0};
 const newer=(a,b)=>num(a)>num(b);
 const cs=document.createElement('style');cs.textContent=`
-#upb{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:50;background:var(--p2);border:1px solid var(--a);border-radius:16px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
-#upb b{font-size:15px}#upb .row{margin-top:10px}#upb .bar{height:8px;border-radius:99px;background:var(--b);overflow:hidden;margin-top:10px}#upb .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .15s}
+#upb{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:50;background:var(--p2);border:1px solid var(--b);border-radius:14px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#upb b{font-size:15px}#upb .row{margin-top:10px}#upb .bar{height:4px;border-radius:99px;background:var(--b);overflow:hidden;margin-top:10px}#upb .bar i{display:block;height:100%;width:0;background:var(--a);transition:width .15s}
 #upb p{margin:6px 0 0;font-size:13px;color:var(--m);white-space:pre-line;max-height:30vh;overflow:auto}`;document.head.append(cs);
 $('upv').textContent='Version '+V;
 function box(h){let b=$('upb');if(!b){b=document.createElement('div');b.id='upb';b.setAttribute('role','status');document.body.append(b)}b.innerHTML=h;const x=b.querySelector('[data-x]');if(x)x.onclick=()=>b.remove();return b}
@@ -17,7 +17,7 @@ if(!r.ok)throw new Error('GitHub antwortet mit Status '+r.status);
 const j=await r.json(),a=(j.assets||[]).find(a=>/\.apk$/i.test(a.name));if(!num(j.tag_name)||!a)throw new Error('In der neuesten Veröffentlichung fehlt die APK.');
 return{v:j.tag_name,url:a.browser_download_url,size:a.size||0,notes:String(j.body||'').trim()}}
 let last=null;
-function offer(x){last=x;const b=box('<b></b><p></p><div class="row"><button class="pr" id="upg">⬇ Laden und installieren</button><button data-x>Später</button></div>');
+function offer(x){last=x;const b=box('<b></b><p></p><div class="row"><button class="pr" id="upg">Laden und installieren</button><button data-x>Später</button></div>');
 b.querySelector('b').textContent=`Neue Version ${x.v} verfügbar`;b.querySelector('p').textContent=`Installiert: ${V}${x.size?` · Größe: ${(x.size/1048576).toFixed(1).replace('.',',')} MB`:''}${x.notes?'\n\n'+x.notes.slice(0,600):''}`;
 $('upg').onclick=()=>start(x)}
 function start(x){if(!U){location.href=x.url;return}const b=box('<b></b><div class="bar"><i></i></div><p>Verbinde …</p>');b.querySelector('b').textContent=`Lade ${x.v} …`;U.install(x.url,num(x.v))}

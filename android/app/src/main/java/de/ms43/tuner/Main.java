@@ -42,7 +42,7 @@ public class Main extends Activity {
     w = new WebView(this);
     getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-    root.setBackgroundColor(0xFF0B0D12);
+    root.setBackgroundColor(0xFF0E0F11);
     root.addView(w);
     setContentView(root);
     if (Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener((v, in) -> {

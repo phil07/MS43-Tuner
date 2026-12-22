@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v5
+- Neue, ruhige Gestaltung: eine Akzentfarbe, einheitliche Symbole, weniger Rahmen
+- Kennfelder als übersichtliche Liste, mit Farblegende (blau = niedrig, rot = hoch) und Markierung für erhöhte und verringerte Werte
+- Neues App-Symbol
+
 ## v4
 - Änderungen gehen nicht mehr verloren, wenn die App direkt danach geschlossen wird
 

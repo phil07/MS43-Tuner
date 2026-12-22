@@ -50,7 +50,7 @@ const loadBin = p => p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'appli
 
 test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
   const p = await open();
-  assert.match(await p.textContent('#pn2'), /Eingebaut.*v2\.9\.2 · 27 Patches/);
+  assert.match(await p.textContent('#pn2'), /Eingebaut v2\.9\.2 · 27 Patches/);
   assert.ok(!(await p.getAttribute('#o1', 'class'))?.includes('ok'), 'Kennfeld-XDF darf nicht als geladen gelten');
   assert.deepEqual(p.errs, []);
 });

@@ -1,107 +1,116 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0d12">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e0f11">
 <title>MS43 Tuner</title>
 <style>
-:root{--bg:#0b0d12;--p:#11141b;--p2:#171b24;--b:#242a37;--t:#e8eaf0;--m:#8a93a6;--a:#4cc2ff;--a2:#8b6cff;--ok:#3ddc97;--wa:#ffb547;--er:#ff5d6c;--mo:ui-monospace,Menlo,Consolas,monospace}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#18223d 0,transparent 65%),var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;gap:8px;align-items:center;padding:12px 14px;max-width:960px;margin:auto}
-.lg{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:800;letter-spacing:.1em}
-.lg i{width:4px;height:24px;border-radius:2px;background:linear-gradient(var(--a),var(--a2))}
-button,.fi{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--p2);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:42px}
-button:active{transform:translateY(1px)}
+:root{--bg:#0e0f11;--p:#121316;--p2:#17191c;--b:#282b30;--t:#ecedef;--m:#969ba4;--a:#8ab6e8;--a2:#d3bd93;--ok:#79c2a0;--wa:#deb06a;--er:#e58080;--ln:rgba(255,255,255,.07);--mo:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--ln)}
+header>div{display:flex;gap:2px;align-items:center;height:60px;padding:0 8px 0 18px;max-width:960px;margin:auto}
+h1{margin:0 auto 0 0;font-size:19px;font-weight:600;letter-spacing:-.01em}
+button,.fi{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;color:var(--t);border:1px solid var(--b);border-radius:10px;padding:8px 16px;font:inherit;font-size:14.5px;font-weight:500;cursor:pointer;min-height:44px;transition:background .15s,border-color .15s,color .15s}
+button:active,.fi:active{background:rgba(255,255,255,.06)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .fi input{display:none}
-main{max-width:960px;margin:auto;padding:0 12px 20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}main>*{min-width:0}
-.cd{background:linear-gradient(180deg,var(--p2),var(--p));border:1px solid var(--b);border-radius:18px;padding:16px;min-width:0}
-h2{margin:0 0 12px;font-size:17px;font-weight:700}
-h2 small{display:block;font-size:13px;font-weight:400;color:var(--m)}
-.hint{color:var(--m);font-size:13px}
+.pr{background:var(--t);border-color:var(--t);color:#131417;font-weight:600}.pr:active{background:#c9ccd1}
+.ic2{padding:0;width:44px;border:0}
+main{max-width:960px;margin:auto;padding:14px 12px 20px}
+.tp{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.tp>*{min-width:0}.tp[hidden]{display:none}.tp>div:empty{display:none}
+.cd{background:var(--p2);border-radius:14px;padding:20px 18px;min-width:0}
+h2{margin:0 0 16px;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+h2 small{display:block;font-size:13.5px;font-weight:400;color:var(--m);letter-spacing:0;margin-top:2px}
+h3{font-size:14px;font-weight:600;margin:24px 0 10px}
+.hint{color:var(--m);font-size:13.5px}
 #ob{display:grid;gap:10px}
-#ob label{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px dashed var(--b);border-radius:14px;cursor:pointer}
-#ob label b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--a);color:#06121b;flex:none}
-#ob label.ok{border-style:solid;border-color:var(--ok)}#ob label.ok b{background:var(--ok)}
-#ob span small{display:block;color:var(--m);font-size:12.5px}
-#stc{display:flex;gap:14px;align-items:center}
-#stc .ic{font-size:30px;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none;background:rgba(61,220,151,.12)}
-#stc.w .ic{background:rgba(255,181,71,.14)}#stc.e .ic{background:rgba(255,93,108,.15)}
-#stc b{font-size:17px}
-.wl div{padding:10px 12px;border-radius:10px;border-left:3px solid var(--m);margin:8px 0 0;background:rgba(255,255,255,.03);font-size:14px}
-.wl .e{border-color:var(--er);color:#ffc2c8}.wl .w{border-color:var(--wa);color:#ffe0ad}.wl .g{border-color:var(--ok)}.wl .m{color:var(--m)}
-#fav{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-#fav button{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:12px;min-height:84px;border-radius:14px;gap:3px;font-size:14px}
-#fav button.on{border-color:var(--a);background:rgba(76,194,255,.08)}
-#fav em{font-style:normal;font-size:12px;color:var(--m)}
-#fav .ch{font-size:11.5px;color:var(--ok)}
-.pr{background:linear-gradient(90deg,var(--a),var(--a2));border:0;color:#081018;font-weight:700;flex-wrap:wrap}
-#ex{display:none}.on-b #ex{display:flex}
+#ob label{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--b);border-radius:12px;cursor:pointer}
+#ob label b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--m);font-weight:500;font-size:14px;flex:none}
+#ob label.ok b{border-color:var(--ok);color:var(--ok)}
+#ob span small{display:block;color:var(--m);font-size:13px}
+#stc,.vd{display:flex;gap:14px;align-items:center}
+#stc .ic,.vd .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;border:1.5px solid currentColor;color:var(--ok)}
+#stc.w .ic,.vd.w .ic{color:var(--wa)}#stc.e .ic,.vd.e .ic{color:var(--er)}.vd.m .ic{color:var(--m)}
+#stc b,.vd b{font-size:16.5px;font-weight:600}
+.wl:not(:empty){margin-top:14px}.wl div{position:relative;padding:9px 0 9px 18px;font-size:14px;border-top:1px solid var(--ln)}
+.wl div::before{content:'';position:absolute;left:1px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--m)}
+.wl .e::before{background:var(--er)}.wl .w::before{background:var(--wa)}.wl .g::before{background:var(--ok)}.wl .e{color:#f0b4b4}.wl .m{color:var(--m)}
+#fav{margin:0 -18px -12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+#fav button{justify-content:flex-start;text-align:left;padding:13px 14px 13px 18px;border:0;border-top:1px solid var(--ln);border-radius:0;gap:12px;font-size:15px}
+#fav button>span{flex:1;min-width:0}#fav button b{font-weight:500;display:block}#fav button>.i{color:var(--m);width:18px}
+#fav button.on b{color:var(--a)}#fav em{font-style:normal;font-weight:400;font-size:13px;color:var(--m);display:block}
+#fav .ch{font-size:12.5px;font-weight:400;color:var(--a);flex:none}#fav>.hint{padding:0 18px 12px}
+#ex{display:none}.on-b #ex{display:flex}#exh{display:none}.on-b #exh{display:block}
 #hd>small{color:var(--m);font:12px var(--mo);word-break:break-all}
 .em{padding:28px 10px;text-align:center;color:var(--m)}
-#tb{overflow:auto;margin:12px 0}
-table{border-collapse:separate;border-spacing:2px;font:12px var(--mo);font-variant-numeric:tabular-nums}
-td{border-radius:5px;padding:8px;text-align:right;min-width:52px;cursor:pointer;color:#fff}
-td.h{background:none;color:var(--m);font-size:11px;cursor:default}td.hl{color:var(--wa);font-weight:700}
-td.s{outline:2px solid var(--a);outline-offset:-1px}
-td.u{box-shadow:inset 0 -3px var(--ok)}td.d{box-shadow:inset 0 -3px var(--er)}
-.st4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.st4 div{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:10px}
-.st4 small{display:block;font-size:12px;color:var(--m)}
-.st4 b{font:600 18px var(--mo)}
-.stp{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;margin:14px 0 6px}
-.stp button{font-size:24px;padding:0;min-height:52px;border-radius:14px}
-.stp div{text-align:center}.stp div b{font:700 26px var(--mo);color:var(--a)}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--er),var(--b) 50%,var(--ok));outline:none;margin:10px 0 14px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--t);border:4px solid var(--a)}
+#tb{overflow:auto;margin:14px -18px;padding:0 18px}
+table{border-collapse:separate;border-spacing:1px;font-size:12.5px}
+td{border-radius:3px;padding:9px 8px;text-align:right;min-width:50px;cursor:pointer;color:#fff}
+td.h{background:none;color:var(--m);font-size:11.5px;cursor:default}td.hl{color:var(--wa)}
+td.s{outline:2px solid #fff;outline-offset:-1px}
+td.u{box-shadow:inset 0 -4px #8fe3b8}td.d{box-shadow:inset 0 -4px #ff9d9d}
+.lg2{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--m);position:sticky;left:0;max-width:calc(100vw - 60px)}.lg2 span{display:inline-flex;align-items:center;gap:7px}.lg2 i{width:84px;height:8px;border-radius:4px}.lg2 .u,.lg2 .d{width:16px;height:4px;background:#8fe3b8}.lg2 .d{background:#ff9d9d}
+.st4{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 0}
+.st4 div{padding:0 6px 0 14px;border-left:1px solid var(--b);min-width:0}.st4 div:nth-child(3n+1){padding-left:0;border:0}
+.st4 small{display:block;font-size:12.5px;color:var(--m)}
+.st4 b{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.st4 b small{display:inline;font-size:12.5px;font-weight:400;letter-spacing:0}
+.stp{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;margin:20px 0 8px}
+.stp button{font-size:24px;font-weight:400;padding:0;min-height:52px}
+.stp div{text-align:center}.stp div b{font-size:28px;font-weight:600;letter-spacing:-.02em}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--er),var(--b) 50%,var(--ok));outline:none;margin:18px 0 20px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--t);border:0}
 input[type=checkbox]{accent-color:var(--a);width:20px;height:20px}
-input[type=text],input[type=number]{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:10px 12px;font:inherit;outline:none}
+input[type=text],input[type=number],select{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:10px 12px;font:inherit;outline:none;min-height:44px;min-width:0;max-width:100%}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--a)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-label.c{display:inline-flex;gap:8px;align-items:center;font-size:14px}
-details{border-top:1px solid var(--b);padding-top:10px;margin-top:12px}
-details.cd{border-top:1px solid var(--b);margin:0;padding:16px}
-summary{cursor:pointer;font-weight:600;list-style:none}summary::after{content:' ▾';color:var(--m)}
-.mn{position:relative;border:0;margin:0;padding:0}.mn summary{border:1px solid var(--b);border-radius:12px;padding:8px 14px;background:var(--p2)}.mn summary::after{content:''}
-.mn div{position:absolute;right:0;top:48px;z-index:9;display:grid;gap:6px;background:var(--p2);border:1px solid var(--b);border-radius:14px;padding:8px;min-width:200px}
-.ch2{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.ch2 button{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px}
+label.c{display:inline-flex;gap:10px;align-items:center;font-size:14.5px;min-height:44px}
+details{border-top:1px solid var(--ln);padding-top:4px;margin-top:16px}details[open]{padding-bottom:4px}
+details.cd{border:0;margin:0;padding:8px 18px}details.cd>details:first-of-type{margin-top:4px}
+summary{cursor:pointer;font-weight:500;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}summary::-webkit-details-marker{display:none}
+summary::after{content:'';width:8px;height:8px;border:solid var(--m);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translate(-2px,-2px);margin-right:4px;flex:none}details[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.mn{position:relative;border:0;margin:0;padding:0!important}.mn summary{width:44px;min-height:44px;justify-content:center}.mn summary::after{display:none}.mn summary .i{stroke-width:2.6}
+.mn>div{position:absolute;right:4px;top:50px;z-index:9;display:grid;background:#1f2226;border:1px solid var(--b);border-radius:12px;padding:6px;width:270px;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+.mn>div button,.mn>div .fi{border:0;justify-content:flex-start;padding:8px 12px;font-weight:400}.mn>div button .i,.mn>div .fi .i{color:var(--m)}
+#upv{padding:8px 12px 6px;border-top:1px solid var(--ln);margin-top:4px;font-size:12.5px}
+.ch2{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ch2 button{min-height:40px;padding:4px 14px;border-radius:99px;font-size:14px;font-weight:400}
 .ch2 button.on{border-color:var(--a);color:var(--a)}
+.sg{display:inline-flex;background:var(--p);border-radius:10px;padding:3px}
+.sg button{border:0;border-radius:8px;min-height:40px;padding:6px 14px;color:var(--m)}.sg button.on{background:#2a2d32;color:var(--t)}
 #list{max-height:55vh;overflow:auto}
-#list div{padding:9px 8px;border-radius:8px;cursor:pointer;font:12.5px var(--mo);word-break:break-all}
-#list div:hover{background:rgba(255,255,255,.04)}
-#list small{display:block;font:12px system-ui;color:var(--m)}
+#list div{padding:10px 0;border-top:1px solid var(--ln);cursor:pointer;font:12.5px var(--mo);word-break:break-all}
+#list small{display:block;font:12.5px system-ui;color:var(--m)}
 #dt{max-height:40vh;overflow:auto;margin-top:10px;font:12px var(--mo)}
-#dt>div{padding:6px 2px;border-bottom:1px solid var(--b)}
-footer{max-width:960px;margin:auto;padding:0 16px 24px;font-size:12px;color:var(--m)}
-header{position:sticky;top:0;z-index:20;background:rgba(11,13,18,.94)}.ic2{padding:0;width:44px;font-size:20px}button:disabled{opacity:.35;cursor:default}
-.mn summary{min-height:42px;display:flex;align-items:center}.ch2 button{min-height:40px}main details>summary{min-height:40px;align-content:center}
-.tp{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.tp>*{min-width:0}.tp[hidden]{display:none}.tp>div:empty{display:none}
+#dt>div{padding:6px 2px;border-bottom:1px solid var(--ln)}
 #ed{scroll-margin-top:72px}#stc{scroll-margin-top:90px}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:21;background:rgba(17,20,27,.97);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
-#nav>div{display:flex;max-width:960px;margin:auto}#nav button{flex:1;min-width:0;flex-direction:column;gap:1px;border:0;background:none;border-radius:0;padding:7px 2px;min-height:58px;font-size:11.5px;color:var(--m);position:relative}
-#nav button span{font-size:20px;line-height:1.2;filter:grayscale(1) opacity(.7)}#nav button.on{color:var(--a);font-weight:600}#nav button.on span{filter:none}#nav button.on::before{content:'';position:absolute;top:0;width:36px;height:3px;border-radius:0 0 3px 3px;background:var(--a)}
-#wb{width:100%;justify-content:flex-start;text-align:left;border-color:var(--wa)}#wb.e{border-color:var(--er)}#wb[hidden]{display:none}
-#to{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:auto;padding:11px 14px;border-radius:12px;background:#2b3243;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}#to.on{opacity:1}
-footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--p2);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+#nav>div{display:flex;max-width:960px;margin:auto}#nav button{flex:1;min-width:0;flex-direction:column;gap:4px;border:0;border-radius:0;padding:8px 2px;min-height:62px;font-size:12px;font-weight:400;color:var(--m)}
+#nav .i{width:23px;height:23px;stroke-width:1.5}#nav button.on{color:var(--t);font-weight:500}#nav button.on .i{color:var(--a);stroke-width:1.8}
+#wb{width:100%;justify-content:flex-start;text-align:left;margin-bottom:12px;color:var(--wa);border-color:rgba(222,176,106,.4)}#wb.e{color:var(--er);border-color:rgba(229,128,128,.45)}#wb[hidden]{display:none}
+#to{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:auto;padding:13px 16px;border-radius:10px;background:#2b2e33;font-size:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}#to.on{opacity:1}
+footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<header><div class="lg"><i></i>MS43·TUNER</div>
-<button id="un" class="ic2" aria-label="Rückgängig" title="Rückgängig" disabled>↶</button><button id="re" class="ic2" aria-label="Wiederholen" title="Wiederholen" disabled>↷</button>
-<details class="mn"><summary aria-label="Menü">⋯</summary><div>
-<label class="fi">📄 Andere XDF<input type="file" id="fx" accept="*/*"></label>
-<label class="fi">💾 Andere BIN<input type="file" id="fb" accept="*/*"></label>
-<button id="ck">Dateien erneut prüfen</button><button id="ra">Alle Änderungen verwerfen</button><button id="cl">Gespeichertes löschen</button><button id="upc">⬇ Nach Updates suchen</button><div class="hint" id="upv" style="position:static;display:block;border:0;padding:4px 8px;min-width:0;background:none"></div></div></details></header>
+<header><div><h1 id="ht">MS43 Tuner</h1>
+<button id="un" class="ic2" aria-label="Rückgängig" title="Rückgängig" disabled><i data-ic="undo"></i></button><button id="re" class="ic2" aria-label="Wiederholen" title="Wiederholen" disabled><i data-ic="redo"></i></button>
+<details class="mn"><summary aria-label="Menü"><i data-ic="more"></i></summary><div>
+<label class="fi"><i data-ic="file"></i>Andere XDF laden<input type="file" id="fx" accept="*/*"></label>
+<label class="fi"><i data-ic="file"></i>Andere BIN laden<input type="file" id="fb" accept="*/*"></label>
+<button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Alle Änderungen verwerfen</button><button id="cl"><i data-ic="trash"></i>Gespeichertes löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button><div class="hint" id="upv"></div></div></details></div></header>
 <main>
-<section class="cd" id="obc"><h2>Los geht's <small>Zwei Dateien wählen – sie bleiben danach gespeichert.</small></h2>
+<section class="cd" id="obc"><h2>Dateien laden <small>Beide Dateien bleiben auf dem Gerät gespeichert.</small></h2>
 <div id="ob"><label for="fx" id="o1"><b>1</b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label>
 <label for="fb" id="o2"><b>2</b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label></div></section>
-<section class="cd"><div id="stc"><div class="ic">✓</div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="wl" id="wn"></div><button id="ex" class="pr" style="width:100%;margin-top:14px">💾 Fertige BIN speichern <small style="font-weight:400;display:block;width:100%">Checksummen werden automatisch korrigiert</small></button></section>
-<section class="cd" id="vsc"><h2>✨ Vorschlag für deinen M54B30 <small>Sanft und sicher – nur mit Super Plus 98</small></h2>
-<div class="wl"><div class="g">Zündung 98 Oktan: +1,5° früher bei 2500–4500 U/min und hoher Last (ab 400 mg/Hub)</div><div class="g">Vollgas-Anreicherung: etwas fetter (λ 0,88) bei 2000–4500 U/min – Motor läuft kühler</div></div>
-<div class="row" style="margin-top:12px"><button id="va" class="pr">✨ Vorschlag anwenden</button><button id="vu">↺ Zurücknehmen</button></div>
+<section class="cd" id="ssc"><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="wl" id="wn"></div><button id="ex" class="pr" style="width:100%;margin-top:16px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
+<section class="cd" id="vsc"><h2>Vorschlag für den M54B30 <small>Zurückhaltende Anpassung für Super Plus 98</small></h2>
+<div class="wl"><div>Zündung 98 Oktan: +1,5° früher bei 2500–4500 U/min und hoher Last (ab 400 mg/Hub)</div><div>Vollgas-Anreicherung: etwas fetter (λ 0,88) bei 2000–4500 U/min – Motor läuft kühler</div></div>
+<div class="row" style="margin-top:12px"><button id="va" class="pr">Anwenden</button><button id="vu">Zurücknehmen</button></div>
 <div class="hint" style="margin-top:8px">Erwartung: nur wenige PS mehr. Danach mit INPA oder einem Logger die Klopfrücknahme bei Vollgas prüfen – nimmt sie mehr als 1–2° zurück, den Vorschlag wieder zurücknehmen.</div></section>
 <div id="x4"></div>
-<section class="cd"><h2>Die wichtigsten Kennfelder <small>Antippen zum Ansehen und Ändern</small></h2><div id="fav"></div></section>
+<section class="cd"><h2>Wichtige Kennfelder <small>Zum Ansehen und Ändern antippen</small></h2><div id="fav"></div></section>
 <section class="cd" id="ed"><div id="hd"></div><div id="tb"></div><div id="pn"></div></section>
 <div id="x2"></div>
 <div id="x3"></div>
-<details class="cd"><summary>🔧 Profi-Bereich: alle Kennfelder, Vergleich, Checksummen</summary>
+<details class="cd"><summary>Alle Kennfelder, Vergleich, Checksummen</summary>
 <details open><summary>Alle Kennfelder durchsuchen</summary>
 <input id="fl" type="text" placeholder="Suchen (Name oder Beschreibung) …" style="width:100%;margin-top:10px">
 <div class="ch2" id="qc"><button data-q="" class="on">Alle</button><button data-q="iga">Zündung</button><button data-q="ti_|inject">Einspritzung</button><button data-q="cam_sp|vanos|camshaft">VANOS</button><button data-q="lam">Lambda</button><button data-q="knk|knock">Klopfen</button></div>
@@ -111,9 +120,10 @@ footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <details id="ckd"><summary>Checksummen</summary><div class="wl" id="cw"></div></details>
 </details>
 </main>
-<footer>⚠ Simulation und Analyse, kein Ersatz für Prüfstand. Vor dem Flashen die gespeicherte BIN zusätzlich mit mscoder oder MS4x Flasher prüfen. Mehr Zündung nur mit Super Plus (98 Oktan). Änderungen an Abgaswerten können die Betriebserlaubnis betreffen.</footer>
-<script src="version.js"></script><script src="store.js"></script>
+<footer>Simulation und Analyse, kein Ersatz für Prüfstand. Vor dem Flashen die gespeicherte BIN zusätzlich mit mscoder oder MS4x Flasher prüfen. Mehr Zündung nur mit Super Plus (98 Oktan). Änderungen an Abgaswerten können die Betriebserlaubnis betreffen.</footer>
+<script src="icons.js"></script><script src="version.js"></script><script src="store.js"></script>
 <script>
+document.querySelectorAll('[data-ic]').forEach(e=>e.outerHTML=I(e.dataset.ic));
 const $=i=>document.getElementById(i),K='ms43v2_';
 let LK={},DLE=false,DSG=false;const LT=400,LU='mg/stk';let O=null,W=null,base=0,XB=0,DBY=2,maps=[],cur=null,sel=-1,DR=null,kb='',kx='';
 const FAV=[['ip_iga_ron_98_pl_ivvt__n__maf','Zündung · Super Plus 98','Zündzeitpunkt. Früher = mehr Leistung, aber Klopfgefahr.'],['ip_iga_ron_91_pl_ivvt__n__maf','Zündung · Normal 91','Zündzeitpunkt bei schlechtem Sprit (Klopfen erkannt).'],['ip_iga_tco_1_pl_ivvt__n__maf','Zündung · kalter Motor','Zündzeitpunkt in der Warmlaufphase.'],['ip_ti_fl__n','Vollgas-Anreicherung','Extra-Sprit bei Vollgas. Weniger = magerer = heißer.'],['ip_cam_sp_tco_2_in_fl__n','VANOS Einlass · Vollgas','Einlass-Nockenwelle, warmer Motor.'],['ip_cam_sp_tco_2_ex_fl__n','VANOS Auslass · Vollgas','Auslass-Nockenwelle, warmer Motor.'],['ip_cam_sp_tco_2_in_pl__n__maf_iv','VANOS Einlass · Teillast','Einlass-Nockenwelle im Alltag.'],['ip_cam_sp_tco_2_ex_pl__n__maf_iv','VANOS Auslass · Teillast','Auslass-Nockenwelle im Alltag.']];
@@ -137,9 +147,9 @@ try{const C=fix(W),n=FN.replace(/\.bin$/i,'')+'_mod_cks.bin';sv(new Blob([C],{ty
 const cv4=(x)=>x.c.z===4?x.v?.toString(16).toUpperCase().padStart(8,'0'):x.v?.toString(16).toUpperCase().padStart(4,'0');
 function ckui(){if(!O)return'';if(!ver(O))return'<div class="m">Checksummen-Korrektur nur bei 512-KB-BIN mit Software 430069 / 43X001 möglich.</div>';
 const A=check(O),B=check(W),oo=A.every(x=>x.ok),ww=B.every(x=>x.ok);
-return(oo?'<div class="g">Original-BIN: alle 5 Checksummen gültig ✓</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
+return(oo?'<div class="g">Original-BIN: alle 5 Checksummen gültig</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
 `<div class="${ww?'g':'w'}">Arbeitsstand: ${ww?'alle gültig':'muss beim Speichern korrigiert werden'}</div>`+
-'<table style="margin-top:8px;font-size:11.5px">'+B.map(x=>`<tr><td class="h" style="text-align:left">${x.ok?'✓':'✗'} ${x.c.n}</td><td class="h">${hx(x.c.o)}</td><td class="h">${x.e?esc(x.e):cv4(x)}</td></tr>`).join('')+'</table><div class="m">Algorithmus nach mscoder (MIT): CRC16/ARC und 32-Bit-Wortsummen, Little-Endian, Bereiche und Startwerte aus den Tabellen der BIN.</div>'}
+'<table style="margin-top:8px;font-size:11.5px">'+B.map(x=>`<tr><td class="h" style="text-align:left">${x.c.n}: ${x.ok?'gültig':'falsch'}</td><td class="h">${hx(x.c.o)}</td><td class="h">${x.e?esc(x.e):cv4(x)}</td></tr>`).join('')+'</table><div class="m">Algorithmus nach mscoder (MIT): CRC16/ARC und 32-Bit-Wortsummen, Little-Endian, Bereiche und Startwerte aus den Tabellen der BIN.</div>'}
 let toT;const st=m=>{$('st').textContent=m;if(window.TAB&&TAB!=='s'){const t=$('to');t.textContent=m;t.classList.add('on');clearTimeout(toT);toT=setTimeout(()=>t.classList.remove('on'),3500)}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const fmt=v=>isFinite(v)?String(+v.toFixed(Math.abs(v)<1?3:2)):'–';
@@ -203,26 +213,28 @@ const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
 const fv=m=>FAV.find(f=>f[0]===m.t);
 function ui(){const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok?'none':'';$('vsc').style.display=ok&&VS.every(v=>maps.some(m=>m.t===v.t))?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
-$('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><b>${l}</b><em>${h}</em>${c?`<span class="ch">● ${c} Werte geändert</span>`:''}</button>`}).join(''):'<div class="hint">Erscheint, sobald beide Dateien geladen sind.</div>';draw()}
+$('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald beide Dateien geladen sind.</div>';draw()}
 function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
 const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
 $('cnt').textContent=L.length+' Treffer';
 $('list').innerHTML=L.slice(0,400).map(([m,i])=>`<div data-i="${i}">${esc(m.t)} · ${m.r}×${m.c}<small>${esc(m.d)}</small></div>`).join('')}
-function heat(t){return`hsl(${215-190*t} 55% ${17+15*t}%)`}
+/* Farbskala mit fester Bedeutung: blau = niedrigster, grün/gelb = mittlerer, rot = höchster Wert des Kennfelds */
+const HS=[[0,212,42,30],[.35,165,36,27],[.6,82,36,28],[.8,38,56,33],[1,6,52,40]];
+function heat(t){t=Math.max(0,Math.min(1,t));let i=1;while(i<HS.length-1&&t>HS[i][0])i++;const a=HS[i-1],b=HS[i],k=(t-a[0])/(b[0]-a[0]),m=n=>(a[n]+(b[n]-a[n])*k).toFixed(1);return`hsl(${m(1)} ${m(2)}% ${m(3)}%)`}
 function redrawTb(){const m=cur;if(!m||!O)return $('tb').innerHTML='';
 const n=m.r*m.c,V=[];let lo=1/0,hi=-1/0;for(let i=0;i<n;i++){const v=P(W,m,i);V.push(v);if(isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
 let h='<table><tr><td class="h"></td>';for(let c=0;c<m.c;c++){const v=lab(m.X,c);h+=`<td class="h${m.X.u==LU&&v>=LT?' hl':''}">${fa(v)}</td>`}h+='</tr>';
 for(let r=0;r<m.r;r++){const v=lab(m.Y,r);h+=`<tr><td class="h${m.Y.u==LU&&v>=LT?' hl':''}">${fa(v)}</td>`;
 for(let c=0;c<m.c;c++){const i=r*m.c+c,p=V[i],d=p-P(O,m,i),t=hi>lo?(p-lo)/(hi-lo):.5;
 h+=`<td data-i="${i}" style="background:${heat(isFinite(t)?t:0)}" class="${i===sel?'s':''} ${d>1e-6?'u':d<-1e-6?'d':''}">${fmt(p)}</td>`}h+='</tr>'}
-const ax=a=>a.u?` ${a.u==LU?'Last mg/Hub':a.u==='rpm'?'Drehzahl U/min':a.u}`:'';$('tb').innerHTML=h+'</table>'+(m.r*m.c>1?`<div class="hint" style="margin-top:6px;position:sticky;left:0">Spalten:${ax(m.X)||' –'} · Zeilen:${ax(m.Y)||' –'}${m.X.u==LU||m.Y.u==LU?` · <span style="color:var(--wa)">orange</span> = hohe Last ab ${LT} mg/Hub`:''}</div>`:'')}
+const ax=a=>a.u?` ${a.u==LU?'Last mg/Hub':a.u==='rpm'?'Drehzahl U/min':a.u}`:'';$('tb').innerHTML=h+'</table>'+(m.r*m.c>1?`<div class="lg2"><span>${fmt(lo)}<i style="background:linear-gradient(90deg,${[0,.2,.4,.6,.8,1].map(heat).join()})"></i>${fmt(hi)}</span><span><i class="u"></i>erhöht</span><span><i class="d"></i>verringert</span></div><div class="hint" style="margin-top:6px;position:sticky;left:0">Spalten:${ax(m.X)||' –'} · Zeilen:${ax(m.Y)||' –'}${m.X.u==LU||m.Y.u==LU?` · <span style="color:var(--wa)">orange</span> = hohe Last ab ${LT} mg/Hub`:''}</div>`:'')}
 const sg=v=>(v>0?'+':'')+fmt(v);
 function tiles(){const m=cur,i=sel>=0?sel:0,p=P(W,m,i),o=P(O,m,i);return`<div class="st4"><div><small>Jetzt</small><b id="tv">${fmt(p)}</b></div><div><small>Original</small><b>${fmt(o)}</b></div><div><small>Änderung</small><b id="td">${sg(p-o)}</b></div></div>`}
 function pnl(){const m=cur;if(!m||!O)return $('pn').innerHTML='';
 const one=m.r*m.c===1;if(one)sel=0;
-if(sel<0)return $('pn').innerHTML=`<div class="em" style="padding:12px">👆 Tippe auf ein Feld in der Tabelle, um es zu ändern.</div>`;
+if(sel<0)return $('pn').innerHTML=`<div class="em" style="padding:12px">Zum Ändern ein Feld in der Tabelle antippen.</div>`;
 const o0=P(O,m,sel),sp=+spn(m,o0).toPrecision(3),dv=Math.max(-sp,Math.min(sp,P(W,m,sel)-o0))||0;
-$('pn').innerHTML=`${tiles()}<div class="stp"><button id="mi" aria-label="Weniger">−</button><div><small class="hint">Änderung zum Original</small><br><b id="dv">${sg(dv)}</b></div><button id="pu" aria-label="Mehr">+</button></div><input type="range" id="dl" min="${-sp}" max="${sp}" step="${res(m)}" value="${dv}"><div class="row">${one?'':'<label class="c"><input type="checkbox" id="al"'+(AE?' checked':'')+'> ganzes Kennfeld gleich ändern</label>'}<button id="rs">↺ Zurücksetzen</button></div><details><summary class="hint">Technische Details</summary><div class="hint" style="font-family:var(--mo);margin-top:6px">Zeile ${fa(lab(m.Y,Math.floor(sel/m.c)))} · Spalte ${fa(lab(m.X,sel%m.c))} · Raw 0x<span id="tr">${rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase()}</span> · Adresse ${hx(off(m,sel)+base)} · ${m.b*8}-bit</div></details>`}
+$('pn').innerHTML=`${tiles()}<div class="stp"><button id="mi" aria-label="Weniger">−</button><div><small class="hint">Änderung zum Original</small><br><b id="dv">${sg(dv)}</b></div><button id="pu" aria-label="Mehr">+</button></div><input type="range" id="dl" min="${-sp}" max="${sp}" step="${res(m)}" value="${dv}"><div class="row">${one?'':'<label class="c"><input type="checkbox" id="al"'+(AE?' checked':'')+'> ganzes Kennfeld gleich ändern</label>'}<button id="rs">Kennfeld zurücksetzen</button></div><details><summary class="hint">Technische Details</summary><div class="hint" style="font-family:var(--mo);margin-top:6px">Zeile ${fa(lab(m.Y,Math.floor(sel/m.c)))} · Spalte ${fa(lab(m.X,sel%m.c))} · Raw 0x<span id="tr">${rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase()}</span> · Adresse ${hx(off(m,sel)+base)} · ${m.b*8}-bit</div></details>`}
 function delta(d){const m=cur;if(!m||!O||sel<0)return;const all=$('al')?.checked,ids=all?[...Array(m.r*m.c).keys()]:[sel];
 for(const i of ids){const v=inv(m,P(O,m,i)+d);if(isFinite(v))setRaw(m,i,v)}
 const p=P(W,m,sel),o=P(O,m,sel);$('tv').textContent=fmt(p);$('td').textContent=sg(p-o);$('dv').textContent=sg(p-o);if($('tr'))$('tr').textContent=rv(W,off(m,sel),m.b,m.le).toString(16).toUpperCase();redrawTb();warns()}
@@ -237,8 +249,8 @@ if(/iga/i.test(m.t)){const tl=hasL?` bei hoher Last (ab ${LT} mg/Hub)`:'';if(hv>
 else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas – Motor läuft magerer und heißer.`]);
 else o.push(['g',`${L}: ${ch} Werte geändert.`])}
 $('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
-$('stc').className=lv;$('stc').querySelector('.ic').textContent=lv=='e'?'⛔':lv=='w'?'⚠️':'✓';
-$('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':n?'Alles im grünen Bereich':'Original – nichts geändert';
+$('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
+$('sth').textContent=!O?'Noch keine Dateien':lv=='e'?'Kritisch – so nicht fahren':lv=='w'?'Achtung – bitte prüfen':n?'Alles in Ordnung':'Original – nichts geändert';
 $('st').textContent=O?(n?n+' Kennfeld(er) geändert':'Noch nichts geändert'):'';
 $('wn').innerHTML=o.map(([c,t])=>`<div class="${c}">${esc(t)}</div>`).join('');
 if($('ckd').open)$('cw').innerHTML=ckui()}
