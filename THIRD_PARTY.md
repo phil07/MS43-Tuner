@@ -51,7 +51,7 @@ am Programmcode der Software 430069 nachgeprüft. Schwellen der Gemisch-Lernwert
 
 Eigene Umsetzung in `app/egs.js`, ohne übernommenen Quellcode und ohne übernommene Texte. Die Fakten stammen aus:
 [GS860x Adaption Tool](https://github.com/DanielF1978/GS860x-Adaption-Tool) von @Daniel_F. (Lage, Aufteilung und Grenzen der Adaptionen, Speicher-Kennungen, Löschbefehl; am Fahrzeug getestet) und
-[gs860-5hp19](https://github.com/therudywolf/gs860-5hp19) von rudywolf (Befehlstabelle mit Fehlerspeicher lesen/löschen, Statuspaket 0B 03, Beispielrahmen im Test). Das GS860x Adaption Tool steht unter PolyForm Noncommercial 1.0.0,
+[gs860-5hp19](https://github.com/therudywolf/gs860-5hp19) von rudywolf (Befehlstabelle mit Fehlerspeicher lesen/löschen, Statuspaket 0B 03, Beispielrahmen im Test; für `app/getriebe.js` außerdem Aufbau und Bedeutung der Schalt- und Wandlertabellen, Checksummen und Prüfregeln). Das GS860x Adaption Tool steht unter PolyForm Noncommercial 1.0.0,
 sein Code ist deshalb nicht enthalten. Aufbau und Nummern des Fehlerspeichers: veröffentlichte INPA-Ausdrucke und BMW-Reparaturanleitung.
 
 ## Kennfeld-Definition für 430069 (MS4X, GPL-3.0)

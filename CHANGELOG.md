@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v29
+- Neu unter Patches: Automatikgetriebe abstimmen. Schaltpunkte und Wandlerkupplung in der BIN des Getriebesteuergeräts ändern, für ZF 5HP19 mit GS8.60.4 oder GS8.60.0
+- Hochschalten und Zurückschalten früher oder später stellen, getrennt für D und S. Jeder Schaltpunkt lässt sich auch einzeln ändern, in Schritten von etwa 1,2 km/h
+- Wandler früher oder später schließen
+- Die App verhindert Pendeln, Überdrehen und zu niedrige Drehzahlen und korrigiert die Checksumme. Schaltdrücke bleiben unangetastet
+- Noch nicht am echten Auto getestet
+
 ## v28
 - Neu: Cockpit. Sechs große Anzeigen, frei wählbar, mit Warnfarben für Öl, Kühlmittel, Klopfen und Batterie. Unter Diagnose → Live-Daten → Cockpit
 - Neu: Kennfeld live. Laufen Live-Daten, zeigt der Editor bei Kennfeldern mit Drehzahl und Last das Feld, in dem der Motor gerade arbeitet
