@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v37
+- Fahrt: Ist eine Getriebe-BIN geöffnet, schaltet die Automatik in „Probefahrt“ und „Selbst fahren“ nach deren Schaltpunkten, Wandler-Werten und Schaltzeiten, wahlweise in D oder S
+- Bei Vollgas zeigt die Probefahrt die Zeit von 0 auf 100 mit deiner Abstimmung und mit dem Original-Getriebe
+
 ## v36
 - Andere Steuergeräte mit eigener XDF: zum Beispiel GS20 (XDF von MS4X, 828 Kennfelder) oder Diesel mit 512-KB-BIN lassen sich ansehen, vergleichen, ändern und speichern
 - Bei unbekannter Software korrigiert die App keine Checksumme. Das steht groß im Hinweis und im Dateinamen

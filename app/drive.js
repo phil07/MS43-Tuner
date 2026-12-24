@@ -44,7 +44,8 @@ function schritt(dt){const at=FAHRT.gb==='AT',i=z.gi+1,ll=L(z.gi);z.t+=dt;if(z.m
 const steht=z.v<.3,halt=steht&&br>.3&&gas>.1;z.lc=false;let ziel;
 if(halt&&!at){/* Kupplung getreten: Motor dreht frei */const f=M.punkt(z.n,gas),lim=LIM.lc&&z.v*3.6<=LIM.lv?Math.min(LIM.lc,LIM.h[0]):LIM.h[0];
 if(z.n>=lim)z.cut=true;else if(z.n<lim-(LIM.lc?100:LIM.hy))z.cut=false;z.lc=LIM.lc>0&&z.n>lim-400;z.o=f;z.T=z.cut?-M.brems(z.n):f.T;z.n=Math.max(700,Math.min(lim+60,z.n+z.T/.22*9.549*dt));z.v=0;z.F=0;return}
-if(at){const lock=z.gi>=2&&(gas<.4||gas>.9);ziel=Math.max(ll*(lock?1:1.15),700+1600*gas)}
+const G=at?FAHRT.getr():null;if(G){z.wk=G.wandler(z.gi,ll/g.r[z.gi],gas,z.wk||0);ziel=Math.max(ll*[1.15,1.03,1][z.wk],700+1600*gas)}
+else if(at){const lock=z.gi>=2&&(gas<.4||gas>.9);ziel=Math.max(ll*(lock?1:1.15),700+1600*gas)}
 else ziel=z.gi===0||ll<900?Math.max(ll,gas>.02?Math.min(1100+2400*gas,LIM.s[i]-300):750):ll;
 z.n+=(ziel-z.n)*Math.min(1,dt/(z.sh>0?.09:.06));
 const n=z.n;
@@ -64,7 +65,8 @@ const mr=(g.MS*(1.03+.0014*(g.r[z.gi]*g.FD)**2)+g.rot)*g.c.q[g.a],Fb=br*g.MS*9.4
 z.v=Math.max(0,z.v+(F-(z.v>0||F>Fr?Fr:F>0?F:0)-Fb)/mr*dt);
 if(v0===0&&z.v>0){z.t0=z.t;z.t100=z.t200=0}if(z.t0!=null){if(!z.t100&&z.v*3.6>=100)z.t100=z.t-z.t0;if(!z.t200&&z.v*3.6>=200)z.t200=z.t-z.t0}
 z.vm=Math.max(z.vm,z.v*3.6);z.cd-=dt;
-if(au&&z.sh<=0&&z.cd<=0){const l=at?Math.max(L(z.gi),z.gi<2?z.n:0):L(z.gi),j=z.gi,ho=gas>.95?LIM.s[i]-60:Math.min(at?1900+3900*gas:2200+3800*gas,LIM.s[i]-100);
+if(au&&G&&z.sh<=0&&z.cd<=0){const j=z.gi,l=L(j),no=l/g.r[j];if(j<4&&gas>.02&&(G.hoch(j,no,gas)||z.n>=LIM.s[i]-60)){const f=G.zeit(j,l,T,G.O);schalte(1);z.sh*=f}else if(j>0&&(G.runter(j,no,gas)||(gas<=.02&&l<1000))&&l*g.r[j-1]/g.r[j]<LIM.s[j]-200)schalte(-1)}
+else if(au&&!G&&z.sh<=0&&z.cd<=0){const l=at?Math.max(L(z.gi),z.gi<2?z.n:0):L(z.gi),j=z.gi,ho=gas>.95?LIM.s[i]-60:Math.min(at?1900+3900*gas:2200+3800*gas,LIM.s[i]-100);
 const zug=(gi,n)=>M.punkt(n,gas).T*g.r[gi];
 if(j<4&&gas>.02&&(l>=ho||gas>.95&&l>5000&&zug(j+1,l*g.r[j+1]/g.r[j])>zug(j,l)))schalte(1);
 else if(j>0){const nn=l*g.r[j-1]/g.r[j],gr=Math.min(LIM.s[j]-600,gas>.95?5600:2200+3800*gas-500);if(l<1150||(l<1200+2600*gas&&nn<gr))schalte(-1)}}}
@@ -75,7 +77,7 @@ x.fillStyle='#969ba4';x.textAlign='center';for(const n of HF){const a=A(n);x.fil
 x.fillStyle='#eceef1';x.font='500 46px Inter,system-ui';x.fillText((z.v*3.6).toFixed(0),cx,cy+6);x.font='12px Inter,system-ui';x.fillStyle='#969ba4';x.fillText('km/h',cx,cy+24);
 x.font='500 20px Inter,system-ui';x.fillStyle='#eceef1';x.fillText(z.sh>0?'·':(z.gi+1)+'. Gang',cx,cy+54);x.font='12px Inter,system-ui';x.fillStyle='#969ba4';x.fillText(Math.round(z.n/10)*10+' U/min',cx,cy+72);x.textAlign='left'}
 const de=(v,n=0)=>(Math.abs(v)<.5*10**-n?0:v).toFixed(n).replace('.',','),ti=(k,v,u='')=>`<div><small>${k}</small><b>${v} <small>${u}</small></b></div>`;
-function status(){const o=z.o,S=[];if(z.msg)S.push(['w',z.msg]);if(z.lc)S.push(['w','Launch Control']);if(z.cut)S.push(['e','Begrenzer hart']);else if(z.weich)S.push(['w','Begrenzer weich']);if(z.vcut)S.push(['e','Tempobegrenzer hart']);else if(z.vweich)S.push(['w','Tempobegrenzer']);
+function status(){const o=z.o,S=[];if(z.msg)S.push(['w',z.msg]);if(z.lc)S.push(['w','Launch Control']);if(FAHRT.gb==='AT'&&z.v>1&&z.wk!=null&&FAHRT.getr())S.push(['','Wandler '+['offen','schlupft','zu'][z.wk]]);if(z.cut)S.push(['e','Begrenzer hart']);else if(z.weich)S.push(['w','Begrenzer weich']);if(z.vcut)S.push(['e','Tempobegrenzer hart']);else if(z.vweich)S.push(['w','Tempobegrenzer']);
 if(o){if(z.schub)S.push(['','Schubabschaltung']);else if(o.voll||o.fett)S.push(['','Volllast']);else if(gas>.02)S.push(['','Teillast']);if(gas>.02&&!z.schub&&!z.cut&&o.spaeter>.3)S.push(o.mehr?['w','Mehr Zündung wirkt mit Super 95 nicht']:['','Super 95: Zündung '+de(o.spaeter,1)+'° später']);if(o.g>3&&o.l>LT)S.push(['w','Klopfgefahr']);if(o.fett&&o.lam>.95&&gas>.5)S.push(['e','Zu mager'])}
 if(!S.length)S.push(['','Bereit']);const t=S.map(([c,t])=>`<span class="${c}">${esc(t)}</span>`).join('');if(el('dst').innerHTML!==t)el('dst').innerHTML=t;
 const aus=z.schub||z.cut||z.vcut,b=o&&gas>.02&&!aus&&z.sh<=0?M.orig(z.n,gas):null,d=b?o.T-b.T:0;

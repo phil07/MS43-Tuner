@@ -9,7 +9,7 @@ canvas{width:100%;display:block;margin:18px 0 10px}
 document.head.append(cs);
 const host=document.getElementById('x2')||document.querySelector('main'),sec=document.createElement('div');sec.style.cssText='display:grid;gap:14px';
 sec.innerHTML=`<section class="cd"><h2>Auto und Sprit <small id="sfz"></small></h2>
-<div class="lb">Getriebe</div><div class="sg wd" id="gb"><button data-g="MT">Schaltgetriebe</button><button data-g="AT">Automatik</button></div>
+<div class="lb">Getriebe</div><div class="sg wd" id="gb"><button data-g="MT">Schaltgetriebe</button><button data-g="AT">Automatik</button></div><div id="sgt" style="display:none"><div class="lb">Automatik schaltet nach</div><div class="sg wd" id="sgq"><button data-q="n">Meine BIN</button><button data-q="o">Original</button></div><div class="sg wd" id="sgp" style="margin-top:8px"><button data-p="D">D</button><button data-p="S">S (Sport)</button></div></div><div class="hint" id="sgh" style="margin-top:8px;display:none">Öffne unter Patches → Automatikgetriebe deine Getriebe-BIN. Dann schaltet die Automatik hier so, wie du sie abgestimmt hast.</div>
 <div class="lb">Felgen<span id="sfr"></span></div><div class="sg wd" id="sf"></div>
 <div class="lb">Sprit</div><div class="sg wd" id="so"><button data-o="95">Super 95</button><button data-o="98">Plus 98</button><button data-o="102">102 Oktan</button></div><div class="hint" id="soh" style="margin-top:10px"></div></section>
 <section class="cd"><h2>Leistung und Drehmoment <small>Vollgas, gestrichelt das Original</small></h2>
@@ -69,7 +69,7 @@ const FZ={M54B30:{n:'530i',fd:[2.93,3.46],m:1690,v:[250,244],s:[7.1,7.6],q:[0.92
 M52TUB25:{n:'523i',fd:[3.15,3.46],m:1630,v:[228,226],s:[8.5,9.6],q:[0.93,0.93],e:1},M52TUB20:{n:'520i',fd:[3.46,3.46],m:1615,v:[220,210],s:[10.2,11.2],q:[0.9,0.904],e:1}};
 /* Reifen hinten (treiben an): Durchmesser mm, Mehrgewicht je Rad kg gegenüber 16 Zoll, Rollwiderstand */
 const FE=[{z:15,n:'225/60 R15',d:651,m:-1.5,f:1},{z:16,n:'225/55 R16',d:654,m:0,f:1},{z:17,n:'235/45 R17',d:643,m:2,f:1.02},{z:18,n:'265/35 R18 hinten',d:643,m:5,f:1.06},{z:19,n:'275/30 R19 hinten',d:648,m:7,f:1.08}];
-let gb='MT',fz=16;const KS='ms43v2_sim';try{const x=JSON.parse(localStorage[KS]||'{}');if(GB0(x.g))gb=x.g;if(FE.some(f=>f.z===x.f))fz=x.f;if([95,98,102].includes(x.o))OK=x.o}catch(e){}
+let gb='MT',fz=16,gq='n',gp='D';const KS='ms43v2_sim';try{const x=JSON.parse(localStorage[KS]||'{}');if(GB0(x.g))gb=x.g;if(FE.some(f=>f.z===x.f))fz=x.f;if([95,98,102].includes(x.o))OK=x.o}catch(e){}
 function GB0(g){return g==='MT'||g==='AT'}
 const GB={MT:{r:[4.21,2.49,1.66,1.24,1],e:.9,st:.35},AT:{r:[3.67,2,1.41,1,.74],e:.88,st:.25,up:[[1900,6200],[2000,6200],[2100,6200],[2200,6200]],dn:[[1100,3800],[1300,4300],[1500,4800],[1700,5000]]}};
 const kon=(t,B)=>{const m=fm(t);const v=m&&B?P(B,m,m.r*m.c-1):NaN;return isFinite(v)&&v>0?v:null};
@@ -86,8 +86,10 @@ function abgleich0(g){const e=(O&&engine())||ENG[0],key=e.n+g;if(CA[key])return 
 function auto(g,B,z=fz){const w=wagen(g,B,z);w.cA=abgleich(g);return w}
 const tgt=(k,t)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0]){const[a,x]=k[i-1],[b,y]=k[i];return x+(y-x)*(t-a)/(b-a)}return k[k.length-1][1]};
 const lp=(a,p)=>a[0]+(a[1]-a[0])*p;
-function sim(pid,gbn){const pr=PR[pid],g=auto(gbn,W||O),{FD,RW,MS}=g,T=prep(),dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
-let v=(pr.v0||0)/3.6,gi=0,sh=0,cd=0,tc=pr.cold?20:90,I=0,t100=0,ruhe=0;
+/* Schaltlogik aus der Getriebe-BIN; alt = Original erzwingen */
+const getr=(g,alt)=>g==='AT'&&window.GTFAHRT?GTFAHRT(gp,alt||gq==='o'):null;
+function sim(pid,gbn,G=getr(gbn)){const pr=PR[pid],g=auto(gbn,W||O),{FD,RW,MS}=g,T=prep(),dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
+let v=(pr.v0||0)/3.6,gi=0,sh=0,cd=0,tc=pr.cold?20:90,I=0,t100=0,ruhe=0,wk=0;
 const zug=(gr,n)=>tb(n)*at(T,n).f*g.r[gr]*(n>g.s?Math.max(0,(g.h-n)/(g.h-g.s)):1);
 const lk=gr=>v/(2*Math.PI*RW)*60*g.r[gr]*FD;
 if(v>0)while(gi<4&&lk(gi+1)>(pr.full?1800:2000))gi++;
@@ -97,6 +99,7 @@ const Fres=Fr(g,v);
 if(pr.full)ped=1;else if(vt<.3&&v<.5){ped=0;Fb=v>0?MS*3:0;I=0}
 else{const e=vt-v;if(e<-1){ped=0;Fb=MS*Math.min(4,-e*1.2);I=0}else{I=Math.max(-5,Math.min(5,I+e*dt));const ff=Fres*RW/(FD*g.r[gi]*g.e*250);ped=Math.max(0,Math.min(1,ff+.28*e+.05*I))}}
 if(gbn==='MT')rpm=pr.full&&gi===0?Math.max(L,Math.min(3500,g.s-300)):L<1100?(ped>0?Math.max(L,1100+1400*ped):750):L;
+else if(G){wk=G.wandler(gi,L/g.r[gi],ped,wk);rpm=Math.max(L*[1.15,1.03,1][wk],700+1600*ped)}
 else{const lock=gi>=2&&(ped<.4||pr.full);rpm=Math.max(L*(lock?1:1.15),700+1600*ped)}
 rpm=Math.min(rpm,g.h);
 const e=at(T,rpm),wf=Math.max(0,Math.min(1,(ped-.6)/.4)),f=1+(e.f-1)*wf;
@@ -114,12 +117,13 @@ if(sh<=0){const L2=lk(gi);
 /* Vollgas: schalten, wenn der nächste Gang mehr schiebt, spätestens am Begrenzer */
 const nx=pr.full&&gi<4&&L2>5000&&zug(gi+1,L2*g.r[gi+1]/g.r[gi])>zug(gi,L2);
 if(gbn==='MT'){if(gi<4&&(pr.full?nx||L2>=g.s-50:L2>Math.min(2300+3800*ped,g.s-50))){gi++;sh=pr.full?.22:g.st;ev.push(k)}else if(gi>0&&(L2<1300||(ped>.9&&L2<3500&&L2*g.r[gi-1]/g.r[gi]<Math.min(5600,g.s-600)))){gi--;sh=g.st;ev.push(k)}}
-else if(cd<=0){if(gi<4&&(pr.full?(nx||rpm>=g.s-60)&&(gi<3||tb(L2*g.r[4]/g.r[3])*g.r[4]*FD*g.e/RW>Fres):rpm>lp(g.up[gi],ped)||rpm>=g.s-100)){gi++;sh=g.st;cd=1.5;ev.push(k)}else if(gi>0&&L2<lp(g.dn[gi-1],ped)&&L2*g.r[gi-1]/g.r[gi]*1.15<Math.min(g.s-400,lp(g.up[gi-1],ped)-700)){gi--;sh=g.st;cd=1.5;ev.push(k)}}}cd-=dt;
+else if(G&&cd<=0){const no=L2/g.r[gi];if(gi<4&&(G.hoch(gi,no,ped)||rpm>=g.s-60)){sh=g.st*G.zeit(gi,L2,Te,G.O);gi++;cd=.9;ev.push(k)}else if(gi>0&&G.runter(gi,no,ped)&&L2*g.r[gi-1]/g.r[gi]<g.s-200){gi--;sh=g.st;cd=.9;ev.push(k)}}
+else if(!G&&cd<=0){if(gi<4&&(pr.full?(nx||rpm>=g.s-60)&&(gi<3||tb(L2*g.r[4]/g.r[3])*g.r[4]*FD*g.e/RW>Fres):rpm>lp(g.up[gi],ped)||rpm>=g.s-100)){gi++;sh=g.st;cd=1.5;ev.push(k)}else if(gi>0&&L2<lp(g.dn[gi-1],ped)&&L2*g.r[gi-1]/g.r[gi]*1.15<Math.min(g.s-400,lp(g.up[gi-1],ped)-700)){gi--;sh=g.st;cd=1.5;ev.push(k)}}}cd-=dt;
 let l=ped>.75?e.lt:1;if(pr.cold&&tc<60)l=Math.min(l,.9+.1*(tc-20)/40);
 const ig=e.g*wf,fl=ped>.75,kn=fl&&ig>(OK>98?4.5:3),ma=fl&&l>.95,cr=fl&&(l>1||ig>6);
 out.push({v:v*3.6,rpm,gi,ped,l,kw:Math.max(0,Te)*rpm/9549,ld:ped>.02?120+480*ped*tb(rpm)/300:90,s:cr?2:(kn||ma)?1:0,kn,ma,cr});
 if(pr.full){ruhe=t>12&&sh<=0&&(v-v1)/dt<.02?ruhe+dt:0;if(ruhe>2)break}}
-return{out,ev,pr:{...pr,d:(out.length-1)*dt},gbn,g,t100,vm:vmax(g,T,'f')*3.6,vm0:vmax({...g,...grenz(gbn)},T,'f0')*3.6}}
+return{out,ev,G,pr:{...pr,d:(out.length-1)*dt},gbn,g,t100,vm:vmax(g,T,'f')*3.6,vm0:vmax({...g,...grenz(gbn)},T,'f0')*3.6}}
 const grenz=g=>{const w=wagen(g,O,fz);return{h:w.h,s:w.s,vl:w.vl}};
 function edges(A,key){let n=0,p=0;for(const o of A){if(o[key]&&!p)n++;p=o[key]}return n}
 function show(S){const A=S.out,n=A.length,[x,w,h]=cv($('tc'),240),p={l:8,r:8,t:10,b:18};
@@ -131,7 +135,7 @@ ln(x,A.map(o=>o.v),X,Yr(0,mv),'#a4a8af',1.2,[3,3]);ln(x,A.map(o=>o.ld),X,Yr(0,80
 x.fillStyle='#969ba4';const d=S.pr.d;for(let s=0;s<=d;s+=d>150?60:d>60?30:10)x.fillText(s+' s',X(s/d*(n-1))-(s?12:0),h-5);
 const ls=A.map(o=>o.l),av=ls.reduce((a,b)=>a+b,0)/n,f=v=>v.toFixed(3);
 const c1=S.g.c,a1=S.g.a,dez=(v,n=1)=>(Math.round(v*10+1e-6)/10).toFixed(n).replace('.',',');
-$('ss').innerHTML=(S.pr.full?tile('Höchsttempo',`${S.vm.toFixed(0)} <small>km/h<br>Werk ${c1.v[a1]}</small>`)+tile('0–100 km/h',`${S.t100?dez(S.t100):'–'} <small>s<br>Werk ${dez(c1.s[a1])}</small>`):tile('Schnellster Moment',`${Math.max(...A.map(o=>o.v)).toFixed(0)} <small>km/h</small>`))+tile('Max. Leistung',`${Math.max(...A.map(o=>o.kw)).toFixed(0)} <small>kW</small>`)+tile('Gemisch Ø',`λ ${f(av)}`)+tile('Schaltungen',S.ev.length)+tile('Max. Last',`${Math.max(...A.map(o=>o.ld)).toFixed(0)} <small>mg</small>`)+tile('λ min/max',`<small>${f(Math.min(...ls))} / ${f(Math.max(...ls))}</small>`);
+$('ss').innerHTML=(S.pr.full?tile('Höchsttempo',`${S.vm.toFixed(0)} <small>km/h<br>Werk ${c1.v[a1]}</small>`)+tile('0–100 km/h',`${S.t100?dez(S.t100):'–'} <small>s<br>${S.G&&S.G.neu&&gq==='n'?'Original-Getriebe '+dez(sim(pf,'AT',getr('AT',1)).t100):'Werk '+dez(c1.s[a1])}</small>`):tile('Schnellster Moment',`${Math.max(...A.map(o=>o.v)).toFixed(0)} <small>km/h</small>`))+tile('Max. Leistung',`${Math.max(...A.map(o=>o.kw)).toFixed(0)} <small>kW</small>`)+tile('Gemisch Ø',`λ ${f(av)}`)+tile('Schaltungen',S.ev.length)+tile('Max. Last',`${Math.max(...A.map(o=>o.ld)).toFixed(0)} <small>mg</small>`)+tile('λ min/max',`<small>${f(Math.min(...ls))} / ${f(Math.max(...ls))}</small>`);
 const pc=pcurve(),wl=[],c=edges(A,'cr'),m=edges(A,'ma'),k=edges(A,'kn');
 if(c)wl.push(['e',`${c}× kritisch: zu mager (λ > 1,00) oder viel zu früh gezündet unter Last.`]);
 if(m)wl.push(['w',`${m}× zu mager bei Vollgas (λ > 0,95) – Motor wird heiß.`]);
@@ -147,12 +151,13 @@ const lv=wl.some(x=>x[0]=='e')?'e':wl.some(x=>x[0]=='w')?'w':'';$('sv').innerHTM
 let pf='st',last=null;
 const HO={95:'Vom Werk zugelassen. Das Steuergerät nimmt Zündung zurück, dadurch etwas weniger Leistung. Mehr Zündung in der Abstimmung bringt damit nichts.',98:'Dafür nennt BMW die Leistung. Grundlage der Serien-Kennfelder.',102:'Mit Serien-Zündung keine Mehrleistung, das Steuergerät stellt nicht früher als sein Kennfeld. Bei mehr Zündung gibt es mehr Abstand zum Klopfen.'};
 function wahl(){const e=(O&&engine())||ENG[0],f=FE.find(x=>x.z===fz);$('sfz').textContent='E39 '+FZ[e.n].n+' Limousine, Motor '+e.n+(FZ[e.n].e?' · Fahrwerte angenähert':'')+(KAL?' · auf dein Auto abgeglichen':'');$('sfr').textContent=f.n;$('sf').innerHTML=FE.map(x=>`<button data-f="${x.z}"${x.z===fz?' class="on"':''}>${x.z}″</button>`).join('');
-$('gb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.g===gb));$('so').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.o===OK));$('soh').textContent=HO[OK]}
+$('gb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.g===gb));{const G=gb==='AT'&&window.GTFAHRT?.(gp);$('sgt').style.display=G?'':'none';$('sgh').style.display=gb==='AT'&&!G?'':'none';$('sgq').style.display=G&&G.neu?'':'none';$('sgq').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.q===gq));$('sgp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.p===gp))}$('so').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.o===OK));$('soh').textContent=HO[OK]}
 const neu=()=>{try{localStorage[KS]=JSON.stringify({g:gb,f:fz,o:OK})}catch(e){}window.messNeu?.();wahl();pcurve();run();window.driveNeu?.()};
 $('gb').onclick=e=>{const b=e.target.closest('button');if(b){gb=b.dataset.g;neu()}};$('sf').onclick=e=>{const b=e.target.closest('button');if(b){fz=+b.dataset.f;neu()}};$('so').onclick=e=>{const b=e.target.closest('button');if(b){OK=+b.dataset.o;neu()}};
+$('sgt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q)gq=b.dataset.q;else gp=b.dataset.p;neu()};
 const run=()=>{last=sim(pf,gb);show(last)};
 /* für „Selbst fahren“ (drive.js) */
-window.FAHRT={sec,tb,Fr,upm,cv,kon,wagen:()=>auto(gb,W||O),motor:()=>O&&W?MOTOR.bau(W,OK,tb):null,get gb(){return gb},get fz(){return fz},ln,grid,
+window.FAHRT={sec,getr:()=>getr(gb),tb,Fr,upm,cv,kon,wagen:()=>auto(gb,W||O),motor:()=>O&&W?MOTOR.bau(W,OK,tb):null,get gb(){return gb},get fz(){return fz},ln,grid,
 /* für Messfahrten: Auto ohne BIN-Grenzen und ohne Abgleich, Vollgasmoment laut Rechnung */
 auto(g,z){const k=KAL;KAL=null;try{return auto(g,null,z)}finally{KAL=k}},set kal(k){KAL=k},
 serie(){const M=O?MOTOR.bau(O,OK,tbW):null;return n=>M?M.punkt(n,1).T:tbW(n)},jetzt(){const M=O&&W?MOTOR.bau(W,OK,tbW):null;return n=>M?M.punkt(n,1).T:tbW(n)},
@@ -161,6 +166,6 @@ $('go').onclick=run;$('sp').onclick=e=>{const b=e.target.closest('button');if(!b
 const _w=warns;window.warns=function(){_w();if(!window.TAB||TAB==='f')try{window.messNeu?.();wahl();pcurve();window.driveNeu?.()}catch(e){}};
 addEventListener('resize',()=>{if(TAB!=='f')return;wahl();pcurve();if(last)run()});
 wahl();pcurve();READY.then(()=>{wahl();run()});
-window.simTest=(g,f,o,p)=>{const a=[gb,fz,OK];gb=g;fz=f;OK=o;const S=sim(p||'vl',g);[gb,fz,OK]=a;return{vm:S.vm,vm0:S.vm0,t100:S.t100,vEnde:S.out.at(-1).v,gang:S.out.at(-1).gi+1,rpm:S.out.at(-1).rpm,kw:Math.max(...S.out.map(o=>o.kw)),d:S.pr.d,cA:S.g.cA,h:S.g.h,s:S.g.s,vl:S.g.vl}};
+window.simTest=(g,f,o,p,q)=>{const a=[gb,fz,OK];gb=g;fz=f;OK=o;const S=sim(p||'vl',g,q===undefined?getr(g):q);[gb,fz,OK]=a;return{ev:S.ev.map(i=>[S.out[i].gi+1,Math.round(S.out[i].rpm)]),vm:S.vm,vm0:S.vm0,t100:S.t100,vEnde:S.out.at(-1).v,gang:S.out.at(-1).gi+1,rpm:S.out.at(-1).rpm,kw:Math.max(...S.out.map(o=>o.kw)),d:S.pr.d,cA:S.g.cA,h:S.g.h,s:S.g.s,vl:S.g.vl}};
 console.log('ms43_sim2.js v'+V2+' geladen');
 })();
