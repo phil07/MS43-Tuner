@@ -1,6 +1,6 @@
 /* MS43 Sim: OBD-Diagnose über ELM327-Dongle (Bluetooth, Bluetooth LE, WLAN). Verbindung nur in der Android-App. */
 (()=>{
-const A=window.MS43OBD,D=window.MS43DTC,$=id=>document.getElementById(id),KK='ms43v2_obd';
+let A=window.MS43OBD,demo=null;const D=window.MS43DTC,$=id=>document.getElementById(id),KK='ms43v2_obd';
 const cs=document.createElement('style');cs.textContent=`
 #odc .sg{margin:0 0 14px}#odc .row+.hint,#odc .hint+.row{margin-top:12px!important}#oin{margin:18px 0!important}#oin b{font-size:15px}
 .odl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.odl button{justify-content:space-between;width:100%;text-align:left}
@@ -28,7 +28,8 @@ else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></
 <div class="sg" id="ot"><button data-t="bt">Bluetooth</button><button data-t="ble">Bluetooth LE</button><button data-t="wifi">WLAN</button></div>
 <div id="op"></div>
 <div class="ost" id="ost"><i></i><span>Nicht verbunden</span></div>
-<div class="row"><button class="pr" id="oc">Verbinden</button><button id="ox" style="display:none">Trennen</button></div>
+<div class="row"><button class="pr" id="oc">Verbinden</button><button id="ox" style="display:none">Trennen</button><button id="odm">Ohne Auto ausprobieren</button></div>
+<div id="odz" style="display:none;margin-top:10px"><div class="hint" style="margin-bottom:8px"><b>Demo mit ausgedachten Werten.</b> Probiere alles aus, es kann nichts passieren und nichts wird gespeichert. Der Motor läuft auf Knopfdruck:</div><div class="sg wd" id="odt"><button data-m="aus" class="on">Zündung an</button><button data-m="leer">Leerlauf</button><button data-m="fahrt">Fahrt</button></div></div>
 <div class="st4" id="oin" style="margin-top:10px;display:none"></div>
 <div id="omain" style="display:none">
 <h3 id="oh3">Fehlerspeicher DME</h3>
@@ -55,7 +56,7 @@ $('oq').oninput=e=>{const v=e.target.value.trim();$('oqr').innerHTML=/^[PCBU]?[0
 if(!A)return;
 // ---- Zustand
 let S={t:'bt',a:'',n:'',h:'192.168.0.10',p:35000};try{Object.assign(S,JSON.parse(localStorage.getItem(KK)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KK,JSON.stringify(S))}catch(e){}};
+const save=()=>{if(demo)return;try{localStorage.setItem(KK,JSON.stringify(S))}catch(e){}};
 let N=0,P={},mode='',proto='',busy=Promise.resolve(),LOG=[],live=false,rec=null,baud=9600,CL=null,lastCsv='',SUP=null,scanL=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let leise=false;const lg=s=>{if(leise)return;LOG.push(new Date().toLocaleTimeString()+' '+s);if(LOG.length>600)LOG.shift();const e=$('olg');if(e&&e.closest('details').open){e.textContent=LOG.slice(-150).join('\n');e.scrollTop=1e9}};
@@ -111,15 +112,19 @@ const wechsel=t=>{if(t===S.t)return;if($('oc').style.display==='none')$('ox').on
 $('ot').onclick=e=>{const b=e.target.closest('button');if(b)wechsel(b.dataset.t)};
 $('og').onclick=e=>{const b=e.target.closest('button');if(b)wechsel(b.dataset.g==='elm'?S.te||'bt':b.dataset.g)};
 // ---- Verbinden
+/* Demo: Schnittstelle vorübergehend austauschen, danach alles zurück. Gespeicherte Einstellungen bleiben unberührt. */
+$('odm').onclick=()=>{if(demo)return;demo={A,t:S.t};A=window.DEMO((t,d)=>{if(demo)OBD.ev(t,d)});window.DEMOAN=true;S.t='usb';mode='';baud=9600;CL=null;$('odm').style.display='none';$('odz').style.display='';$('op').style.display=$('og').style.display=$('ot').style.display='none';[...$('odt').children].forEach(b=>b.classList.toggle('on',b.dataset.m==='aus'));state({s:'connecting'});A.connect()};
+$('odt').onclick=e=>{const b=e.target.closest('button');if(!b||!demo)return;A.zustand(b.dataset.m);[...$('odt').children].forEach(x=>x.classList.toggle('on',x===b))};
+function demoAus(){if(!demo)return;A=demo.A;S.t=demo.t;demo=null;window.DEMOAN=false;$('odm').style.display='';$('odz').style.display='none';$('op').style.display=$('og').style.display='';panel()}
 $('oc').onclick=()=>{if(S.t==='usb'){mode='';baud=9600;CL=null;A.connect('usb','',0);return}
  if(S.t!=='wifi'&&!adr()){msg('er','Bitte erst ein Gerät auswählen');return}
  if(S.t!=='wifi'&&!A.perm()){A.askPerm();return}
  mode='';proto='';SUP=null;baud=9600;CL=null;A.connect(S.t,S.t==='wifi'?S.h:adr(),S.t==='wifi'?S.p:0)};
-$('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else stopLive();A.close();state({s:'closed',m:''})};
-function state(d){const on=d.s==='open';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
+$('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else stopLive();A.close();state({s:'closed',m:''});demoAus()};
+function state(d){const on=d.s==='open';$('odm').style.display=d.s==='closed'&&!demo?'':'none';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B&&!istM42?'':'none';$('olh').style.display=$('olt').style.display=B&&istM42?'none':'';MC.neu();MO.neu();$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B&&!istM42?'':'none';$('olh').style.display=$('olt').style.display=B&&istM42?'none':'';MC.neu();MO.neu();$('obi').style.display=B&&!demo?'':'none';$('ekk').style.display=demo?'none':'';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -133,7 +138,7 @@ async function initB(){msg('cn','Frage die Motorsteuerung …');let id;baud=9600
  try{id=await dq('00')}catch(e){if(S.t==='usb'){baud=125000;try{id=await dq('00');await dq(DS2.SLOW)}finally{baud=9600}}else{A.useLline(true);id=await dq('00')}}
  const t=String.fromCharCode(...id).replace(/[^\x20-\x7e]/g,'').trim();mode='ds2';CL=DS2.LV;
  msg('cn','Erkenne Steuergeräte …');const E=await erkenne();
- info([['Motorsteuerung',E.m||'nicht erkannt'],['Getriebe',E.g||'keine Antwort'],['DME-Teilenummer',t.slice(0,7)||'?'],['Anschluss',S.t==='usb'?'Kabel':'Bluetooth']]);msg('ok','Verbunden mit der Motorsteuerung')}
+ info([['Motorsteuerung',E.m||'nicht erkannt'],['Getriebe',E.g||'keine Antwort'],['DME-Teilenummer',t.slice(0,7)||'?'],['Anschluss',demo?'Demo':S.t==='usb'?'Kabel':'Bluetooth']]);msg('ok',demo?'Demo läuft':'Verbunden mit der Motorsteuerung')}
 /* Nur lesen: Software-Kennung der Motorsteuerung (MS42 04:8042, MS43 07:0042) und Speicher-Kennungen des Getriebes. Scheitert etwas, bleibt die Verbindung trotzdem bestehen. */
 let istM42=false;
 async function erkenne(){const E={m:'',g:''};istM42=false;
@@ -155,7 +160,7 @@ async function mObd(){if(mode==='obd')return;msg('cn','Suche OBD-Protokoll (bis 
  msg('ok','Verbunden · OBD')}
 function sup(h,base){for(let i=0;i<32;i++)if(parseInt(h.substr(i>>2,1),16)>>(3-(i&3))&1)SUP.add(base+i+1)}
 // ---- Fehler lesen
-function bericht(L,ex){lastRep=['MS43 Tuner · Diagnosebericht',new Date().toLocaleString('de-DE'),'',...L,'',ex||''].join('\n');return'<button id="orp" style="margin-top:10px">'+I('save')+'Bericht speichern</button>'}
+function bericht(L,ex){lastRep=['MS43 Tuner · Diagnosebericht'+(demo?' · DEMO, ausgedachte Werte':''),new Date().toLocaleString('de-DE'),'',...L,'',ex||''].join('\n');return'<button id="orp" style="margin-top:10px">'+I('save')+'Bericht speichern</button>'}
 let lastRep='';const repBtn=()=>{if($('orp'))$('orp').onclick=()=>window.sv?.(new Blob([lastRep],{type:'text/plain'}),'ms43_diagnose_'+new Date().toISOString().slice(0,10)+'.txt')};
 /* BMW-Fehlerspeicher */
 /* MS42 hat einen anderen Speicheraufbau; die Kennung entscheidet, welcher Weg gilt */
