@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v28
+- Neu: Cockpit. Sechs große Anzeigen, frei wählbar, mit Warnfarben für Öl, Kühlmittel, Klopfen und Batterie. Unter Diagnose → Live-Daten → Cockpit
+- Neu: Kennfeld live. Laufen Live-Daten, zeigt der Editor bei Kennfeldern mit Drehzahl und Last das Feld, in dem der Motor gerade arbeitet
+- Neu: Luftmassenmesser-Abgleich unter Fahrt. Wertet eine Aufzeichnung aus und passt die Kennlinie an. Bei Hinweisen auf einen Defekt rät die App davon ab
+- Neu: Übrige Steuergeräte auslesen, zum Beispiel ABS/DSC, Airbag, Kombiinstrument, Klima und Licht
+
 ## v27
 - Live-Daten über BMW-Diagnose gehen jetzt auch ohne Patch, mit der Original-Software: Drehzahl, Last, Zündwinkel je Zylinder, VANOS, Lambda, Temperaturen, Luftdruck und mehr
 - Neu: Motor-Check. Liest die Gemisch-Lernwerte und erklärt sie, zum Beispiel Verdacht auf Falschluft, Luftmassenmesser oder Benzindruck

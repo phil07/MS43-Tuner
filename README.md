@@ -46,6 +46,9 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |
 | **Automatikgetriebe** | Adaptionen des ZF 5HP19 (GS8.60.4, GS8.60.0) lesen, erklären und zurücksetzen, Fehlerspeicher lesen und löschen, Live-Werte. Über K+DCAN-Kabel oder Deep-OBD-Stecker |
+| **Cockpit und Kennfeld live** | Sechs große Anzeigen mit Warnfarben, dazu das gerade gefahrene Feld im Kennfeld |
+| **Luftmassenmesser-Abgleich** | Korrektur der Kennlinie aus einer Aufzeichnung, mit Prüfung auf Defekte |
+| **Übrige Steuergeräte** | Fehlerspeicher von ABS/DSC, Airbag, Kombiinstrument, Klima, Licht und mehr lesen |
 | **Motor-Check** | Gemisch-Lernwerte mit Erklärung, Laufruhe je Zylinder, VANOS-Verstellzeiten, Bauteile einzeln ansteuern, Lernwerte zurücksetzen |
 | **BMW-Diagnose (DS2)** | Wie INPA: BMW-Fehlerspeicher der Motorsteuerung mit Häufigkeit und Zustand, schnelle Messwerte mit Klopfrücknahme je Zylinder, direkt ins Klopf-Log. Über K+DCAN-Kabel (USB, OTG-Adapter) oder Bluetooth-Stecker mit [Deep-OBD-Firmware](https://github.com/uholeschak/ediabaslib/blob/master/docs/Replacement_firmware_for_ELM327.md) |
 

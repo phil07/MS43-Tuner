@@ -37,10 +37,11 @@ else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></
 <div id="ofl"></div>
 <div id="obi" style="display:none"><h3>BIN auslesen</h3><div class="row"><button id="obl">Kennfelder auslesen (64 KB)</button></div><div class="hint" style="margin-top:6px">Sichert die Kennfelder aus dem Steuergerät. Es wird nur gelesen, nichts geschrieben. Zündung an, Motor aus, Bildschirm anlassen. Dauer: mit Kabel meist unter 1 Minute, über Bluetooth einige Minuten.</div><div id="obr"></div></div>
 <h3>Live-Daten</h3>
-<div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button></div>
+<div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button><button id="olc" disabled>Cockpit</button></div>
 <div class="st4" id="olt" style="margin-top:10px"></div>
 <div id="omb" style="display:none"></div>
 <div id="ogb" style="display:none"></div>
+<div id="odb" style="display:none"></div>
 </div>
 ${lk}
 <details id="egh" style="margin-top:10px;display:none"><summary class="hint">Getriebe: frühere Auslesungen</summary><div class="odl" id="egi"></div><div id="egj"></div><button id="egc" style="margin-top:10px">${I('trash')}Liste löschen</button></details>
@@ -118,7 +119,7 @@ $('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else
 function state(d){const on=d.s==='open';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('omb').style.display=B?'':'none';MC.neu();$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('omb').style.display=$('odb').style.display=B?'':'none';MC.neu();MO.neu();$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -193,6 +194,7 @@ async function op(f,ziel='ofl'){opErr=false;const bs=[...document.querySelectorA
  try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$(ziel).innerHTML=e.hint?`<div class="dtc e"${e.knopf?' data-k':''}><div class="dt">${esc(e.message)}</div><div class="du">${esc(e.hint)}</div></div>`:`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
 const G=window.EGSUI({q:gq,op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
+const MO=window.MODULUI({q:async(ad,p)=>{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);if(baud!==9600)throw new Error('Leitung noch belegt');dmeT=Date.now();try{return await dq(p,700,ad,2)}finally{dmeT=Date.now()-60}},op,stop:()=>stopLive(),offen:()=>A.isOpen(),esc});
 const MC=window.DMEUI({q:(p,to,mal)=>dq(p,to,0x12,mal||3),op,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
@@ -201,7 +203,7 @@ const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',
  [0x03,'Lambdaregelung','',b=>({1:'wartet (kalt)',2:'aktiv',4:'aus (Last)',8:'aus (Fehler)',16:'aktiv (Sonde gestört)'})[b[0]]||'–',0],
  [0x06,'Kurzz.-Trim B1','%',b=>(b[0]-128)*100/128,1],[0x07,'Langz.-Trim B1','%',b=>(b[0]-128)*100/128,1],[0x08,'Kurzz.-Trim B2','%',b=>(b[0]-128)*100/128,1],[0x09,'Langz.-Trim B2','%',b=>(b[0]-128)*100/128,1]];
 let V={};
-function tiles(){const L=CL||LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':typeof V[p[0]]==='string'?V[p[0]]:V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
+function tiles(){if(live)window.LIVEWERT?.(V,CL||LV.filter(p=>!SUP||SUP.has(p[0])));$('olc').disabled=!live;const L=CL||LV.filter(p=>!SUP||SUP.has(p[0]));let t=L.map(p=>`<div><small>${p[1]}</small><b>${V[p[0]]==null?'–':typeof V[p[0]]==='string'?V[p[0]]:V[p[0]].toFixed(p[4])}<small> ${p[2]}</small></b></div>`).join('');
  if(!CL&&V[0x10]!=null&&V[0x0C]>300)t+=`<div><small>Füllung</small><b>${Math.round(V[0x10]*20000/V[0x0C])}<small> mg/Hub</small></b></div>`;
  if(live&&HZ)t+=`<div><small>Aktualisierung</small><b>${HZ.toFixed(1)}<small> pro s</small></b></div>`;
  if(rec)t+=`<div><small>Aufnahme</small><b>${rec.length}<small> Zeilen</small></b></div>`;$('olt').innerHTML=t}
@@ -218,7 +220,7 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   /* Drehzahl kommt zuerst: Zeitpunkt vom Anfang der Runde */if(rec&&ok)rec.push([t0,...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
 let slowP=null;
-async function stopLive(){live=false;G.aus();if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
+async function stopLive(){if(live)window.LIVEWERT?.(null);live=false;$('olc').disabled=true;G.aus();if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
  if(baud!==9600&&A.isOpen()){slowP=slowP||dq(DS2.SLOW).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function schnell(){if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}}
@@ -252,12 +254,13 @@ async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{
   const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(10)}}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;
  const C=CL||LV,L=['Zeit (s);'+C.map(p=>p[1]+' ('+p[2]+')').join(';')+(CL?'':';Füllung (mg/Hub)')].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(3),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
- lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<div class="row" style="margin-top:12px"><button id="okm" class="pr">Als Messfahrt auswerten</button>'+(CL&&CL.some(p=>p[0]==='k0')?'<button id="okl">Im Klopf-Log auswerten</button>':'')+'</div></div>';$('okm').onclick=()=>window.MESS(lastCsv,'Aufnahme vom Auto');
+ lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<div class="row" style="margin-top:12px"><button id="okm" class="pr">Als Messfahrt auswerten</button>'+(CL&&CL.some(p=>p[0]==='k0')?'<button id="okl">Im Klopf-Log auswerten</button>':'')+(CL?'<button id="okf">Für Luftmassenmesser</button>':'')+'</div></div>';$('okm').onclick=()=>window.MESS(lastCsv,'Aufnahme vom Auto');if($('okf'))$('okf').onclick=()=>window.LMFAHRT(lastCsv);
  if($('okl'))$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()};
  window.sv?.(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')}
 $('olv').onclick=()=>{if(live){stopLive();return}
  if(isB()){op(startB).then(()=>{if(opErr)return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML=S.t==='usb'&&baud===9600?'<div class="hint" style="margin:10px 0">Langsame Übertragung. Für volle Geschwindigkeit bei Zündung an und stehendem Motor auf Start tippen, danach den Motor starten.</div>':'';tiles();loopB()});return}
  op(async()=>{await mObd()}).then(()=>{if(mode!=='obd')return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML='';tiles();loop()})};
+$('olc').onclick=()=>window.cockpitAuf();
 $('olr').onclick=()=>{if(!rec){rec=[];$('olr').textContent='Aufnahme speichern'}else saveRec()};
 // ---- Terminal
 $('ots').onclick=()=>{const c=$('otc').value.trim();if(!c)return;$('otc').value='';if(!A.isOpen()){lg('# nicht verbunden');return}run(()=>isB()?dq(c.replace(/\s/g,'')).then(b=>lg('= '+b.map(x=>x.toString(16).padStart(2,'0')).join(' '))):raw(c,6000)).catch(e=>lg('# '+e.message))};

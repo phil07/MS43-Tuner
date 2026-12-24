@@ -360,7 +360,8 @@ const dme = () => {
     useLline(x) { E.log.push('LLINE'); E.lAn = x; }, connect(t, a) { E.typ = t; E.adr = a; setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); },
     // Getriebe: RAM, Fehlerspeicher (19 Bytes je Fehler), Status; Löschbefehl setzt alles außer den Kennungen auf 0
     ds2a(id, ad, p, baud) { const G = E.gt; E.glog = E.glog || []; E.glog.push(p + '@' + baud); let t = null, e; const f = (st, d = []) => { const x = [ad, d.length + 4, st, ...d]; return hex([...x, x.reduce((a, b) => a ^ b)]); };
-      if (!G || ad !== 0x32 || baud !== 9600 || G.taub) e = 'Zeitüberschreitung';
+      if (ad !== 0x32 && E.mod?.[ad] && baud === 9600) t = p === '00' ? f(0xA0, [1, 2, 3]) : p === '04' ? E.mod[ad] === 'nein' ? f(0xB0) : f(0xA0, E.mod[ad]) : f(0xFF);
+      else if (!G || ad !== 0x32 || baud !== 9600 || G.taub) e = 'Zeitüberschreitung';
       else if (p === '00') t = f(0xA0, [0x01, 0x42, 0x36]);
       else if (p === '04') t = f(0xA0, G.F);
       else if (p === '0B03') t = f(0xA0, G.S);
@@ -771,4 +772,34 @@ test('VANOS-Test und Laufruhe: Bedingungen, Messung, Vergleich, immer beendet', 
   await p.click('#ovt'); await text('ovo', 'etwas Gas geben'); await drehe(p, 1300); await text('ovo', 'VANOS verstellt'); assert.match(await p.textContent('#ovo'), /Heute250 ms220 ms310 ms220 ms/); assert.deepEqual(await p.evaluate(() => E.log.filter(x => x.startsWith('22'))), ['22A0A046@9600', '22A13678@9600']);
   await p.evaluate(() => { E.vt = 5; }); await p.click('#ovt'); await text('ovo', 'vom Steuergerät beendet'); assert.ok(await p.evaluate(() => E.log.includes('23A0@9600'))); await p.evaluate(() => { E.vt = 0; }); await p.click('#ovt'); await p.waitForFunction(() => ovo.querySelectorAll('tr').length === 3, null, { timeout: 15000 });
   await p.click('#omr'); await text('omo', 'Leerlauf laufen'); await drehe(p, 700); await p.click('#omr'); await text('omo', 'läuft gleichmäßig'); await p.evaluate(() => { E.au[2] = 7; E.lu[2] = 900; }); await p.click('#omr'); await text('omo', 'Zylinder 3 auffällig.*zählt Aussetzer'); assert.equal(await p.evaluate(() => E.log.filter(x => x.startsWith('2305')).length), 2); assert.deepEqual(p.errs, []);
+});
+
+test('Cockpit und Kennfeld live: Werte, Warnstufen, Auswahl bleibt, Cursor im richtigen Feld', async () => {
+  ein = true; try {
+  const p = await open(dme); await loadBin(p); await p.evaluate(() => { E.patch = false; }); await bmw(p, 'usb'); assert.ok(await p.isDisabled('#olc')); await drehe(p, 3000); await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); await p.click('#olc');
+  await p.waitForFunction(() => /3000/.test(ckg.textContent)); const t = await p.textContent('#ckg'); assert.match(t, /Öl · °C87warm/); assert.match(t, /Klopfen max\. · °3,0Klopfen/); assert.equal(await p.locator('.ckt').count(), 6);
+  await p.selectOption('#ckg .ckt >> nth=0 >> select', 'Luftdruck'); await p.waitForFunction(() => /Luftdruck/.test(ckg.children[0].children[0].textContent)); await p.evaluate(() => { E.m[11] = 235; }); await p.waitForFunction(() => /zu heiß/.test(ckg.children[1].textContent) && ckg.children[1].className.includes(' e'));
+  assert.equal(await p.evaluate(() => appBack()), true); assert.ok(!await p.isVisible('#ckp')); assert.deepEqual(await p.evaluate(() => [COCKPIT.stufe('Batterie', 12.4, 0)[0], COCKPIT.stufe('Batterie', 12.4, 800)[0], COCKPIT.stufe('Kühlmittel', 97, 0)[0], COCKPIT.stufe('Kühlmittel', 116, 0)[0]]), ['', 'e', '', 'e']);
+  await p.evaluate(() => { const m = maps.find(m => m.t === 'ip_iga_ron_98_pl_ivvt__n__maf'); for (const a of [m.X, m.Y]) for (let i = 0; i < a.n; i++) for (const B of [O, W]) { const v = a.u === 'rpm' ? 500 + 350 * i : Math.round((40 + 45 * i) / .0211947), o = a.o - base; if (a.b === 1) B[o + i] = Math.min(255, a.u === 'rpm' ? v / 32 : (40 + 45 * i) / 5.447); else { B[o + 2 * i] = v & 255; B[o + 2 * i + 1] = v >> 8; } } });
+  await p.evaluate(() => pick(maps.findIndex(m => m.t === 'ip_iga_ron_98_pl_ivvt__n__maf'))); await p.waitForSelector('#tb td.lc'); assert.match(await p.textContent('#lvk'), /Live: 3000 U\/min, 499 mg\/Hub/);
+  assert.ok(await p.evaluate(() => { const i = +document.querySelector('#tb td.lc').dataset.i, m = cur, d = (a, k, n, v) => { const x = Array.from({ length: n }, (_, j) => Math.abs(lab(a, j, W) - v)); return x[k] === Math.min(...x); }; return d(m.X, i % m.c, m.c, m.X.u === 'rpm' ? 3000 : 499.4) && d(m.Y, Math.floor(i / m.c), m.r, m.Y.u === 'rpm' ? 3000 : 499.4); }));
+  await tab(p, 'd'); await p.click('#olv'); await p.waitForFunction(() => E.baud === 9600); await tab(p, 'k'); assert.equal(await p.locator('#tb td.lc').count(), 0); assert.ok(!await p.isVisible('#lvk')); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
+
+test('Luftmassenmesser-Abgleich: findet Abweichung, ändert nur den gemessenen Bereich, rät bei Defekt ab', async () => {
+  ein = true; try {
+  const p = await open(); await loadBin(p); await p.evaluate(() => { for (let i = 0; i < 256; i++) for (const B of [O, W]) { const v = Math.round(64 * (i / 8 + (i / 255) ** 2 * 780)); B[0x70EC6 + 2 * i] = v & 255; B[0x70EC7 + 2 * i] = v >> 8; } }); const setz = (l, b2 = 0) => p.evaluate(([l, b2]) => { localStorage.setItem('ms43v2_gemisch', JSON.stringify({ t: Date.now(), f: [2, 2] })); const R = ['Zeit (s);Drehzahl (U/min);Luftmasse (kg/h);Lambdaregler B1 (%);Lambdaregler B2 (%);Kühlmittel (°C)']; let z = 0; for (const m of [30, 50, 100, 180]) for (let i = 0; i < 80; i++) R.push([z += .2, 2000, m, l + (i % 2 ? .5 : -.5), l + b2, 90].join(';')); for (let i = 0; i < 80; i++) R.push([z += .2, 5000, 500, 0, 0, 90].join(';')); window.LMFAHRT(R.join('\n')); }, [l, b2]);
+  await setz(3); assert.match(await p.textContent('#lmo'), /weicht bis \+5,0 % ab/); assert.doesNotMatch(await p.textContent('#lmo'), /500 kg/); await p.click('#lmb'); await p.waitForFunction(() => /Kennlinie angepasst/.test(lmo.textContent));
+  const r = await p.evaluate(() => { const m = maps.find(x => x.t === 'id_maf_tab__v_maf'), a = Array.from({ length: 256 }, (_, i) => [P(O, m, i), P(W, m, i)]); let n = 0; for (let i = 0; i < W.length; i++) if (W[i] !== O[i]) n++; return { q: [40, 100, 170, 400].map(v => { const x = a.reduce((b, c) => Math.abs(c[0] - v) < Math.abs(b[0] - v) ? c : b); return x[1] / x[0]; }), mono: a.every((x, i) => !i || x[1] >= a[i - 1][1]), n }; });
+  for (const i of [0, 1, 2]) assert.ok(Math.abs(r.q[i] - 1.05) < .004, r.q.join()); assert.equal(r.q[3], 1); assert.ok(r.mono);
+  await setz(14); assert.match(await p.textContent('#lmo'), /zu groß für einen Abgleich/); assert.equal(await p.locator('#lmb').count(), 0); await setz(2, 12); assert.match(await p.textContent('#lmo'), /Bänke laufen auseinander/); await setz(-1.5); assert.match(await p.textContent('#lmo'), /Kennlinie passt/);
+  await p.evaluate(() => { localStorage.removeItem('ms43v2_gemisch'); window.LMFAHRT('a;b;c\n1;2;3\n1;2;3\n1;2;3'); }); assert.match(await p.textContent('#lmo'), /passt nicht/); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
+
+test('Übrige Steuergeräte: Fehler, leer, unklar, nicht eingebaut; nur Lesebefehle', async () => {
+  const p = await open(dme); await p.evaluate(() => { E.mod = { 0x56: [2, 6, 1, 0, 200, 1, 0], 0x5B: [0], 0x80: [3, 1], 0xA4: 'nein' }; }); await bmw(p, 'usb'); await p.click('#odr'); await p.waitForSelector('#ods', { timeout: 20000 }); const t = await p.textContent('#odo');
+  assert.match(t, /ABS \/ ASC \/ DSC2 Fehler.*Raddrehzahlsensor vorne rechts.*Code 6 \(0x06\).*Code 200 \(0xC8\)/); assert.match(t, /Keine Fehler: Klimaanlage/); assert.match(t, /Antwort nicht verstanden: Airbag, Kombiinstrument/); assert.match(t, /keine Antwort: Lichtmodul/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#ods')]); assert.match(readFileSync(await d.path(), 'utf8'), /Kombiinstrument: nicht lesbar {2}\[03 01\]/); assert.ok(await p.evaluate(() => E.glog.every(x => /^(00|04)@9600$/.test(x)))); assert.deepEqual(p.errs, []);
 });
