@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v25
+- Getriebe: Jede Auslesung bleibt in der App, auch der Stand vor dem Zurücksetzen. Ansehen geht ohne Verbindung unter Diagnose → „Getriebe: frühere Auslesungen“
+- Getriebe: Die App zeigt, welche Werte sich seit der letzten Auslesung geändert haben. So siehst du, was das Getriebe neu lernt
+- Zurückgesetzt wird erst, wenn die alten Werte sicher abgelegt sind
+
 ## v24
 - Neu unter Diagnose: Automatikgetriebe auslesen, mit K+DCAN-Kabel oder Deep-OBD-Stecker. Für ZF 5HP19 mit Steuergerät GS8.60.4 oder GS8.60.0
 - Adaptionen lesen: Schaltdruck, Fülldruck, Überschneidung, Gang einlegen und Wandlerkupplung mit Erklärung. Werte am Anschlag werden rot markiert

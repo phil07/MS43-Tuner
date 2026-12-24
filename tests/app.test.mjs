@@ -699,3 +699,16 @@ test('Getriebe: Live-Werte, Schaltgetriebe, Wechsel zu DME-Messwerten', async ()
   await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); assert.equal(await p.textContent('#egl'), 'Live-Werte'); const n = await p.evaluate(() => E.glog.length); await p.waitForTimeout(150); assert.equal(await p.evaluate(() => E.glog.length), n);
   await p.click('#egr'); await p.waitForSelector('#egs'); assert.equal(await p.evaluate(() => E.baud), 9600); assert.equal(await p.textContent('#olv'), 'Start'); assert.ok(await p.evaluate(() => E.glog.every(x => x.endsWith('@9600')))); assert.deepEqual(p.errs, []);
 });
+
+test('Getriebe: Verlauf bleibt nach Neustart, Vergleich mit letzter Auslesung, ohne Sicherung kein Zurücksetzen', async () => {
+  const p = await open(dme); await getriebe(p); await bmw(p, 'usb'); assert.ok(!await p.isVisible('#egh')); const les = async () => { await p.click('#egr'); await p.waitForSelector('#egs'); };
+  await les(); assert.doesNotMatch(await p.textContent('#ego'), /geändert/); await les(); assert.equal(await p.locator('#egi button').count(), 1);
+  await p.evaluate(() => { E.gt.M[0x9B68] = 6; }); await les(); assert.match(await p.textContent('#ego'), /Ein Wert hat sich geändert seit der letzten Auslesung/); assert.match(await p.textContent('#ego'), /1→2\+0,30−0,300,00/); assert.equal(await p.locator('#egi button').count(), 2);
+  // Speicher voll: nichts löschen
+  await p.evaluate(() => { E.set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('voll'); }; E.gt.M[0x9B69] = 3; }); await p.click('#egx'); await p.waitForFunction(() => /nicht gesichert werden/.test(ego.textContent)); assert.equal(await p.evaluate(() => E.glog.filter(x => x.startsWith('43')).length), 0); await p.evaluate(() => { Storage.prototype.setItem = E.set; });
+  await les(); await p.click('#egx'); await p.waitForFunction(() => /zurückgesetzt und nachgeprüft/.test(ego.textContent)); assert.match(await p.textContent('#ego'), /gegenüber dem Stand vor dem Zurücksetzen/);
+  // Neustart ohne Verbindung
+  await p.reload(); await tab(p, 'd'); await p.click('#egh summary'); assert.equal(await p.locator('#egi button').count(), 3); assert.match(await p.locator('#egi button').first().textContent(), /vor dem Zurücksetzen/); await p.locator('#egi button').first().click(); assert.match(await p.textContent('#egj'), /1→2\+0,30\+0,15/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#egk')]); assert.match(readFileSync(await d.path(), 'utf8'), /1→2;0,30;0,15/);
+  await p.evaluate(() => localStorage.setItem('ms43v2_egs', '{kaputt')); await p.reload(); await tab(p, 'd'); assert.ok(!await p.isVisible('#egh')); assert.deepEqual(p.errs, []);
+});

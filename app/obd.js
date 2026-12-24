@@ -42,6 +42,7 @@ else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></
 <div id="ogb" style="display:none"></div>
 </div>
 ${lk}
+<details id="egh" style="margin-top:10px;display:none"><summary class="hint">Getriebe: frühere Auslesungen</summary><div class="odl" id="egi"></div><div id="egj"></div><button id="egc" style="margin-top:10px">${I('trash')}Liste löschen</button></details>
 <details style="margin-top:10px"><summary class="hint">Protokoll (für Fehlersuche)</summary>
 <div class="row" style="margin-top:8px"><input type="text" id="otc" placeholder="Befehl, z. B. ATRV" style="flex:1"><button id="ots">Senden</button><button id="olgs">Log speichern</button></div>
 <div id="olg" style="margin-top:8px"></div></details>`;
