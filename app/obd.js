@@ -124,7 +124,7 @@ $('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else
 function state(d){const on=d.s==='open';$('odm').style.display=d.s==='closed'&&!demo?'':'none';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B&&!istM42?'':'none';$('olh').style.display=$('olt').style.display=B&&istM42?'none':'';MC.neu();MO.neu();$('obi').style.display=B&&!demo?'':'none';$('ekk').style.display=demo?'none':'';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B?'':'none';$('omb').querySelectorAll('[data-43],#omr').forEach(e=>{e.style.display=B&&sw42?'none':''});MC.neu();MO.neu();$('obi').style.display=B&&!demo?'':'none';$('ekk').style.display=demo?'none':'';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -140,9 +140,9 @@ async function initB(){msg('cn','Frage die Motorsteuerung …');let id;baud=9600
  msg('cn','Erkenne Steuergeräte …');const E=await erkenne();
  info([['Motorsteuerung',E.m||'nicht erkannt'],['Getriebe',E.g||'keine Antwort'],['DME-Teilenummer',t.slice(0,7)||'?'],['Anschluss',demo?'Demo':S.t==='usb'?'Kabel':'Bluetooth']]);msg('ok',demo?'Demo läuft':'Verbunden mit der Motorsteuerung')}
 /* Nur lesen: Software-Kennung der Motorsteuerung (MS42 04:8042, MS43 07:0042) und Speicher-Kennungen des Getriebes. Scheitert etwas, bleibt die Verbindung trotzdem bestehen. */
-let istM42=false;
-async function erkenne(){const E={m:'',g:''};istM42=false;
- try{const s=await M42.id(dq);if(s){istM42=true;E.m='MS42 · '+s}else{const k=String.fromCharCode(...await dq('060007004206'));if(/^43[0-9A-Z]{4}$/.test(k))E.m='MS43 · '+k}}catch(e){lg('# Motorsteuerung nicht erkannt: '+e.message)}
+let sw42='';
+async function erkenne(){const E={m:'',g:''};sw42='';
+ try{const s=await M42.id(dq);if(s){sw42=s;E.m='MS42 · '+s}else{const k=String.fromCharCode(...await dq('060007004206'));if(/^43[0-9A-Z]{4}$/.test(k))E.m='MS43 · '+k}}catch(e){lg('# Motorsteuerung nicht erkannt: '+e.message)}
  try{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);await dq('00',0,0x32,1);const p=await EGS.profil(gq);E.g=p?p.id:'vermutlich GS20'}catch(e){lg('# Getriebe: '+e.message)}
  return E}
 function info(a){const e=$('oin');e.style.display='';e.innerHTML=a.map(x=>`<div><small>${x[0]}</small><b style="font-size:14px">${esc(x[1])}</b></div>`).join('')}
@@ -195,7 +195,7 @@ function pd(L,svc){const can=/^[6-9A-C]$/i.test(proto),out=[];const H=hx(L);
  return[...new Set(out.map(c=>D.code(parseInt(c,16))))]}
 // ---- Löschen
 /* BMW-Fehlerspeicher löschen (05): vorher lesen, nur bei stehendem Motor, danach nachlesen */
-const loeschB=()=>op(async()=>{await stopLive();const x=await dq(DME.LIVE);if((x.length===DME.LEN||x.length===34)&&DME.w(x,0)>0)throw Object.assign(new Error('Motor läuft, nichts gelöscht'),{hint:'Motor aus, Zündung wieder an, dann nochmal.'});
+const loeschB=()=>op(async()=>{await stopLive();const x=await dq(DME.LIVE);if((x.length===DME.LEN||x.length===M42.LEN)&&DME.w(x,0)>0)throw Object.assign(new Error('Motor läuft, nichts gelöscht'),{hint:'Motor aus, Zündung wieder an, dann nochmal.'});
  const alt=await fehlerDme();lg('# Fehler vor dem Löschen: '+(alt.map(f=>(f.pc||'BMW '+f.bmw)+' x'+f.n).join(', ')||'keine'));let fe=null;try{await dq('05',4000,0x12,1)}catch(e){fe=e}await sleep(1500);const n=await fehlerDme();
  await readB();$('ofl').insertAdjacentHTML('afterbegin',n.length?`<div class="dtc e"><div class="dt">${fe?'Löschen nicht bestätigt':n.length===1?'Ein Fehler ist noch da':n.length+' Fehler sind noch da'}</div><div class="du">${fe?esc(fe.message):'Vermutlich liegt die Ursache gerade an, dann wird der Fehler sofort wieder eingetragen.'}</div></div>`:`<div class="okb"><b>Fehlerspeicher gelöscht und nachgeprüft</b><div class="hint" style="margin-top:6px">${alt.length?'Gelöscht: '+alt.map(f=>f.pc||'BMW '+f.bmw).join(', ')+'. ':''}Zündung aus und wieder an.</div></div>`)});
 $('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\nZündung an, Motor aus.\nDanach sind auch die AU-Bereitschaftstests zurückgesetzt. Die laufen erst nach einigen Fahrten wieder durch.'))return;if(isB()){loeschB();return}
@@ -209,7 +209,7 @@ async function op(f,ziel='ofl'){opErr=false;const bs=[...document.querySelectorA
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
 const G=window.EGSUI({q:gq,leise:x=>{leise=x},op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 const MO=window.MODULUI({q:async(ad,p)=>{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);if(baud!==9600)throw new Error('Leitung noch belegt');dmeT=Date.now();try{return await dq(p,700,ad,2)}finally{dmeT=Date.now()-60}},op,stop:()=>stopLive(),offen:()=>A.isOpen(),esc});
-const MC=window.DMEUI({q:(p,to,mal)=>dq(p,to,0x12,mal||3),op,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
+const MC=window.DMEUI({q:(p,to,mal)=>dq(p,to,0x12,mal||3),m42:()=>sw42,op,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
  [0x10,'Luftmasse','g/s',b=>(b[0]*256+b[1])/100,1],[0x04,'Last','%',b=>b[0]*100/255,0],[0x0E,'Zündwinkel','° v. OT',b=>b[0]/2-64,1],[0x11,'Drosselklappe','%',b=>b[0]*100/255,0],
@@ -239,12 +239,13 @@ async function stopLive(){if(live)window.LIVEWERT?.(null);live=false;$('olc').di
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function schnell(){if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}}
 let liesB=null;
-async function startB(){await stopLive();await schnell();
+async function startB(){await stopLive();if(!sw42)await schnell();
  /* mit Patch: ein großes Paket. Ohne: BMWs eigenes Messwertpaket und dazu die Zündwinkel je Zylinder */
- let b=null;try{b=await dq(DS2.LIVE)}catch(e){if(!e.no){await stopLive();throw e}}
+ let b=null;if(!sw42)try{b=await dq(DS2.LIVE)}catch(e){if(!e.no){await stopLive();throw e}}
  if(b&&b.length===DS2.LEN){CL=DS2.LV;liesB=()=>dq(DS2.LIVE).then(b=>{if(b.length!==DS2.LEN)throw new Error('Länge');return b});return}
  try{b=await dq(DME.LIVE)}catch(e){await stopLive();throw e.no?new Error('Diese Motorsteuerung liefert keine Messwerte.'):e}
- if(b.length!==DME.LEN){await stopLive();throw new Error(b.length===34?'Live-Werte des MS42 kennt die App noch nicht. Fehlerspeicher und Auslesen funktionieren.':'Unbekanntes Messwert-Format ('+b.length+' Byte).')}
+ if(sw42&&b.length===M42.LEN){let z=false;if(sw42==='0110C6')try{z=(await dq(M42.ZW)).length===6}catch(e){if(!e.no){await stopLive();throw e}}CL=M42.LV(z);liesB=async()=>{const b=await dq(DME.LIVE);if(b.length!==M42.LEN)throw new Error('Länge');return z?b.concat(await dq(M42.ZW)):b};return}
+ if(b.length!==DME.LEN){await stopLive();throw new Error('Unbekanntes Messwert-Format ('+b.length+' Byte).')}
  let z=false;try{z=(await dq(DME.ZW)).length===6}catch(e){if(!e.no){await stopLive();throw e}}
  CL=DME.LV(z);liesB=async()=>{const b=await dq(DME.LIVE);if(b.length!==DME.LEN)throw new Error('Länge');return z?b.concat(await dq(DME.ZW)):b}}
 /* Kennfeldbereich auslesen: nur Lesebefehl 06, geprüft mit Prüfsumme je Paket und den Checksummen der BIN */

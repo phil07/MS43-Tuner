@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v35
+- MS42: Live-Werte mit Aufzeichnung und Cockpit, Motor-Check mit Gemisch-Lernwerten und Zurücksetzen der Lernwerte. Alles am Programmcode von 0110C6 hergeleitet, noch nicht am Auto getestet
+- Bauteiltest, VANOS-Test und Laufruhe gibt es beim MS42 noch nicht
+
 ## v34
 - Getriebe: mit einer zweiten BIN vergleichen, zum Beispiel der Alpina-Software. Schaltpunkte, Wandler und Schaltzeit lassen sich einzeln übernehmen und werden an die Grenzen deines Motors angepasst
 - Getriebe: Kupplungsdruck beim Hochschalten ab etwa 230 Nm um bis zu 10 % anheben. Absenken geht bewusst nicht

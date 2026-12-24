@@ -152,10 +152,20 @@ F7s0.0.0.61|Sekundärluftventil klemmt offen;
 F8l0.0.34.0|Lambdasonde nach Kat, Bank 1: Signal nach Schubabschaltung;
 F9l19.16.34.0|Lambdasonde nach Kat, Bank 2: Signal nach Schubabschaltung;
 FAy0.0.0.0|Tankentlüftung: Funktionsprüfung`.split(/;\s*/).forEach(z=>{const[,c,g,a,t]=/^(..)(.)([\d.]+)\|(.*)$/.exec(z);FT[parseInt(c,16)]={t,u:HT[g],a:a.split('.').map(i=>AR[i])}});
+/* 0B 03: 34 Bytes (02:0274). Bedeutung und Umrechnung über die Kennwerte belegt, mit denen das Programm die RAM-Zellen vergleicht, z. B. c_tco_*, c_toil_*, c_vb_min_*, c_maf_min_diag, c_ti_min_iv, c_cam_ini_*.
+   Danach, wenn lesbar, 6 Zündwinkel aus 00:E53D (nur 0110C6). Ihre Reihenfolge nach Zylindern ist nicht belegt, deshalb nur Mittelwert und größter Abstand. */
+const w=(b,o)=>b[o]<<8|b[o+1],ig=b=>[34,35,36,37,38,39].map(i=>72-.375*b[i]);
+const LV=z=>[['n','Drehzahl','U/min',b=>w(b,0),0],['l','Last','mg/Hub',b=>w(b,29)*.021195,0],...(z?[['km','Klopfen max.','°',b=>{const x=ig(b);return Math.max(...x)-Math.min(...x)},1],['ig','Zündwinkel Ø','°',b=>ig(b).reduce((s,x)=>s+x,0)/6,1]]:[['ig','Zündwinkel','°',b=>72-.375*b[11],1]]),
+['vi','VANOS Einlass','°',b=>.375*b[18]+60,1],['va','VANOS Auslass','°',b=>-.375*b[19]-60,1],['mf','Luftmasse','kg/h',b=>w(b,5)/4,0],['dk','Drosselklappe','°',b=>b[4]*.46875,1],['ds','Drosselklappe Soll','°',b=>b[3]*.46875,1],
+['l1','Lambdaregler B1','%',b=>w(b,21)*.00152587890625-50,1],['l2','Lambdaregler B2','%',b=>w(b,23)*.00152587890625-50,1],['ti','Einspritzzeit B1','ms',b=>w(b,12)*.004,2],['tk','Kühlmittel','°C',b=>b[8]*.75-48,0],['to','Öl','°C',b=>b[9]*.796078-48,0],['ta','Ansaugluft','°C',b=>b[7]*.75-48,0],['tr','Kühleraustritt','°C',b=>b[10]*.75-48,0],['v','Tempo','km/h',b=>b[2],0],['ub','Batterie','V',b=>b[20]*.101961,1]];
+/** auf den Aufbau des MS43 (41 Bytes) umsetzen: Drehzahl, Tempo, Temperaturen, Spannung */
+const auf43=b=>{const m=Array(41).fill(0);m[0]=b[0];m[1]=b[1];m[2]=b[2];m[9]=b[7];m[10]=b[8];m[11]=b[9];m[12]=b[10];m[40]=b[20];return m};
+/** 0B 91 (02:0608): Leerlauf und Fahrt je Bank, dann Zustand. Gleiche Umrechnung wie MS43 */
+const lern43=b=>[b[8]||b[9]?1:0,...b.slice(0,8),0,0];
 /** Software-Kennung 0110xx oder '' */
 async function id(q){try{const r=await q('060004804206'),s=String.fromCharCode(...r);return r.length===6&&/^0110[0-9A-F]{2}$/.test(s)?s:''}catch(e){if(!e.no)throw e;return''}}
 /** Fehler lesen: 04 nn liefert Anzahl und ab dem nn-ten Eintrag je 10 Bytes: Code, Status, Häufigkeit, 7 weitere */
 async function faults(q){const o=[];let n=1;for(let i=1;i<=n;){const b=await q('04'+i.toString(16).toUpperCase().padStart(2,'0'));n=b[0];if(!n)return[];const k=(b.length-1)/10;
  if(n>147||!Number.isInteger(k)||k<1||i-1+k>n)throw new Error('Unerwartete Antwort beim Fehlerlesen. Es wurde nichts verändert.');
  for(let j=0;j<k;j++){const r=b.slice(1+10*j,11+10*j),f=FT[r[0]],s=r[1]&15,t=s?31-Math.clz32(s&-s):0;o.push({p:r[0],bmw:r[0],pc:'',name:f?f.t:'Unbekannter Fehlercode',u:f?f.u:'Diesen Code kennt die App nicht.',art:f&&s?f.a[t]:'',da:!!(r[1]&64),spor:!!(r[1]&128),n:r[2]})}i+=k}return o}
-return{id,faults,FT}})();
+return{id,faults,FT,LV,LEN:34,ZW:'060000E53D06',auf43,lern43}})();

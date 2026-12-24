@@ -378,11 +378,12 @@ const dme = () => {
         else if (p === '9100258000') { t = rahmen(0xA0); E.baud = 9600; }
         else if (p === '0BB0') t = E.patch ? rahmen(0xA0, E.b) : rahmen(0xA0, Array(17).fill(1));
         else if (p === '0B03') t = rahmen(0xA0, E.m);
+        else if (p === '060000E53D06') t = E.k42ig ? rahmen(0xA0, E.k42ig) : rahmen(0xB0);
         else if (p === '060000FBAB06') t = E.zw ? rahmen(0xA0, E.zw) : rahmen(0xB0);
         else if (p === '0B91') t = rahmen(0xA0, E.g91); else if (p === '0B90') t = rahmen(0xA0, [160, 160, 0, 0, 0, 160, 120, 100, 0, 0, 0, 120]); else if (p === '0B92') t = rahmen(0xA0, E.g92); else if (p === '0B93') t = rahmen(0xA0, [0x80, 0]);
         else if (E.k42 && p.startsWith('04')) { const i = parseInt(p.slice(2), 16), L = E.F42; t = rahmen(0xA0, i > L.length ? [L.length, 0] : [L.length, ...L.slice(i - 1, i + 11).flat()]); }
         else if (p === '05') { t = rahmen(0xA0); if (!E.bleibt) { E.F = []; E.F42 = []; } }
-        else if (p.startsWith('43')) { t = rahmen(0xA0); if (p === '430400') E.g91 = [1, 128, 0, 128, 0, 128, 0, 128, 0, 1, 1]; if (p === '430200') E.g92 = Array(27).fill(0); }
+        else if (p.startsWith('43')) { t = rahmen(0xA0); if (p === '430400' && E.k42) E.g91 = [128, 0, 128, 0, 128, 0, 128, 0, 1, 1]; else if (p === '430400') E.g91 = [1, 128, 0, 128, 0, 128, 0, 128, 0, 1, 1]; if (p === '430200') E.g92 = Array(27).fill(0); }
         else if (p.startsWith('22')) { const k = p.substr(2, 2); if ((E.kennt || []).includes(k)) t = rahmen(0xB0); else { t = rahmen(0xA0, [E.st || 0]); if (!E.st) (E.an = E.an || {})[k] = p.slice(4); E.poll = 0; } }
         else if (p.startsWith('23')) { const k = p.substr(2, 2); if (E.klebt) e = 'Zeitüberschreitung'; else { if (E.an) delete E.an[k]; t = rahmen(0xA0); } }
         else if (p === '2BA0' || p === '2BA1') t = rahmen(0xA0, E.vt ? [E.vt, 0, 0] : ++E.poll < 3 ? [0, 0, 0] : [6, p === '2BA0' ? 25 : 31, 22]);
@@ -853,15 +854,18 @@ test('Getriebe GS20: nur Fehlerspeicher, nichts wird verändert', async () => {
 });
 
 test('MS42 am Kabel: Fehler lesen (auch über mehrere Pakete), löschen, Kennfelder auslesen, Rest wird abgelehnt', async () => {
-  const p = await open(dme), k = bin42().subarray(0x48000, 0x50000); await p.evaluate(k => { E.k42 = k; }, [...k]); await bmw(p, 'usb'); assert.match(await p.textContent('#oin'), /MotorsteuerungMS42 · 0110C6Getriebekeine Antwort/); assert.ok(!await p.isVisible('#omb') && !await p.isVisible('#olv'));
+  const p = await open(dme), k = bin42().subarray(0x48000, 0x50000); await p.evaluate(k => { E.k42 = k; }, [...k]); await bmw(p, 'usb'); assert.match(await p.textContent('#oin'), /MotorsteuerungMS42 · 0110C6Getriebekeine Antwort/); assert.ok(await p.isVisible('#omc') && await p.isVisible('#olv') && !await p.isVisible('#omr') && !await p.isVisible('#obt') && !await p.isVisible('#ovt'));
   await p.evaluate(k => { E.k42 = k; E.m = Array(34).fill(0); const r = (c, s, n) => [c, s, n, 0, 0, 0, 0, 0, 0, 0]; E.F42 = [r(0x53, 0x44, 3), r(0xD3, 0x82, 1), ...Array.from({ length: 13 }, (_, i) => r(0xE3 + i, 0, 1))]; }, [...k]);
   await p.click('#oro'); await p.waitForSelector('#orp'); const t = await p.textContent('#ofl');
   assert.match(t, /15 Fehler im Speicher/); assert.match(t, /BMW 83liegt gerade anKurbelwellensensor.*BMW-Code 83 \(0x53\) · kein Signal · Häufigkeit 3/); assert.match(t, /BMW 211sporadisch, gerade nicht daLeerlaufsteller mechanisch fest.*klemmt geschlossen/); assert.ok(await p.evaluate(() => E.log.some(x => x.startsWith('040D@'))));
   await p.evaluate(() => { E.m[0] = 3; }); await p.click('#ocl'); await p.waitForFunction(() => /Motor läuft/.test(document.body.textContent)); assert.ok(await p.evaluate(() => !E.log.some(x => x.startsWith('05@'))));
   await p.evaluate(() => { E.m[0] = 0; }); await p.click('#ocl'); await p.waitForFunction(() => /gelöscht und nachgeprüft/.test(ofl.textContent));
-  await p.evaluate(() => { omb.style.display = ''; omc.click(); }); await p.waitForFunction(() => /geht beim MS42 noch nicht/.test(document.body.textContent)); await p.evaluate(() => { omb.style.display = 'none'; });
+  await p.evaluate(() => { const w = v => [v >> 8, v & 255]; E.g91 = [...w(Math.round(131.372 / .004)), ...w(Math.round(52 / .00152587890625)), ...w(Math.round(131.402 / .004)), ...w(32768), 1, 1]; E.k42ig = [136, 136, 142, 136, 136, 136]; const m = E.m; [...w(3000)].forEach((x, i) => m[i] = x); m[2] = 50; m[3] = m[4] = 100; m[5] = 4; m[6] = 0; m[7] = 96; m[8] = 184; m[9] = 180; m[10] = 150; m[11] = 136; m[12] = 7; m[13] = 208; m[18] = 160; m[19] = 120; m[20] = 135; m[21] = m[23] = 128; m[29] = 0x5C; m[30] = 0x29; });
+  await p.click('#omc'); await p.waitForFunction(() => /Verdacht auf Falschluft/.test(omo.textContent)); assert.match(await p.textContent('#omo'), /Leerlauf \(ms\)\+0,30\+0,33/); assert.ok(!/VANOS|Oktan/.test(await p.textContent('#omo')));
+  await p.click('#olv'); await p.waitForFunction(() => /Drehzahl3000/.test(olt.textContent)); const L = await p.textContent('#olt'); for (const x of [/Last500 mg/, /Klopfen max\.2[.,]3/, /Luftmasse256 kg/, /Drosselklappe46[.,]9/, /Lambdaregler B10[.,]0/, /Einspritzzeit B18[.,]00/, /Kühlmittel90 /, /Öl95 /, /Ansaugluft24 /, /Batterie13[.,]8/, /Tempo50/, /VANOS Einlass120/, /VANOS Auslass-105/]) assert.match(L, x); await p.click('#olv');
+  await p.evaluate(() => { E.m[0] = E.m[1] = E.m[2] = 0; }); await p.evaluate(() => { document.querySelector('[data-r=lam]').closest('details').open = true; }); await p.click('[data-r=lam]'); await p.waitForFunction(() => /Gemisch zurückgesetzt/.test(orr.textContent));
   await p.click('#obl'); await p.waitForSelector('#obs'); assert.match(await p.textContent('#obr'), /Vollständig ausgelesenSoftware 0110C6 · 32 KB · Checksummen gültig/); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#obs')]); assert.match(d.suggestedFilename(), /^MS42_0110C6_Kennfelder_/); assert.deepEqual(readFileSync(await d.path()), k);
-  assert.ok(await p.evaluate(() => !E.log.some(x => /^(43|22|9101)/.test(x)))); assert.deepEqual(p.errs, []);
+  assert.ok(await p.evaluate(() => E.log.every(x => !/^(22|9101|0BB0|0B90|0B92)/.test(x) && (!x.startsWith('43') || x.startsWith('430400'))))); assert.deepEqual(p.errs, []);
 });
 
 test('Beim Verbinden werden Motorsteuerung und Getriebe erkannt', async () => {
