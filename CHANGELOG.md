@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v33
+- Getriebe abstimmen: neue „Schaltzeit unter Last“ für 2→3, 3→4 und 4→5, begrenzt auf etwa Alpina-Niveau. Bei wenig Gas bleibt alles wie ab Werk
+- Getriebe-Erkennung an zwei echten Alpina-BINs geprüft (GS8.60.4 und GS8.60.0). Die Wandler-Tabelle der GS8.60.4 wird jetzt auch dort erkannt
+- Behoben: Der Regler „Wandler schließen“ hatte seit v29 keine Wirkung
+- Getriebe: Kennfelder direkt aus dem Steuergerät auslesen (GS8.60.4 und GS8.60.0), als Sicherung speichern oder gleich zum Abstimmen öffnen. Es wird nur gelesen, die Checksumme bestätigt das Ergebnis
+
 ## v32
 - Die App erkennt beim Verbinden per BMW-Diagnose selbst, welche Motorsteuerung (MS42 oder MS43) und welches Getriebesteuergerät eingebaut ist, und zeigt nur, was dort geht
 - MS42: BMW-Fehlerspeicher lesen und löschen, alle 147 Codes mit Klartext und Hinweisen auf Deutsch

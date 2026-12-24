@@ -56,7 +56,16 @@ function fehler(b){if(!b.length)return null;if(!b[0])return b.every(x=>!x)?{n:0,
 /** Statuspaket 0B 03: 33 Bytes (GS8.60.4) oder 24 (GS8.60.0) */
 function live(b){if(b.length!==33&&b.length!==24)throw Object.assign(new Error('unbekanntes Messwert-Format ('+b.length+' Byte)'),{no:1});const g=b[20]>>5;
  return[['Motor',b[0]*32,'U/min'],['Turbine',b[1]*32,'U/min'],['Abtrieb',b[2]*32,'U/min'],['Wandlerschlupf',(b[0]-b[1])*32,'U/min'],['Gang',g>=1&&g<=5?g:'–',''],['Schaltung läuft',b[21]&128?'ja':'nein',''],['Getriebeöl ca.',b[6]-55,'°C'],['Kühlmittel',b[5]-48,'°C'],['Bordspannung',(b[7]*.08).toFixed(1),'V'],['Notlauf',b[18]&1?'ja':'nein','']]}
-return{PR,FC,profil,lies,tabellen,gelernt,kennung,fehler,live,LIVE:'0B03',WEG:'43',FWEG:'05'}})();
+/** Kennfeldbereich auslesen, nur Lesebefehl 06 mit Speicherart ROM (00, ersatzweise 06 = Flash laut BMW-Tabelle). Aufbau nach rudywolf, gs860-5hp19.
+    Die letzten 50 Bytes deckt die Checksumme nicht ab, sie werden zweimal gelesen. stand(gelesen, gesamt) bricht mit false ab. */
+const KB={'GS8.60.4':[0x70000,0x10000],'GS8.60.0':[0x8000,0x8000]};
+async function kalib(q,p,stand){const[a,n]=KB[p.id],u=new Uint8Array(n);let art=null;
+ for(const t of['00','06']){try{if((await q('06'+t+hx(a,6)+'10')).length===16){art=t;break}}catch(e){if(!e.no)throw e}}if(!art)throw Object.assign(new Error('Das Steuergerät gibt die Kennfelder nicht heraus'),{hint:'Es wurde nichts verändert. Mit dem MS4X Flasher am Laptop geht es trotzdem.',no:1});
+ const teil=async o=>{const k=Math.min(120,n-o),b=await q('06'+art+hx(a+o,6)+hx(k,2));if(b.length!==k)throw new Error('unerwartete Antwortlänge '+b.length+' statt '+k);return b};
+ for(let o=0;o<n;o+=120){if(stand(o,n)===false)return null;u.set(await teil(o),o)}
+ for(let o=Math.floor((n-50)/120)*120;o<n;o+=120)if((await teil(o)).some((x,i)=>x!==u[o+i]))throw new Error('Zwei Durchgänge haben verschiedene Werte geliefert');
+ stand(n,n);return u}
+return{kalib,PR,FC,profil,lies,tabellen,gelernt,kennung,fehler,live,LIVE:'0B03',WEG:'43',FWEG:'05'}})();
 
 /* Oberfläche im Reiter Diagnose. X: q(Nutzdaten, einmal), op(Aktion, Ziel), run, stop, sleep, offen(), lg, esc */
 window.EGSUI=X=>{
@@ -65,7 +74,7 @@ const $=id=>document.getElementById(id),{esc}=X,cs=document.createElement('style
 .egd{border-top:1px solid var(--ln);margin:0!important;padding:0}.egd[open]{padding-bottom:14px}.egd summary{display:flex;justify-content:space-between;gap:12px;align-items:center}.egd summary small{color:var(--m);text-align:right;flex:none;margin-left:auto}.egd summary small.w{color:var(--er)}.egw{display:block;font-size:10px;opacity:.65;margin-top:2px}`;document.head.append(cs);
 let P=null,M=null,an=false,vor=null,FE=null,wann=null;
 const z=(v,d,s)=>(s&&v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d).replace('.',','),col=h=>h?`rgba(${h>0?'222,150,80':'90,150,225'},${(.18+.5*Math.abs(h)).toFixed(2)})`:'#1d2024';
-$('ogb').innerHTML=`<h3>Automatikgetriebe</h3><div class="row"><button class="pr" id="egr">Getriebe auslesen</button><button id="egl">Live-Werte</button></div>
+$('ogb').innerHTML=`<h3>Automatikgetriebe</h3><div class="row"><button class="pr" id="egr">Getriebe auslesen</button><button id="egl">Live-Werte</button><button id="ekk">Kennfelder auslesen</button></div>
 <div class="hint" style="margin-top:6px">Liest Fehlerspeicher und Adaptionen, also womit das Getriebe Toleranzen und Verschleiß ausgleicht. Für ZF 5HP19 mit Steuergerät GS8.60.4 oder GS8.60.0. Zündung an, Motor aus.</div><div class="st4" id="egv" style="margin-top:10px"></div><div id="ego"></div>`;
 const keins=e=>Object.assign(new Error('Kein Getriebesteuergerät gefunden'),{hint:'Mit Schaltgetriebe ist das normal. Bei Automatik: Zündung an? Motor aus? Dann nochmal versuchen. ('+e.message+')'});
 async function suche(nurF){let id;try{id=await X.q('00')}catch(e){throw keins(e)}X.lg('# Getriebe-Kennung '+id.map(x=>x.toString(16).padStart(2,'0')).join(' '));
@@ -97,6 +106,15 @@ function zeig(kopf=''){const T=EGS.tabellen(P,M),n=EGS.gelernt(P,M),V=davor(P,M)
  $('ego').innerHTML=kopf+`<div class="hint" style="margin:14px 0 4px">${P.id} · ${P.g}</div>`+(FE?`<h3>Fehlerspeicher Getriebe</h3>${fehlerHtml(FE)}${FE.n||FE.roh?`<button id="egf" style="margin:4px 0 6px">${I('trash')}Fehler löschen</button>`:''}<h3>Adaptionen</h3>`:'')+`<div class="${s[0]}"><div class="dt" style="margin:0">${s[1]}</div><div class="du" style="color:var(--m);font-size:13px;margin-top:6px;line-height:1.45">${s[2]}</div></div>${dn?`<div class="hint" style="margin:12px 0">${dn===1?'Ein Wert hat':dn+' Werte haben'} sich geändert ${V.r?'gegenüber dem Stand vor dem Zurücksetzen':'seit der letzten Auslesung'} (${wannT(V.t)}).</div>`:''}${T.map((t,i)=>tab(t,dn?A[i]:null)).join('')}
  <div class="row" style="margin-top:14px"><button id="egs">${I('save')}Speichern</button><button id="egx" ${n?'':'disabled'}>${I('trash')}Adaptionen zurücksetzen</button></div>`;
  $('egs').onclick=()=>sichern(P,M,FE,wann,'adaptionen');$('egx').onclick=weg;if($('egf'))$('egf').onclick=fweg;if($('egb'))$('egb').onclick=()=>sichern(vor.P,vor.M,vor.F,vor.t,'vor_dem_zuruecksetzen')}
+let khalt=false;
+$('ekk').onclick=()=>{khalt=false;X.op(async()=>{await X.stop();const p=await suche(),R=$('ego'),t0=Date.now();
+ R.innerHTML='<div class="okb" style="margin-top:12px"><div id="ekp">Wird vorbereitet …</div><progress id="ekb" max="1" value="0" style="width:100%;margin:10px 0"></progress><button id="ekq">Abbrechen</button><div class="hint" style="margin-top:8px">Zündung an, Motor aus, Bildschirm anlassen. Es wird nur gelesen.</div></div>';$('ekq').onclick=()=>{khalt=true};
+ X.lg('# Getriebe-Kennfelder auslesen');X.leise(true);let u;try{u=await EGS.kalib(X.q,p,(n,g)=>{if($('ekb')){const s=n>2000?Math.round((Date.now()-t0)/n*(g-n)/1000):0;$('ekb').value=n/g;$('ekp').textContent=Math.floor(n/g*100)+' % gelesen'+(s?' · noch etwa '+(s>90?Math.ceil(s/60)+' min':s+' s'):'')}return!khalt})}
+ catch(e){R.innerHTML='';throw e.hint?e:Object.assign(new Error('Auslesen abgebrochen'),{hint:e.message+'. Es wurde nichts gespeichert, am Steuergerät hat sich nichts geändert.'})}finally{X.leise(false)}
+ if(!u){R.innerHTML='<div class="hint" style="margin-top:12px">Abgebrochen. Es wurde nichts gespeichert.</div>';return}
+ const l=GTR.lies(u),ok=typeof l!=='string',nm='EGS_'+p.id+'_Kennfelder_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.bin';
+ R.innerHTML=`<div class="${ok?'okb':'dtc w'}" style="margin-top:12px"><b>${ok?'Vollständig ausgelesen':'Ausgelesen, aber nicht verwendbar'}</b><div class="hint" style="margin-top:6px">${p.id} · ${u.length>>10} KB${ok?' · Checksumme gültig. Das ist dein Original, gut aufheben.':'. '+l}</div><div class="row" style="margin-top:12px"><button class="pr" id="eku">Speichern</button>${ok?'<button id="eka">Abstimmen</button>':''}</div>${ok?'<div class="hint" style="margin-top:10px">Zum Zurückspielen im MS4X Flasher den Teil-Flash (Partial) verwenden.</div>':''}</div>`;
+ $('eku').onclick=()=>window.sv(new Blob([u],{type:'application/octet-stream'}),nm);if(ok)$('eka').onclick=()=>window.GTRAUF(new File([u],nm))},'ego')};
 $('egr').onclick=()=>X.op(async()=>{await X.stop();P=M=null;const p=await suche(1),F=await fehlerLesen();
  /* GS20 und andere: Fehlerspeicher hat denselben Aufbau, Umweltdaten und Adaptionen aber nicht. Nur anzeigen, nichts verändern. */
  if(!p){if(F.L)for(const f of F.L){f.uw='';f.art=f.r[1]&15?{1:f.art,2:f.art,3:f.art,4:f.art,5:f.art,6:f.art,10:'geschlossen blockiert',11:'offen blockiert',12:'Bereich überschritten',13:'Bereich unterschritten'}[f.r[1]&15]||'':'';if(f.c===61)f.t=['','Getriebeöl gealtert','Ölwechsel prüfen lassen'];if(f.c===63)f.t=['','Bremssignal','Bremslichtschalter oder Leitung']}

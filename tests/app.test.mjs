@@ -366,6 +366,7 @@ const dme = () => {
       else if (p === '04') t = f(0xA0, G.F);
       else if (p === '0B03') t = f(0xA0, G.S);
       else if (p === '05') { if (G.nein) t = f(0xB0); else { if (!G.bleibt) G.F = [0]; if (G.stumm) G.taub = true; t = f(0xA0); } }
+      else if (G.kal && /^060[06]/.test(p) && p.length === 12) { const a = parseInt(p.substr(4, 6), 16) - G.kb, n = parseInt(p.substr(10, 2), 16); if (p[3] !== (G.art || '0')) t = f(0xB0); else t = f(0xA0, Array.from({ length: n }, (_, i) => G.kal[a + i] ?? 0)); }
       else if (p.startsWith('0604FF')) { const a = parseInt(p.substr(6, 4), 16), n = parseInt(p.substr(10, 2), 16); t = f(0xA0, Array.from({ length: n }, (_, i) => G.M[a + i] ?? 0)); }
       else if (p === '43') { if (G.nein) t = f(0xB0); else { G.M = { ...G.K }; if (G.stumm) G.taub = true; if (G.stumm || G.ackWeg) e = 'Zeitüberschreitung'; else t = f(0xA0); } }
       else t = f(0xFF);
@@ -811,6 +812,7 @@ const getriebeBin = (teil = false, v = 0x7120C) => { const B = Buffer.alloc(5242
   for (let k = 0; k < 16; k++) { const o = v + k * 0x70; B.set([0, 8, 0, 11, 1, 2, 3, 4, 5, 6, 7, 8, ...ax, ...st.flat()], o); }
   B.set([0, 0x7E], 0x7096C); for (let p = 0; p < 4; p++) B.set([11, 4, 1, 2, 3, 0], 0x7096E + 6 * p); B.set([0, 5, 8, 9, 10, 11], 0x7096E + 66);
   const w = 0x71994; B.set([0, 30, 0, 9, ...Array(30).keys(), 0, 5, 46, 59, 72, 224, 230, 240, 255], w); for (let r = 0; r < 9; r++) for (let g = 0; g < 10; g++) { const z = [[62, 71, 90], [62, 71, 137], [71, 81, 90], [62, 71, 81]][g] || [50, 60, 80]; B.set(z.map(x => r < 4 ? Math.round(x * .6) : x), w + 43 + r * 30 + 3 * g); }
+  { const z = { 0: [25, 113, 200, 35, 55, 85, 68, 74, 81, 50, 62, 70, 42, 54, 62], 4: [25, 113, 200, 25, 55, 85, 50, 63, 75, 44, 56, 66, 36, 43, 53], 7: [25, 113, 200, 35, 55, 85, 50, 51, 53, 43, 44, 46, 38, 39, 40], 10: [25, 113, 200, 35, 55, 85, 60, 63, 64, 46, 50, 50, 40, 42, 45] }; for (let i = 0; i < 18; i++) B.set([0, 3, 0, 3, ...(z[i] || [25, 75, 125, 38, 60, 100, 65, 65, 65, 55, 55, 55, 45, 45, 45])], 0x7B708 + 20 * i); }
   for (const [a, b, z] of [[0, 0x4400, 0x5FFE], [0x8000, 0x6FF7C, 0x6FFFE], [0x70000, 0x7FFCE, 0x7FFFE]]) B.writeUInt16BE(crc(a, b), z); return teil ? B.subarray(0x70000) : B; };
 
 test('Getriebe abstimmen: Tabellen am Aufbau erkannt, Regler, Einzelwert, Prüfung, Checksumme, bleibt gespeichert', async () => {
@@ -822,7 +824,7 @@ test('Getriebe abstimmen: Tabellen am Aufbau erkannt, Regler, Einzelwert, Prüfu
   // alle Reglerstellungen bleiben fahrbar
   assert.deepEqual(await p.evaluate(() => { const { O, L } = gtrTest(), F = []; for (let h = -25; h <= 25; h += 5) for (let z = -25; z <= 25; z += 5) for (const w of [-30, 0, 20]) { const W = GTR.rechne(O, L, { D: { h, z, x: {} }, S: { h, z, x: {} }, w }); for (const e of GTR.pruef(O, W, L)) if (e[0] === 'e') F.push([h, z, e[1]]); for (const g of L.g) for (let r = 0; r < L.w.r; r++) { const q = L.w.d + 30 * r + 3 * g - 3; if (!(W[q] < W[q + 1] && W[q + 1] < W[q + 2])) F.push(['w', w, g, r]); } } return F.slice(0, 5); }), []);
   await p.click('#gtb td[data-z="4,1"]'); await p.click('#gtb [data-d="1"]'); assert.equal(await p.evaluate(() => { const { W, L } = gtrTest(); return W[GTR.zelle(L, 14, 4, 1)]; }), 47); await p.click('#gei [data-e=k]'); assert.match(await p.textContent('#gtb'), /km\/h/);
-  for (let i = 0; i < 40; i++) await p.click('#gtb [data-d="-1"]'); assert.match(await p.textContent('#gtb'), /pendeln/); assert.ok(await p.isDisabled('#gsv')); for (let i = 0; i < 40; i++) await p.click('#gtb [data-d="1"]'); await zieh('gw', -15); assert.ok(await p.isEnabled('#gsv'));
+  for (let i = 0; i < 40; i++) await p.click('#gtb [data-d="-1"]'); assert.match(await p.textContent('#gtb'), /pendeln/); assert.ok(await p.isDisabled('#gsv')); for (let i = 0; i < 40; i++) await p.click('#gtb [data-d="1"]'); await zieh('gwr', -15); assert.ok(await p.isEnabled('#gsv'));
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#gsv')]); assert.equal(d.suggestedFilename(), 'egs_getunt.bin'); const S = readFileSync(await d.path()); assert.equal(S.length, 524288); const geaendert = [...S.keys()].filter(i => S[i] !== G[i]); assert.ok(geaendert.length > 100 && geaendert.every(i => i >= 0x7120C && i < 0x71B00 || i >= 0x7FFFE)); assert.equal(await p.evaluate(b => GTR.lies(Uint8Array.from(atob(b), c => c.charCodeAt(0))).ok, S.toString('base64')), true);
   await p.reload(); await p.waitForFunction(() => window.gtrTest?.().O); assert.equal(await p.evaluate(() => { const { W, L } = gtrTest(); return W[GTR.zelle(L, 14, 4, 1)]; }), 47); assert.ok(await p.evaluate(() => !O));
   await tab(p, 'p'); await p.click('#gtc summary'); await p.click('#gor'); assert.ok(await p.isDisabled('#gsv')); await p.click('#gzu'); await lade(getriebeBin(true), 'teil.bin'); await p.waitForSelector('#gh'); assert.match(await p.textContent('#gtb'), /GS8\.60\.4 \(Teil\)/); assert.deepEqual(p.errs, []);
@@ -864,4 +866,23 @@ test('MS42 am Kabel: Fehler lesen (auch über mehrere Pakete), löschen, Kennfel
 test('Beim Verbinden werden Motorsteuerung und Getriebe erkannt', async () => {
   const p = await open(dme); await getriebe(p); await p.evaluate(() => { E.kal = Array(65536).fill(0); [...'430069'].forEach((c, i) => { E.kal[0x42 + i] = c.charCodeAt(0); }); }); await bmw(p, 'usb');
   assert.match(await p.textContent('#oin'), /MotorsteuerungMS43 · 430069GetriebeGS8\.60\.\d/); assert.ok(await p.isVisible('#omb') && await p.isVisible('#olv')); assert.ok(await p.evaluate(() => E.log.concat(E.glog).every(x => /^(00@|06)/.test(x)))); assert.deepEqual(p.errs, []);
+});
+
+test('Getriebe: Kennfelder auslesen, sichern, zum Abstimmen öffnen, Sperre und Fehler', async () => {
+  const p = await open(dme), k = getriebeBin(true); await getriebe(p); await bmw(p, 'usb'); await p.click('#ekk'); await p.waitForFunction(() => /gibt die Kennfelder nicht heraus/.test(ego.textContent));
+  await p.evaluate(k => { E.gt.kal = k; E.gt.kb = 0x70000; E.gt.art = '6'; }, [...k]); await p.click('#ekk'); await p.waitForSelector('#eka'); assert.match(await p.textContent('#ego'), /Vollständig ausgelesenGS8\.60\.4 · 64 KB · Checksumme gültig/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#eku')]); assert.match(d.suggestedFilename(), /^EGS_GS8\.60\.4_Kennfelder_/); assert.deepEqual(readFileSync(await d.path()), k);
+  await p.click('#eka'); await p.waitForSelector('#gh'); assert.ok(await p.isVisible('#gh')); assert.match(await p.textContent('#gtb'), /GS8\.60\.4 \(Teil\)/);
+  await tab(p, 'd'); await p.evaluate(() => { E.gt.kal[0x1300] ^= 1; }); await p.click('#ekk'); await p.waitForFunction(() => /nicht verwendbar/.test(ego.textContent)); assert.equal(await p.locator('#eka').count(), 0);
+  assert.ok(await p.evaluate(() => E.glog.every(x => /^(00|04|060)/.test(x) && x.endsWith('@9600')))); assert.deepEqual(p.errs, []);
+});
+
+test('Getriebe: Schaltzeit unter Last und Wandler-Regler wirken, Grenzen, sonst nichts verändert', async () => {
+  const p = await open(), G = getriebeBin(true); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 't.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gtr');
+  const zieh = (id, v) => p.evaluate(([id, v]) => { const e = document.querySelector('#gtb #' + id); e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, [id, v]);
+  assert.equal(await p.evaluate(() => gtrTest().L.t), 0xB708); await zieh('gtr', -25); const t = i => p.evaluate(i => [...gtrTest().W.subarray(0xB708 + 20 * i + 10, 0xB708 + 20 * i + 19)], i);
+  assert.deepEqual(await t(4), [50, 63, 75, 39, 49, 58, 30, 32, 40]); assert.deepEqual(await t(7), [50, 51, 53, 38, 39, 40, 30, 30, 30]); assert.deepEqual(await t(10), [60, 63, 64, 40, 44, 44, 30, 32, 34]); assert.deepEqual(await t(0), [68, 74, 81, 50, 62, 70, 42, 54, 62]);
+  assert.equal(await p.evaluate(() => { const { O, W } = gtrTest(); return W.filter((v, i) => v !== O[i] && (i < 0xB708 + 90 || i > 0xB708 + 219)).length; }), 0); assert.match(await p.textContent('#gtb'), /Vollgas, mittlere Drehzahl0,32 s0,43 s/);
+  await zieh('gtr', 0); assert.ok(await p.isDisabled('#gsv')); await zieh('gwr', -20); assert.ok(await p.evaluate(() => { const { O, W, L } = gtrTest(); const n = [...W.keys()].filter(i => W[i] !== O[i]); return n.length > 20 && n.every(i => i >= L.w.d && i < L.w.d + 30 * L.w.r); })); assert.match(await p.textContent('#gwo'), /−20 %/);
+  assert.equal(await p.evaluate(g => { const B = Uint8Array.from(g); B[0xB708 + 20 * 9 + 1] = 4; return GTR.lies(GTR.fix(B)).t; }, [...G]), null); assert.deepEqual(p.errs, []);
 });

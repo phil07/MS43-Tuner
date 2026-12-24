@@ -202,7 +202,7 @@ let opErr=false;
 async function op(f,ziel='ofl'){opErr=false;const bs=[...document.querySelectorAll('#omain button')].filter(b=>!b.disabled);bs.forEach(b=>b.disabled=true);$(ziel).innerHTML='<div class="hint" style="margin:10px 0">Bitte warten …</div>';
  try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$(ziel).innerHTML=e.hint?`<div class="dtc e"${e.knopf?' data-k':''}><div class="dt">${esc(e.message)}</div><div class="du">${esc(e.hint)}</div></div>`:`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
-const G=window.EGSUI({q:gq,op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
+const G=window.EGSUI({q:gq,leise:x=>{leise=x},op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 const MO=window.MODULUI({q:async(ad,p)=>{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);if(baud!==9600)throw new Error('Leitung noch belegt');dmeT=Date.now();try{return await dq(p,700,ad,2)}finally{dmeT=Date.now()-60}},op,stop:()=>stopLive(),offen:()=>A.isOpen(),esc});
 const MC=window.DMEUI({q:(p,to,mal)=>dq(p,to,0x12,mal||3),op,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 // ---- Live-Daten
