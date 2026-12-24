@@ -12,6 +12,11 @@ public class Ds2Test {
     eq(Ds2.hex(Ds2.frame(0x12, Ds2.hex("0BB0"))), "12050BB0AC", "Messwerte");
     eq(Ds2.hex(Ds2.frame(0x12, Ds2.hex("9101E84800"))), "12089101E848002A", "125000 Baud");
     eq(Ds2.hex(Ds2.frame(0x12, Ds2.hex("9100258000"))), "120891002580002E", "9600 Baud");
+    // Getriebe (0x32): veröffentlichte Rahmen, echte Antwort GS8.60.0 aus einem Fahrzeug-Log
+    eq(Ds2.hex(Ds2.frame(0x32, Ds2.hex("43"))), "32044375", "Adaptionen zurücksetzen");
+    eq(Ds2.hex(Ds2.frame(0x32, Ds2.hex("0604FF91A001"))), "32090604FF91A001F6", "RAM lesen");
+    byte[] g = Ds2.frame(0x32, Ds2.hex("0B03")); eq(Ds2.hex(g), "32050B033F", "Status");
+    String st = "321CA0716F4F6022826BAF313131316CB6FF8AFF002C0960A4006903"; eq(feed(new Ds2.Reader(g, true), "1204A0B6" + "32050B033F" + st), st + "|", "Status-Antwort");
     byte[] q = Ds2.frame(0x12, Ds2.hex("00"));
     String ok = "1204A0B6";
     eq(feed(new Ds2.Reader(q, true), "12040016" + ok), ok + "|", "Echo weg");

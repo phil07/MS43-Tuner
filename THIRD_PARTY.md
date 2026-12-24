@@ -44,6 +44,13 @@ Eigene Umsetzung in `app/ds2.js`, `Ds2.java` und `UsbCable.java`, ohne übernomm
 [MS43 Tuner von raph559](https://github.com/raph559/MS43_TUNER) (Lage des Fehlerspeichers, USB-Kabel),
 [MS4X](https://www.ms4x.net) (Messwertpaket 0B B0) und [ediabaslib](https://github.com/uholeschak/ediabaslib) (Telegramme des Deep-OBD-Steckers).
 
+## Automatikgetriebe (EGS)
+
+Eigene Umsetzung in `app/egs.js`, ohne übernommenen Quellcode und ohne übernommene Texte. Die Fakten stammen aus:
+[GS860x Adaption Tool](https://github.com/DanielF1978/GS860x-Adaption-Tool) von @Daniel_F. (Lage, Aufteilung und Grenzen der Adaptionen, Speicher-Kennungen, Löschbefehl; am Fahrzeug getestet) und
+[gs860-5hp19](https://github.com/therudywolf/gs860-5hp19) von rudywolf (Befehlstabelle, Statuspaket 0B 03, Beispielrahmen im Test). Das GS860x Adaption Tool steht unter PolyForm Noncommercial 1.0.0,
+sein Code ist deshalb nicht enthalten. Aufbau und Nummern des Fehlerspeichers: veröffentlichte INPA-Ausdrucke und BMW-Reparaturanleitung.
+
 ## Kennfeld-Definition für 430069 (MS4X, GPL-3.0)
 
 `defs/Siemens_MS43_MS430069_ENG_512K_v1.16.xdf` stammt unverändert vom MS4x Dev Team, <https://github.com/ms4x-net/ms43>, und steht unter der

@@ -160,13 +160,16 @@ public class Obd {
   }
 
   /** Eine DS2-Anfrage an die DME (Nutzdaten hex). Antwort-Ereignis „res“ mit dem ganzen Rahmen in hex. */
-  @JavascriptInterface public void ds2(final int id, final String payload, final int baud, final int timeoutMs) {
+  @JavascriptInterface public void ds2(final int id, final String payload, final int baud, final int timeoutMs) { ds2a(id, 0x12, payload, baud, timeoutMs); }
+
+  /** Wie ds2, an ein anderes Steuergerät (0x32 = Automatikgetriebe) */
+  @JavascriptInterface public void ds2a(final int id, final int addr, final String payload, final int baud, final int timeoutMs) {
     ex.execute(() -> {
       JSONObject r = new JSONObject();
       try {
         r.put("id", id);
         if (!open) throw new Exception("nicht verbunden");
-        byte[] req = Ds2.frame(0x12, Ds2.hex(payload)), a = null;
+        byte[] req = Ds2.frame(addr, Ds2.hex(payload)), a = null;
         UsbCable u = usb;
         if (u != null) { u.setBaud(baud); q.clear(); u.write(req); }
         else if (dobd >= 0) { q.clear(); out.write(Ds2.adapterTelegram(req, 9600, dobd, lline)); out.flush(); }

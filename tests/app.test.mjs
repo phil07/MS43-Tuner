@@ -357,6 +357,16 @@ const dme = () => {
   E.b = packet({ n: 3000, l: 500, ig: [24, 24, 21, 24, 24, 24] });
   window.MS43OBD = { perm: () => true, btOn: () => true, isOpen: () => on, usbName: () => E.kabel ?? 'K+DCAN-Kabel (FTDI)', paired: () => '[{"n":"Deep OBD BMW","a":"BB","t":1}]', scan() {}, askPerm() {}, cmd() {}, close() { on = false; },
     useLline(x) { E.log.push('LLINE'); E.lAn = x; }, connect(t, a) { E.typ = t; E.adr = a; setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); },
+    // Getriebe: RAM, Fehlerspeicher (19 Bytes je Fehler), Status; Löschbefehl setzt alles außer den Kennungen auf 0
+    ds2a(id, ad, p, baud) { const G = E.gt; E.glog = E.glog || []; E.glog.push(p + '@' + baud); let t = null, e; const f = (st, d = []) => { const x = [ad, d.length + 4, st, ...d]; return hex([...x, x.reduce((a, b) => a ^ b)]); };
+      if (!G || ad !== 0x32 || baud !== 9600 || G.taub) e = 'Zeitüberschreitung';
+      else if (p === '00') t = f(0xA0, [0x01, 0x42, 0x36]);
+      else if (p === '04') t = f(0xA0, G.F);
+      else if (p === '0B03') t = f(0xA0, G.S);
+      else if (p.startsWith('0604FF')) { const a = parseInt(p.substr(6, 4), 16), n = parseInt(p.substr(10, 2), 16); t = f(0xA0, Array.from({ length: n }, (_, i) => G.M[a + i] ?? 0)); }
+      else if (p === '43') { if (G.nein) t = f(0xB0); else { G.M = { ...G.K }; if (G.stumm) G.taub = true; if (G.stumm || G.ackWeg) e = 'Zeitüberschreitung'; else t = f(0xA0); } }
+      else t = f(0xFF);
+      setTimeout(() => OBD.ev('res', { id, t: t || '', e }), 2); },
     ds2(id, p, baud) { E.log.push(p + '@' + baud); let t = null, e; const nach = () => {};
       if (!E.taub && baud === E.baud && (E.typ !== 'dobd' || E.lline || E.lAn)) {
         if (p === '00') t = rahmen(0xA0, [...'1437806110130'].map(c => c.charCodeAt(0)));
@@ -644,4 +654,48 @@ test('BIN auslesen: vollständig und geprüft, nur Lesebefehle, Störungen, Sper
   await p.click('#obl'); await p.click('#obx'); await p.waitForFunction(() => /Abgebrochen/.test(obr.textContent)); assert.equal(await p.evaluate(() => E.baud), 9600); await p.click('#oro'); await p.waitForSelector('#orp');
   await p.click('#obl'); await p.waitForSelector('#obx'); await p.waitForFunction(() => /% gelesen/.test(obp.textContent)); await p.evaluate(() => { E.taub = true; }); await p.waitForFunction(() => /Auslesen abgebrochen.*nichts gespeichert/.test(ofl.textContent), null, { timeout: 25000 }); assert.equal(await p.locator('#obs').count(), 0); assert.deepEqual(p.errs, []);
   const q = await open(dme); await q.evaluate(a => { E.kal = Uint8Array.from(a); }, kal); await bmw(q, 'dobd'); await q.click('#obl'); await q.waitForSelector('#obs', { timeout: 25000 }); assert.ok(await q.evaluate(() => !E.log.some(x => /125000|^9101/.test(x)))); assert.deepEqual(q.errs, []);
+});
+
+// Getriebe-RAM: Kennungen und gelernte Werte
+const getriebe = (p, id = 'GS8.60.4') => p.evaluate(id => {
+  const pr = EGS.PR.find(x => x.id === id), K = {}; for (const [a, v] of pr.s) { K[a] = v >> 8; K[a + 1] = v & 255; } const M = { ...K }, w = pr.w;
+  M[w.sd] = 0xFA; M[w.sd + 5 * 5 + 2] = 12; M[w.ue + 30 + 3 * 4 + 1] = 0xFC; M[w.fd + 1] = 4; M[w.ge] = 0xFF; M[w.ge + 1] = 0xFD; M[w.wk + 1] = 25;
+  const S = Array(id === 'GS8.60.4' ? 33 : 24).fill(0); S[5] = 130; S[6] = 135; S[7] = 154; S[20] = 0x20;
+  E.gt = { M, K, S, F: [1, 0x61, 0xC1, 1, 0x31, 0x98, 0x98, 0x98, 0x5E, 0x3F, ...Array(10).fill(0)] };
+}, id);
+
+test('Getriebe: Adaptionen, Fehlerspeicher und Bericht lesen, nur Lesebefehle', async () => {
+  const p = await open(dme); await getriebe(p); await bmw(p, 'usb'); await p.click('#egr'); await p.waitForSelector('#egs'); const t = await p.textContent('#ego');
+  assert.match(t, /GS8\.60\.4 · ZF 5HP19/); assert.match(t, /liegt gerade anSpannungsversorgung Klemme 30.*Getriebe-Code 97 \(0x61\) · Häufigkeit 1 · bei 241\.270 km/); assert.match(t, /Adaptionen unauffällig/);
+  assert.match(t, /Schaltdruckbis \+0,60 bar/); assert.match(t, /Fülldruckbis \+0,20 bar/); assert.match(t, /Überschneidung 2→3nichts gelernt/); assert.match(t, /Überschneidung 3→4bis −0,20 bar/); assert.match(t, /Gang einlegenbis −0,15 bar/); assert.match(t, /Wandlerkupplungbis \+2,5 %/);
+  assert.match(t, /1→2−0,300,00/); assert.match(t, /3→20,000,00\+0,600,000,00/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#egs')]); const b = readFileSync(await d.path(), 'utf8'); assert.match(b, /FFFF9A02: 00 19 12 34/); assert.match(b, /1→2;−0,30;0,00/);
+  assert.ok(await p.evaluate(() => E.glog.every(x => /^(00|04|0604FF.{6})@9600$/.test(x) && !(x.startsWith('0604') && parseInt(x.substr(10, 2), 16) > 32))));
+  // Anschlag, leerer Speicher, unverständliche Antwort (nie „leer“)
+  await p.evaluate(() => { E.gt.M[0x9B68] = 40; E.gt.F = [0]; }); await p.click('#egr'); await p.waitForFunction(() => /Ein Wert steht am Anschlag/.test(ego.textContent)); assert.match(await p.textContent('#ego'), /Fehlerspeicher des Getriebes ist leer/); assert.match(await p.textContent('#ego'), /Schaltdruck1 am Anschlag/);
+  await p.evaluate(() => { E.gt.F = [2, 9, 9]; }); await p.click('#egr'); await p.waitForFunction(() => /Antwort nicht verstanden/.test(ego.textContent)); assert.doesNotMatch(await p.textContent('#ego'), /ist leer/); assert.ok(await p.isVisible('#egs')); assert.deepEqual(p.errs, []);
+  const q = await open(dme); await getriebe(q, 'GS8.60.0'); await bmw(q, 'dobd'); await q.click('#egr'); await q.waitForSelector('#egs'); const u = await q.textContent('#ego'); assert.match(u, /GS8\.60\.0/); assert.match(u, /Schaltdruckbis \+0,60 bar/); assert.match(u, /N → D−0,15/); assert.doesNotMatch(u, /im Schub/); assert.deepEqual(q.errs, []);
+});
+
+test('Getriebe: Zurücksetzen nur mit Rückfrage, stehendem Motor und bekannter Software, wird nachgeprüft', async () => {
+  const p = await open(dme); await getriebe(p); await bmw(p, 'usb'); let ja = false; p.removeAllListeners('dialog'); p.on('dialog', d => ja ? d.accept() : d.dismiss()); const weg = () => p.evaluate(() => E.glog.filter(x => x.startsWith('43')).length);
+  await p.click('#egr'); await p.waitForSelector('#egx'); await p.click('#egx'); await p.waitForTimeout(80); assert.equal(await weg(), 0); ja = true;
+  await p.evaluate(() => { E.gt.S[0] = 22; }); await p.click('#egx'); await p.waitForFunction(() => /Motor läuft/.test(ego.textContent)); assert.equal(await weg(), 0);
+  await p.evaluate(() => { E.gt.S[0] = 0; }); const les = async () => { await p.click('#egr'); await p.waitForSelector('#egx'); };
+  await les(); await p.evaluate(() => { E.gt.K0 = E.gt.M[0x9A0A]; E.gt.M[0x9A0A] = 1; }); await p.click('#egx'); await p.waitForFunction(() => /kennt die App nicht/.test(ego.textContent)); assert.equal(await weg(), 0); await p.evaluate(() => { E.gt.M[0x9A0A] = E.gt.K0; });
+  // abgelehnt: genau ein Versuch, ehrliche Meldung
+  await les(); await p.evaluate(() => { E.gt.nein = true; }); await p.click('#egx'); await p.waitForFunction(() => /nicht bestätigt.*unverändert/.test(ego.textContent)); assert.equal(await weg(), 1); await p.evaluate(() => { E.gt.nein = false; });
+  // Bestätigung verloren, aber gelöscht: die Kontrolle zählt, kein zweiter Befehl
+  const M = await p.evaluate(() => ({ ...E.gt.M })); await p.evaluate(() => { E.gt.ackWeg = true; }); await p.click('#egx'); await p.waitForFunction(() => /zurückgesetzt und nachgeprüft/.test(ego.textContent)); assert.equal(await weg(), 2); assert.match(await p.textContent('#ego'), /Noch nichts gelernt/); assert.ok(await p.isDisabled('#egx'));
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#egb')]); assert.match(readFileSync(await d.path(), 'utf8'), /1→2;−0,30/);
+  // Verbindung weg nach dem Befehl: Ergebnis unklar, alte Werte bleiben speicherbar
+  await p.evaluate(m => { E.gt.ackWeg = false; E.gt.M = m; }, M); await les(); await p.evaluate(() => { E.gt.stumm = true; }); await p.click('#egx'); await p.waitForFunction(() => /Ergebnis unklar/.test(ego.textContent) && document.getElementById('egb'), null, { timeout: 15000 }); assert.equal(await weg(), 3); assert.deepEqual(p.errs, []);
+});
+
+test('Getriebe: Live-Werte, Schaltgetriebe, Wechsel zu DME-Messwerten', async () => {
+  const p = await open(dme); await bmw(p, 'usb'); await p.click('#egr'); await p.waitForFunction(() => /Kein Getriebesteuergerät gefunden.*Schaltgetriebe/.test(ego.textContent)); assert.ok(await p.isVisible('#oro'));
+  await getriebe(p); await p.evaluate(() => { E.gt.S = '71 6F 4F 60 22 82 6B AF 31 31 31 31 6C B6 FF 8A FF 00 2C 09 60 A4 00 69'.split(' ').map(x => parseInt(x, 16)); });
+  await p.click('#egl'); await p.waitForFunction(() => /3616/.test(egv.textContent)); const t = await p.textContent('#egv'); assert.match(t, /Turbine3552/); assert.match(t, /Abtrieb2528/); assert.match(t, /Wandlerschlupf64/); assert.match(t, /Gang3/); assert.match(t, /Kühlmittel82/); assert.match(t, /Bordspannung14,0/); assert.match(t, /Notlaufnein/);
+  await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); assert.equal(await p.textContent('#egl'), 'Live-Werte'); const n = await p.evaluate(() => E.glog.length); await p.waitForTimeout(150); assert.equal(await p.evaluate(() => E.glog.length), n);
+  await p.click('#egr'); await p.waitForSelector('#egs'); assert.equal(await p.evaluate(() => E.baud), 9600); assert.equal(await p.textContent('#olv'), 'Start'); assert.ok(await p.evaluate(() => E.glog.every(x => x.endsWith('@9600')))); assert.deepEqual(p.errs, []);
 });

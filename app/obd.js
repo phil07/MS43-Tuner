@@ -39,6 +39,7 @@ else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></
 <h3>Live-Daten</h3>
 <div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button></div>
 <div class="st4" id="olt" style="margin-top:10px"></div>
+<div id="ogb" style="display:none"></div>
 </div>
 ${lk}
 <details style="margin-top:10px"><summary class="hint">Protokoll (für Fehlersuche)</summary>
@@ -61,9 +62,11 @@ const HE='Zündung an (Stellung 2), Motor aus. Gelesen wird der genormte OBD-Feh
 /* DS2 = K+DCAN-Kabel oder Deep-OBD-Stecker */
 const isB=()=>S.t==='usb'||S.t==='dobd',adr=()=>S.t==='dobd'?S.a2||'':S.a,nam=()=>S.t==='wifi'?S.h:S.t==='usb'?'K+DCAN-Kabel':S.t==='dobd'?S.n2||S.a2:S.n||S.a;
 /** eine DS2-Anfrage; bis zu 3 Versuche. Liefert die Bytes nach dem Status (A0 = angenommen) */
-async function dq(pay,to){let e0;for(let t=0;t<3;t++){try{const x=(await new Promise((res,rej)=>{const i=++N;P[i]={res,rej};lg('> DS2 '+pay);A.ds2(i,pay,baud,to||(S.t==='usb'?600:1500))}))[0]||'',b=by(x);
- if(b[2]===0xA0)return b.slice(3,-1);if(b[2]===0xA1){e0=new Error('Steuergerät beschäftigt');await sleep(150);continue}const e=new Error('vom Steuergerät abgelehnt ('+(b[2]||0).toString(16).toUpperCase()+')');e.no=1;throw e}
+async function dq(pay,to,ad=0x12,mal=3){let e0;for(let t=0;t<mal;t++){try{const x=(await new Promise((res,rej)=>{const i=++N;P[i]={res,rej};lg('> DS2 '+(ad===0x12?'':'['+ad.toString(16)+'] ')+pay);ad===0x12?A.ds2(i,pay,baud,to||(S.t==='usb'?600:1500)):A.ds2a(i,ad,pay,baud,to||(S.t==='usb'?1000:2000))}))[0]||'',b=by(x);
+ if(ad===0x12)dmeT=Date.now();if(b[2]===0xA0)return b.slice(3,-1);if(b[2]===0xA1){e0=new Error('Steuergerät beschäftigt');await sleep(150);continue}const e=new Error('vom Steuergerät abgelehnt ('+(b[2]||0).toString(16).toUpperCase()+')');e.no=1;throw e}
  catch(e){if(e.no||!A.isOpen())throw e;e0=e;await sleep(40)}}throw e0}
+/* Getriebe (Adresse 32) antwortet nur mit 9600 Baud und braucht nach einer Antwort der Motorsteuerung eine Pause */
+let dmeT=0;const gq=async(p,einmal)=>{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);if(baud!==9600)throw new Error('Leitung noch belegt');return dq(p,einmal?3000:0,0x32,einmal?1:3)};
 function raw(c,to=3000){lg('> '+c);return new Promise((res,rej)=>{const i=++N;P[i]={res,rej};A.cmd(i,c,to)})}
 const lines=t=>t.split(/[\r\n]+/).map(s=>s.trim()).filter(s=>s&&!/^SEARCHING/i.test(s));
 const hx=L=>L.map(l=>l.replace(/^[0-9A-F]{1,2}:\s*/i,'').replace(/\s/g,'')).filter(h=>/^[0-9A-F]+$/i.test(h)&&!/^[0-9A-F]{3}$/i.test(h)).map(h=>h.toUpperCase());
@@ -113,7 +116,7 @@ $('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else
 function state(d){const on=d.s==='open';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('ocl').style.display=B?'none':'';$('obi').style.display=B?'':'none';$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('ocl').style.display=B?'none':'';$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -180,9 +183,10 @@ $('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\n
   if(!ok)throw new Error('Löschen wurde nicht bestätigt (Details im Protokoll)');
   $('ofl').innerHTML=`<div class="okb">Fehlerspeicher gelöscht. Zündung aus und wieder an, dann neu auslesen.</div>`})};
 let opErr=false;
-async function op(f){opErr=false;const bs=[...document.querySelectorAll('#omain button')];bs.forEach(b=>b.disabled=true);$('ofl').innerHTML='<div class="hint" style="margin:10px 0">Bitte warten …</div>';
- try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$('ofl').innerHTML=`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
+async function op(f,ziel='ofl'){opErr=false;const bs=[...document.querySelectorAll('#omain button')].filter(b=>!b.disabled);bs.forEach(b=>b.disabled=true);$(ziel).innerHTML='<div class="hint" style="margin:10px 0">Bitte warten …</div>';
+ try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$(ziel).innerHTML=e.hint?`<div class="dtc e"${e.knopf?' data-k':''}><div class="dt">${esc(e.message)}</div><div class="du">${esc(e.hint)}</div></div>`:`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
+const G=window.EGSUI({q:gq,op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
  [0x10,'Luftmasse','g/s',b=>(b[0]*256+b[1])/100,1],[0x04,'Last','%',b=>b[0]*100/255,0],[0x0E,'Zündwinkel','° v. OT',b=>b[0]/2-64,1],[0x11,'Drosselklappe','%',b=>b[0]*100/255,0],
@@ -207,7 +211,7 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   /* Drehzahl kommt zuerst: Zeitpunkt vom Anfang der Runde */if(rec&&ok)rec.push([t0,...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
 let slowP=null;
-async function stopLive(){live=false;if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
+async function stopLive(){live=false;G.aus();if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
  if(baud!==9600&&A.isOpen()){slowP=slowP||dq(DS2.SLOW).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function schnell(){if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}}

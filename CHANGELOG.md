@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v24
+- Neu unter Diagnose: Automatikgetriebe auslesen, mit K+DCAN-Kabel oder Deep-OBD-Stecker. Für ZF 5HP19 mit Steuergerät GS8.60.4 oder GS8.60.0
+- Adaptionen lesen: Schaltdruck, Fülldruck, Überschneidung, Gang einlegen und Wandlerkupplung mit Erklärung. Werte am Anschlag werden rot markiert
+- Adaptionen zurücksetzen: nur mit Rückfrage, stehendem Motor und erkannter Software. Das Ergebnis wird nachgelesen, die alten Werte kannst du speichern
+- Fehlerspeicher des Getriebes mit Bedeutung und Kilometerstand, dazu Live-Werte wie Gang, Wandlerschlupf und Notlauf
+- Noch nicht am echten Auto getestet
+
 ## v23
 - Selbst fahren: Mit Super 95 steht jetzt „Super 95: Zündung … später“ statt „Klopfregelung nimmt Zündung zurück“. Das ist auch mit der Original-BIN normal und keine Warnung mehr. Gewarnt wird nur, wenn mehr Zündung aus einer Abstimmung mit Super 95 verpufft
 
