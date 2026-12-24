@@ -59,7 +59,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 - **Kein Flashen:** Die App speichert eine BIN. Zum Schreiben brauchst du ein eigenes Werkzeug, zum Beispiel den MS4X Flasher. Prüfe die Datei dort vorher noch einmal.
 - **Nur 512-KB-BIN mit 430069** für Patches und Checksummen. Ein 64-KB-Teilabbild lässt sich ansehen und ändern, aber nicht korrigieren.
 - **ELM327 kann nur genormtes OBD:** Für den BMW-eigenen Fehlerspeicher braucht es K+DCAN-Kabel oder Deep-OBD-Stecker, mit verbundenen Pins 7 und 8.
-- **BMW-Diagnose kennt Motorsteuerung (Software 430069) und Automatikgetriebe (GS8.60.4, GS8.60.0).** GS20 mit GM-Getriebe geht nicht. Mit dem Patch „Mehr Logger-Werte“ kommen die Messwerte schneller, nötig ist er nicht.
+- **BMW-Diagnose kennt Motorsteuerung (Software 430069) und Automatikgetriebe (GS8.60.4, GS8.60.0).** Bei GS20 mit GM-Getriebe wird nur der Fehlerspeicher gelesen. Mit dem Patch „Mehr Logger-Werte“ kommen die Messwerte schneller, nötig ist er nicht.
 - **Noch nicht am Fahrzeug getestet:** Die Diagnose lief bisher nur mit simuliertem Dongle und Steuergerät.
 - **Simulation ist kein Prüfstand.** Zu frühe Zündung oder zu mageres Gemisch kann den Motor zerstören.
 - **Recht:** Änderungen an Leistung oder Abgasverhalten können die Betriebserlaubnis erlöschen lassen. Benutzung auf eigene Verantwortung.

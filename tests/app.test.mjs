@@ -842,3 +842,8 @@ test('MS42: erkannt, Kennfelder eingebaut, Checksummen, Teil-BIN, Getriebe-BIN w
     await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.deepEqual(await p.evaluate(() => [bsw(), base]), ['0110C6', 0x48000]); assert.deepEqual(p.errs, []);
   } finally { ein = false; }
 });
+
+test('Getriebe GS20: nur Fehlerspeicher, nichts wird verändert', async () => {
+  const p = await open(dme); await getriebe(p); await p.evaluate(() => { E.gt.M = {}; E.gt.F = [2, 0x30, 0x81, 3, 40, 1, 2, 3, 0x30, 0x39, ...Array(10).fill(0), 0x3D, 0x2C, 1, 5, ...Array(15).fill(0)]; }); await bmw(p, 'usb'); await p.click('#egr'); await p.waitForFunction(() => /vermutlich GS20/.test(ego.textContent)); const t = await p.textContent('#ego');
+  assert.match(t, /liegt gerade anWandlerkupplung: zu viel Schlupf.*Häufigkeit 3 · unplausibel · bei 123\.450 km/); assert.match(t, /Getriebeöl gealtert.*Bereich überschritten/); assert.equal(await p.locator('#egf,#egx').count(), 0); assert.ok(await p.evaluate(() => E.glog.every(x => /^(00|04|0604)/.test(x)))); assert.deepEqual(p.errs, []);
+});

@@ -2,6 +2,9 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v31
+- Getriebe mit GS20 (GM-Automatik): Der Fehlerspeicher wird jetzt gelesen und erklärt. Adaptionen und Löschen gehen dort weiterhin nicht
+
 ## v30
 - Neu: MS42 (Software 0110C6) für die Motoren M52TUB20, M52TUB25 und M52TUB28, zum Beispiel 520i, 523i und 528i von 1998 bis 2000
 - Kennfelder sind eingebaut, der Motor wird erkannt, die Checksummen werden beim Speichern korrigiert. Geprüft mit 16 Original-BINs von MS4X
