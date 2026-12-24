@@ -354,6 +354,7 @@ const dme = () => {
   const hex = a => a.map(x => (x & 255).toString(16).padStart(2, '0')).join('').toUpperCase(), rahmen = (st, d = []) => { const f = [0x12, d.length + 4, st, ...d]; return hex([...f, f.reduce((a, b) => a ^ b)]); };
   const mem = a => { const fp = DS2.FP; if (E.kal && a >= 0x70000 && a < 0x80000) return E.sperre ? 0xFF : E.kal[a - 0x70000]; if (a >= 0xED08E && a < 0xED08E + 22 * 162) { const o = a - 0xED08E; return o % 22 ? 0x33 : parseInt(fp[o / 22].slice(0, 2), 16) ^ (E.fremd ? 1 : 0); } if (a === 0x401BB) return E.F.length; if (a >= 0x41974 && a < 0x41974 + 162) return E.F[a - 0x41974]?.[0] ?? 0; const r = a - 0x411DA; if (r >= 0 && r < 12 * 162) return E.F.find(f => f[0] === Math.floor(r / 12))?.[1][r % 12] ?? 0; return 0xEE; };
   window.packet = o => { const b = Array(82).fill(0), w = (i, v) => { b[i] = v >> 8; b[i + 1] = v & 255; }; w(6, o.n); w(0x15, Math.round(o.l / .021194781)); for (let i = 0; i < 6; i++) b[0x1A + i] = Math.round((72 - o.ig[i]) / .375); b[0x30] = 160; b[0x31] = 120; b[0x3C] = 135; b[0x10] = 185; return b; };
+  { const m = E.m = Array(41).fill(0); m[10] = 185; m[11] = 170; m[31] = 0x5C; m[23] = m[25] = 0x80; m[38] = 0x2F; m[39] = 0x70; m[40] = 135; m[20] = 160; m[21] = 120; E.zw = [128, 128, 136, 128, 128, 128]; E.g91 = [1, 128, 50, 128, 0, 128, 60, 129, 0, 1, 1]; E.g92 = [0, 100, ...Array(25).fill(1)]; E.lu = [20, 30, 25, 18, 22, 28]; E.au = [0, 0, 0, 0, 0, 0]; }
   E.b = packet({ n: 3000, l: 500, ig: [24, 24, 21, 24, 24, 24] });
   window.MS43OBD = { perm: () => true, btOn: () => true, isOpen: () => on, usbName: () => E.kabel ?? 'K+DCAN-Kabel (FTDI)', paired: () => '[{"n":"Deep OBD BMW","a":"BB","t":1}]', scan() {}, askPerm() {}, cmd() {}, close() { on = false; },
     useLline(x) { E.log.push('LLINE'); E.lAn = x; }, connect(t, a) { E.typ = t; E.adr = a; setTimeout(() => { on = true; OBD.ev('state', { s: 'open' }); }, 5); },
@@ -373,7 +374,16 @@ const dme = () => {
         if (p === '00') t = rahmen(0xA0, [...'1437806110130'].map(c => c.charCodeAt(0)));
         else if (p === '9101E84800') { if (E.laeuft) t = rahmen(0xB0); else { t = rahmen(0xA0); E.baud = 125000; } }
         else if (p === '9100258000') { t = rahmen(0xA0); E.baud = 9600; }
-        else if (p === '0BB0') t = E.patch ? rahmen(0xA0, E.b) : rahmen(0xB0);
+        else if (p === '0BB0') t = E.patch ? rahmen(0xA0, E.b) : rahmen(0xA0, Array(17).fill(1));
+        else if (p === '0B03') t = rahmen(0xA0, E.m);
+        else if (p === '060000FBAB06') t = E.zw ? rahmen(0xA0, E.zw) : rahmen(0xB0);
+        else if (p === '0B91') t = rahmen(0xA0, E.g91); else if (p === '0B90') t = rahmen(0xA0, [160, 160, 0, 0, 0, 160, 120, 100, 0, 0, 0, 120]); else if (p === '0B92') t = rahmen(0xA0, E.g92); else if (p === '0B93') t = rahmen(0xA0, [0x80, 0]);
+        else if (p === '05') { t = rahmen(0xA0); if (!E.bleibt) E.F = []; }
+        else if (p.startsWith('43')) { t = rahmen(0xA0); if (p === '430400') E.g91 = [1, 128, 0, 128, 0, 128, 0, 128, 0, 1, 1]; if (p === '430200') E.g92 = Array(27).fill(0); }
+        else if (p.startsWith('22')) { const k = p.substr(2, 2); if ((E.kennt || []).includes(k)) t = rahmen(0xB0); else { t = rahmen(0xA0, [E.st || 0]); if (!E.st) (E.an = E.an || {})[k] = p.slice(4); E.poll = 0; } }
+        else if (p.startsWith('23')) { const k = p.substr(2, 2); if (E.klebt) e = 'Zeitüberschreitung'; else { if (E.an) delete E.an[k]; t = rahmen(0xA0); } }
+        else if (p === '2BA0' || p === '2BA1') t = rahmen(0xA0, E.vt ? [E.vt, 0, 0] : ++E.poll < 3 ? [0, 0, 0] : [6, p === '2BA0' ? 25 : 31, 22]);
+        else if (p === '2B05') t = rahmen(0xA0, [0, ...E.lu.flatMap(x => [x >> 8 & 255, x & 255]), ...E.au.flatMap(x => [x >> 8, x & 255])]);
         else if (p.startsWith('0600')) { const a = parseInt(p.substr(4, 6), 16), n = parseInt(p.substr(10, 2), 16); E.lese = (E.lese || 0) + 1; if (n > 123) t = rahmen(0xB0); else if (E.stoer && E.lese % E.stoer === 0) e = 'Zeitüberschreitung'; else t = rahmen(0xA0, Array.from({ length: n }, (_, i) => mem(a + i))); }
         else t = rahmen(0xFF);
       } else e = 'Zeitüberschreitung';
@@ -382,7 +392,7 @@ const dme = () => {
 const bmw = async (p, art) => { await tab(p, 'd'); await p.click(`#og [data-g=${art}]`); if (art === 'dobd') await p.click('#op button[data-a="BB"]'); await p.click('#oc'); await p.waitForFunction(() => omain.style.display === ''); };
 
 test('BMW-Diagnose (Kabel): Fehlerspeicher mit Art, Zustand, Häufigkeit und Bericht', async () => {
-  const p = await open(dme); await bmw(p, 'usb'); assert.match(await p.textContent('#oin'), /1437806/); assert.ok(!await p.isVisible('#ocl'));
+  const p = await open(dme); await bmw(p, 'usb'); assert.match(await p.textContent('#oin'), /1437806/);
   await p.click('#oro'); await p.waitForSelector('#orp'); const t = await p.textContent('#ofl');
   assert.match(t, /3 Fehler im Speicher/); assert.match(t, /P0102liegt gerade an.*Signal zu niedrig.*BMW-Code 8 \(0x08\) · Wert zu niedrig · Häufigkeit 5/);
   assert.match(t, /BMW 137sporadisch, gerade nicht da.*Zeitüberschreitung.*kein Signal · Häufigkeit 1/); assert.match(t, /P0341gespeichert, gerade nicht da/);
@@ -405,7 +415,7 @@ test('BMW-Diagnose: schnelles Loggen, Klopfrücknahme je Zylinder, direkt ins Kl
 test('BMW-Diagnose: laufender Motor, fehlender Patch, hängengebliebene Baudrate, Bluetooth-Stecker', async () => {
   const p = await open(dme); await p.evaluate(() => { E.baud = 125000; }); await bmw(p, 'usb'); assert.equal(await p.evaluate(() => E.baud), 9600);
   await p.evaluate(() => { E.laeuft = true; }); await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); assert.match(await p.textContent('#ofl'), /stehendem Motor/); await p.click('#olv');
-  await p.evaluate(() => { E.laeuft = false; E.patch = false; }); await p.click('#olv'); await p.waitForFunction(() => /Mehr Logger-Werte/.test(ofl.textContent)); assert.equal(await p.evaluate(() => E.baud), 9600); assert.equal(await p.textContent('#olv'), 'Start');
+  await p.evaluate(() => { E.laeuft = false; E.patch = false; }); await p.click('#olv'); await p.waitForFunction(() => /Luftdruck/.test(olt.textContent)); await p.click('#olv'); await p.waitForFunction(() => E.baud === 9600);
   await p.evaluate(() => { E.patch = true; E.lline = false; E.log = []; }); await p.click('#og [data-g=dobd]'); await p.waitForFunction(() => /Nicht verbunden/.test(ost.textContent)); await bmw(p, 'dobd');
   assert.equal(await p.evaluate(() => E.adr), 'BB'); assert.ok(await p.evaluate(() => E.log.includes('LLINE'))); await p.click('#oro'); await p.waitForSelector('#orp');
   await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); assert.ok(await p.evaluate(() => !E.log.some(x => /@125000|^9101/.test(x)))); await p.click('#olv');
@@ -667,7 +677,7 @@ const getriebe = (p, id = 'GS8.60.4') => p.evaluate(id => {
 
 test('Getriebe: Adaptionen, Fehlerspeicher und Bericht lesen, nur Lesebefehle', async () => {
   const p = await open(dme); await getriebe(p); await bmw(p, 'usb'); await p.click('#egr'); await p.waitForSelector('#egs'); const t = await p.textContent('#ego');
-  assert.match(t, /GS8\.60\.4 · ZF 5HP19/); assert.match(t, /liegt gerade anSpannungsversorgung Klemme 30.*Getriebe-Code 97 \(0x61\) · Häufigkeit 1 · bei 241\.270 km/); assert.match(t, /Adaptionen unauffällig/);
+  assert.match(t, /GS8\.60\.4 · ZF 5HP19/); assert.match(t, /liegt gerade anSpannungsversorgung Klemme 30.*Getriebe-Code 97 \(0x61\) · Häufigkeit 1 · unplausibel · Ersatzfunktion aktiv · beim Auftreten: 12,3 V · bei 241\.270 km/); assert.match(t, /Adaptionen unauffällig/);
   assert.match(t, /Schaltdruckbis \+0,60 bar/); assert.match(t, /Fülldruckbis \+0,20 bar/); assert.match(t, /Überschneidung 2→3nichts gelernt/); assert.match(t, /Überschneidung 3→4bis −0,20 bar/); assert.match(t, /Gang einlegenbis −0,15 bar/); assert.match(t, /Wandlerkupplungbis \+2,5 %/);
   assert.match(t, /1→2−0,300,00/); assert.match(t, /3→20,000,00\+0,600,000,00/);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#egs')]); const b = readFileSync(await d.path(), 'utf8'); assert.match(b, /FFFF9A02: 00 19 12 34/); assert.match(b, /1→2;−0,30;0,00/);
@@ -724,4 +734,41 @@ test('Getriebe: Fehlerspeicher löschen mit Rückfrage und Kontrolle, Adaptionen
   await p.click('#egf'); await text('gelöscht und nachgeprüft'); assert.match(await p.textContent('#ego'), /Fehlerspeicher des Getriebes ist leer.*Schaltdruckbis \+0,60 bar/); assert.equal(await p.locator('#egf').count(), 0); assert.equal(await p.evaluate(() => E.glog.filter(x => x.startsWith('43')).length), 0);
   await p.click('#egh summary'); await p.locator('#egi button').last().click(); assert.match(await p.textContent('#egj'), /Klemme 30/);
   await p.evaluate(f => { E.gt.F = f; }, F); await les(); await p.evaluate(() => { E.gt.stumm = true; }); await p.click('#egf'); await p.waitForFunction(() => /Ergebnis unklar/.test(ego.textContent), null, { timeout: 15000 }); assert.doesNotMatch(await p.textContent('#ego'), /ist leer/); assert.deepEqual(p.errs, []);
+});
+
+const drehe = (p, n) => p.evaluate(n => { E.m[0] = n >> 8; E.m[1] = n & 255; }, n);
+
+test('Motorsteuerung ohne Patch: Messwerte mit Zündwinkel je Zylinder, Fehler löschen mit Kontrolle', async () => {
+  const p = await open(dme); await p.evaluate(() => { E.patch = false; }); await bmw(p, 'usb'); await drehe(p, 3000); await p.click('#olv'); await p.waitForFunction(() => /3000/.test(olt.textContent)); const t = await p.textContent('#olt');
+  assert.match(t, /Klopfen max\.3\.0/); assert.match(t, /Klopfen Zyl\. 33\.0/); assert.match(t, /Last499/); assert.match(t, /Öl87/); assert.match(t, /Luftdruck1007/); assert.match(t, /Lambdaregler B10\.0/); assert.match(t, /VANOS Einlass120\.0/);
+  await p.click('#olr'); await p.waitForFunction(() => /Aufnahme[1-9]/.test(olt.textContent)); await Promise.all([p.waitForEvent('download'), p.click('#olv')]); assert.ok(await p.isVisible('#okl')); await p.waitForFunction(() => E.baud === 9600);
+  await p.evaluate(() => { E.zw = null; }); await p.click('#olv'); await p.waitForFunction(() => /Zündwinkel Zyl\. 1/.test(olt.textContent)); assert.doesNotMatch(await p.textContent('#olt'), /Klopfen/); await p.click('#olv'); await p.waitForFunction(() => E.baud === 9600);
+  const weg = () => p.evaluate(() => E.log.filter(x => x.startsWith('05@')).length); await p.click('#ocl'); await p.waitForFunction(() => /Motor läuft, nichts gelöscht/.test(ofl.textContent)); assert.equal(await weg(), 0);
+  await drehe(p, 0); await p.evaluate(() => { E.bleibt = true; }); await p.click('#ocl'); await p.waitForFunction(() => /3 Fehler sind noch da/.test(ofl.textContent)); await p.evaluate(() => { E.bleibt = false; }); await p.click('#ocl'); await p.waitForFunction(() => /gelöscht und nachgeprüft.*P0102/.test(ofl.textContent)); assert.equal(await weg(), 2); assert.deepEqual(p.errs, []);
+});
+
+test('Motor-Check: Lernwerte deuten, zurücksetzen und nachprüfen', async () => {
+  const p = await open(dme); await bmw(p, 'usb'); const setz = (a1, f1, a2, f2, an = 1) => p.evaluate(([a, an]) => { const r = [a[0] / .004 + 32768, a[1] / .001526 + 32768, a[2] / .004 + 32768, a[3] / .001526 + 32768].map(Math.round); E.g91 = [an, ...r.flatMap(x => [x >> 8, x & 255]), 1, 1]; }, [[a1, f1, a2, f2], an]);
+  const pruef = async r => { await p.click('#omc'); await p.waitForFunction(r => new RegExp(r).test(omo.textContent), r); await p.waitForSelector('#oms'); return p.textContent('#omo'); };
+  await setz(.05, 2, -.03, 1.5); assert.match(await pruef('Gemisch in Ordnung'), /Oktan-Anpassung50 %/); await setz(.35, 2, .3, 1); await pruef('Verdacht auf Falschluft'); await setz(.05, 9.5, .02, 9); await pruef('Bei Fahrt zu mager'); await setz(.05, -7, .02, -6); await pruef('Bei Fahrt zu fett');
+  await setz(.02, 2, .4, 3); await pruef('Nur eine Bank auffällig'); await setz(.499, 12, .5, 12); assert.match(await pruef('überall zu mager'), /steht am Anschlag/); await setz(0, 0, 0, 0); await pruef('Alles auf Null'); await setz(0, 0, 0, 0, 0); await pruef('Noch keine Lernwerte');
+  await setz(.35, 2, .3, 1); await p.click('#omb details:has(#orr) summary'); await drehe(p, 700); await p.click('[data-r=lam]'); await p.waitForFunction(() => /Motor läuft/.test(orr.textContent)); assert.ok(await p.evaluate(() => !E.log.some(x => x.startsWith('43'))));
+  await drehe(p, 0); await p.click('[data-r=lam]'); await p.waitForFunction(() => /Gemisch zurückgesetzt.*Vorher: Leerlauf 0,35/.test(orr.textContent)); await p.click('[data-r=ll]'); await p.waitForFunction(() => /Leerlauf zurückgesetzt/.test(orr.textContent)); assert.deepEqual(await p.evaluate(() => E.log.filter(x => x.startsWith('43'))), ['430400@9600', '430200@9600']); assert.deepEqual(p.errs, []);
+});
+
+test('Bauteile testen: nur bei stehendem Motor, wird immer ausgeschaltet, Ablehnung und Abbruch', async () => {
+  const p = await open(dme); await bmw(p, 'usb'); await p.click('#omb details:has(#obt) summary'); const tipp = n => p.click(`#obt button:has-text("${n}")`), text = r => p.waitForFunction(r => new RegExp(r).test(oba.textContent), r, { timeout: 15000 });
+  await drehe(p, 700); await tipp('DISA'); await text('Motor läuft'); assert.ok(await p.evaluate(() => !E.log.some(x => x.startsWith('22')))); await drehe(p, 0);
+  await tipp('Zyl. 3'); await text('Zyl. 3 getestet'); assert.deepEqual(await p.evaluate(() => E.log.filter(x => /^2[23]/.test(x))), ['22B35D0A@9600', '23B3@9600']); assert.deepEqual(await p.evaluate(() => E.an), {});
+  await tipp('Benzinpumpe'); await text('Benzinpumpe läuft'); await p.waitForFunction(() => E.an['84'] === 'FF'); await p.click('#osp'); await text('Benzinpumpe gestoppt'); assert.deepEqual(await p.evaluate(() => E.an), {});
+  await p.evaluate(() => { E.st = 1; }); await tipp('Leerlaufsteller'); await text('nicht angesteuert'); await p.evaluate(() => { E.st = 0; E.kennt = ['8A']; }); await tipp('Abgasklappe'); await text('gibt es an diesem Auto nicht');
+  await p.evaluate(() => { E.klebt = true; }); await tipp('Zyl. 1'); await text('Ausschalten nicht bestätigt.*Zündung ausschalten'); assert.deepEqual(p.errs, []);
+});
+
+test('VANOS-Test und Laufruhe: Bedingungen, Messung, Vergleich, immer beendet', async () => {
+  const p = await open(dme); await bmw(p, 'usb'); await p.click('#omb details:has(#ovt) summary'); const text = (i, r) => p.waitForFunction(([i, r]) => new RegExp(r).test(document.getElementById(i).textContent), [i, r], { timeout: 15000 });
+  await p.click('#ovt'); await text('ovo', 'Motor läuft nicht'); await drehe(p, 700); await p.evaluate(() => { E.m[11] = 100; }); await p.click('#ovt'); await text('ovo', 'Öl noch zu kalt'); await p.evaluate(() => { E.m[11] = 170; });
+  await p.click('#ovt'); await text('ovo', 'etwas Gas geben'); await drehe(p, 1300); await text('ovo', 'VANOS verstellt'); assert.match(await p.textContent('#ovo'), /Heute250 ms220 ms310 ms220 ms/); assert.deepEqual(await p.evaluate(() => E.log.filter(x => x.startsWith('22'))), ['22A0A046@9600', '22A13678@9600']);
+  await p.evaluate(() => { E.vt = 5; }); await p.click('#ovt'); await text('ovo', 'vom Steuergerät beendet'); assert.ok(await p.evaluate(() => E.log.includes('23A0@9600'))); await p.evaluate(() => { E.vt = 0; }); await p.click('#ovt'); await p.waitForFunction(() => ovo.querySelectorAll('tr').length === 3, null, { timeout: 15000 });
+  await p.click('#omr'); await text('omo', 'Leerlauf laufen'); await drehe(p, 700); await p.click('#omr'); await text('omo', 'läuft gleichmäßig'); await p.evaluate(() => { E.au[2] = 7; E.lu[2] = 900; }); await p.click('#omr'); await text('omo', 'Zylinder 3 auffällig.*zählt Aussetzer'); assert.equal(await p.evaluate(() => E.log.filter(x => x.startsWith('2305')).length), 2); assert.deepEqual(p.errs, []);
 });

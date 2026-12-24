@@ -39,6 +39,7 @@ else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></
 <h3>Live-Daten</h3>
 <div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button></div>
 <div class="st4" id="olt" style="margin-top:10px"></div>
+<div id="omb" style="display:none"></div>
 <div id="ogb" style="display:none"></div>
 </div>
 ${lk}
@@ -59,7 +60,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let leise=false;const lg=s=>{if(leise)return;LOG.push(new Date().toLocaleTimeString()+' '+s);if(LOG.length>600)LOG.shift();const e=$('olg');if(e&&e.closest('details').open){e.textContent=LOG.slice(-150).join('\n');e.scrollTop=1e9}};
 document.querySelector('#olg').closest('details').ontoggle=()=>lg('—');
 const run=f=>{const p=busy.then(f);busy=p.catch(()=>{});return p};
-const HE='Zündung an (Stellung 2), Motor aus. Gelesen wird der genormte OBD-Fehlerspeicher der Motorsteuerung: Codes, Kontrollleuchte, AU-Bereitschaft. Der BMW-eigene Speicher aus INPA nutzt das DS2-Protokoll. Das können ELM327-Dongles nicht, dafür gibt es oben „K+DCAN“ (Kabel) und „Deep OBD“ (Bluetooth).',HB='Zündung an (Stellung 2). Gelesen wird der BMW-eigene Fehlerspeicher der Motorsteuerung über DS2, wie bei INPA: mit Häufigkeit und Angabe, ob der Fehler gerade anliegt. Löschen geht hier nicht, dafür INPA oder einen OBD-Dongle verwenden.';
+const HE='Zündung an (Stellung 2), Motor aus. Gelesen wird der genormte OBD-Fehlerspeicher der Motorsteuerung: Codes, Kontrollleuchte, AU-Bereitschaft. Der BMW-eigene Speicher aus INPA nutzt das DS2-Protokoll. Das können ELM327-Dongles nicht, dafür gibt es oben „K+DCAN“ (Kabel) und „Deep OBD“ (Bluetooth).',HB='Zündung an (Stellung 2). Gelesen wird der BMW-eigene Fehlerspeicher der Motorsteuerung über DS2, wie bei INPA: mit Häufigkeit und Angabe, ob der Fehler gerade anliegt. Die Bedeutung steht dabei.';
 /* DS2 = K+DCAN-Kabel oder Deep-OBD-Stecker */
 const isB=()=>S.t==='usb'||S.t==='dobd',adr=()=>S.t==='dobd'?S.a2||'':S.a,nam=()=>S.t==='wifi'?S.h:S.t==='usb'?'K+DCAN-Kabel':S.t==='dobd'?S.n2||S.a2:S.n||S.a;
 /** eine DS2-Anfrage; bis zu 3 Versuche. Liefert die Bytes nach dem Status (A0 = angenommen) */
@@ -117,7 +118,7 @@ $('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else
 function state(d){const on=d.s==='open';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('ocl').style.display=B?'none':'';$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('omb').style.display=B?'':'none';MC.neu();$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -178,7 +179,11 @@ function pd(L,svc){const can=/^[6-9A-C]$/i.test(proto),out=[];const H=hx(L);
  else for(const h of H)if(h.startsWith(svc))for(let i=2;i+4<=h.length;i+=4){const c=h.substr(i,4);if(c!=='0000')out.push(c)}
  return[...new Set(out.map(c=>D.code(parseInt(c,16))))]}
 // ---- Löschen
-$('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\nZündung an, Motor aus.\nDanach sind auch die AU-Bereitschaftstests zurückgesetzt. Die laufen erst nach einigen Fahrten wieder durch.'))return;
+/* BMW-Fehlerspeicher löschen (05): vorher lesen, nur bei stehendem Motor, danach nachlesen */
+const loeschB=()=>op(async()=>{await stopLive();const x=await dq(DME.LIVE);if(x.length===DME.LEN&&DME.w(x,0)>0)throw Object.assign(new Error('Motor läuft, nichts gelöscht'),{hint:'Motor aus, Zündung wieder an, dann nochmal.'});
+ const alt=await DS2.faults(dq);lg('# Fehler vor dem Löschen: '+(alt.map(f=>(f.pc||'BMW '+f.bmw)+' x'+f.n).join(', ')||'keine'));let fe=null;try{await dq('05',4000,0x12,1)}catch(e){fe=e}await sleep(1500);const n=await DS2.faults(dq);
+ await readB();$('ofl').insertAdjacentHTML('afterbegin',n.length?`<div class="dtc e"><div class="dt">${fe?'Löschen nicht bestätigt':n.length===1?'Ein Fehler ist noch da':n.length+' Fehler sind noch da'}</div><div class="du">${fe?esc(fe.message):'Vermutlich liegt die Ursache gerade an, dann wird der Fehler sofort wieder eingetragen.'}</div></div>`:`<div class="okb"><b>Fehlerspeicher gelöscht und nachgeprüft</b><div class="hint" style="margin-top:6px">${alt.length?'Gelöscht: '+alt.map(f=>f.pc||'BMW '+f.bmw).join(', ')+'. ':''}Zündung aus und wieder an.</div></div>`)});
+$('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\nZündung an, Motor aus.\nDanach sind auch die AU-Bereitschaftstests zurückgesetzt. Die laufen erst nach einigen Fahrten wieder durch.'))return;if(isB()){loeschB();return}
  op(async()=>{await stopLive();let ok=false;
   await mObd();const h=hx(await raw('04',8000));ok=h.some(x=>x.startsWith('44'));
   if(!ok)throw new Error('Löschen wurde nicht bestätigt (Details im Protokoll)');
@@ -188,6 +193,7 @@ async function op(f,ziel='ofl'){opErr=false;const bs=[...document.querySelectorA
  try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$(ziel).innerHTML=e.hint?`<div class="dtc e"${e.knopf?' data-k':''}><div class="dt">${esc(e.message)}</div><div class="du">${esc(e.hint)}</div></div>`:`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
 const G=window.EGSUI({q:gq,op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
+const MC=window.DMEUI({q:(p,to,mal)=>dq(p,to,0x12,mal||3),op,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 // ---- Live-Daten
 const LV=[[0x0C,'Drehzahl','U/min',b=>(b[0]*256+b[1])/4,0],[0x0D,'Tempo','km/h',b=>b[0],0],[0x05,'Kühlmittel','°C',b=>b[0]-40,0],[0x0F,'Ansaugluft','°C',b=>b[0]-40,0],
  [0x10,'Luftmasse','g/s',b=>(b[0]*256+b[1])/100,1],[0x04,'Last','%',b=>b[0]*100/255,0],[0x0E,'Zündwinkel','° v. OT',b=>b[0]/2-64,1],[0x11,'Drosselklappe','%',b=>b[0]*100/255,0],
@@ -216,9 +222,15 @@ async function stopLive(){live=false;G.aus();if($('olv')){$('olv').textContent='
  if(baud!==9600&&A.isOpen()){slowP=slowP||dq(DS2.SLOW).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function schnell(){if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}}
+let liesB=null;
 async function startB(){await stopLive();await schnell();
- let b;try{b=await dq(DS2.LIVE)}catch(e){await stopLive();if(e.no)throw new Error('Die Motorsteuerung kennt den Logger-Befehl nicht. Dafür muss der Patch „Mehr Logger-Werte“ in der geflashten BIN stecken.');throw e}
- if(b.length!==DS2.LEN){await stopLive();throw new Error('Unbekanntes Messwert-Format ('+b.length+' Byte).')}}
+ /* mit Patch: ein großes Paket. Ohne: BMWs eigenes Messwertpaket und dazu die Zündwinkel je Zylinder */
+ let b=null;try{b=await dq(DS2.LIVE)}catch(e){if(!e.no){await stopLive();throw e}}
+ if(b&&b.length===DS2.LEN){CL=DS2.LV;liesB=()=>dq(DS2.LIVE).then(b=>{if(b.length!==DS2.LEN)throw new Error('Länge');return b});return}
+ try{b=await dq(DME.LIVE)}catch(e){await stopLive();throw e.no?new Error('Diese Motorsteuerung liefert keine Messwerte.'):e}
+ if(b.length!==DME.LEN){await stopLive();throw new Error('Unbekanntes Messwert-Format ('+b.length+' Byte).')}
+ let z=false;try{z=(await dq(DME.ZW)).length===6}catch(e){if(!e.no){await stopLive();throw e}}
+ CL=DME.LV(z);liesB=async()=>{const b=await dq(DME.LIVE);if(b.length!==DME.LEN)throw new Error('Länge');return z?b.concat(await dq(DME.ZW)):b}}
 /* Kennfeldbereich auslesen: nur Lesebefehl 06, geprüft mit Prüfsumme je Paket und den Checksummen der BIN */
 let halt=false;
 $('obl').onclick=()=>{halt=false;const R=$('obr');op(async()=>{await stopLive();$('ofl').innerHTML='';R.innerHTML='<div class="okb"><div id="obp">Verbindung wird vorbereitet …</div><progress id="obb" max="1" value="0" style="width:100%;margin:10px 0"></progress><button id="obx">Abbrechen</button></div>';$('obx').onclick=()=>{halt=true};
@@ -235,13 +247,13 @@ function zeigBin(u){const R=$('obr'),leer=u.every(x=>x===u[0]),id=String.fromCha
  const nm=`MS43_${sw||'unbekannt'}_Kennfelder_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.bin`,bl=()=>new Blob([u],{type:'application/octet-stream'});
  R.innerHTML=`<div class="${ok?'okb':'dtc w'}"><b>${ok?'Vollständig ausgelesen':'Ausgelesen, aber die Checksummen passen nicht'}</b><div class="hint" style="margin-top:6px">Software ${esc(sw||'nicht erkannt')} · 64 KB · ${ok?pr?'Checksummen gültig':'zweimal gelesen und verglichen, Checksummen dieser Software kann die App bei 64 KB nicht prüfen':'Bitte noch einmal auslesen und vergleichen. Nicht als Sicherung verwenden, solange das so bleibt'}. ${v}</div><div class="row" style="margin-top:12px"><button id="obs" class="pr">Speichern</button><button id="obo">In der App öffnen</button></div><div class="hint" style="margin-top:10px">Enthält alle Kennfelder, aber kein Programm. Zum Zurückspielen im MS4x Flasher den Teil-Flash (Partial) verwenden. Für die MS4X-Patches braucht die App eine 512-KB-BIN.</div></div>`;
  $('obs').onclick=()=>window.sv(bl(),nm);$('obo').onclick=async()=>{await ldB(new File([u],nm));goTab('s',1)}}
-async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>dq(DS2.LIVE));if(b.length!==DS2.LEN)throw new Error('Länge');leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
+async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>liesB());leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
   catch(e){if(!A.isOpen()){live=false;break}if(++leer>=3){V={};await stopLive();msg('er','Keine Daten vom Steuergerät. Zündung an?');tiles();return}}
   const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(10)}}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;
  const C=CL||LV,L=['Zeit (s);'+C.map(p=>p[1]+' ('+p[2]+')').join(';')+(CL?'':';Füllung (mg/Hub)')].concat(R.map(r=>[((r[0]-R[0][0])/1000).toFixed(3),...r.slice(1).map(v=>typeof v==='number'?String(+v.toFixed(2)).replace('.',','):String(v).replace('.',','))].join(';')));
- lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<div class="row" style="margin-top:12px"><button id="okm" class="pr">Als Messfahrt auswerten</button>'+(CL?'<button id="okl">Im Klopf-Log auswerten</button>':'')+'</div></div>';$('okm').onclick=()=>window.MESS(lastCsv,'Aufnahme vom Auto');
- if(CL)$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()};
+ lastCsv=L.join('\n');$('ofl').innerHTML='<div class="okb">Aufnahme beendet: '+R.length+' Messpunkte.<div class="row" style="margin-top:12px"><button id="okm" class="pr">Als Messfahrt auswerten</button>'+(CL&&CL.some(p=>p[0]==='k0')?'<button id="okl">Im Klopf-Log auswerten</button>':'')+'</div></div>';$('okm').onclick=()=>window.MESS(lastCsv,'Aufnahme vom Auto');
+ if($('okl'))$('okl').onclick=()=>{window.KLOG(lastCsv,'Aufnahme vom Auto');goTab('f',1);$('lgc').scrollIntoView()};
  window.sv?.(new Blob([L.join('\n')],{type:'text/csv'}),'ms43_live_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv')}
 $('olv').onclick=()=>{if(live){stopLive();return}
  if(isB()){op(startB).then(()=>{if(opErr)return;V={};live=true;$('olv').textContent='Stopp';$('olr').disabled=false;$('ofl').innerHTML=S.t==='usb'&&baud===9600?'<div class="hint" style="margin:10px 0">Langsame Übertragung. Für volle Geschwindigkeit bei Zündung an und stehendem Motor auf Start tippen, danach den Motor starten.</div>':'';tiles();loopB()});return}

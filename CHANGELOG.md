@@ -2,6 +2,16 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v27
+- Live-Daten über BMW-Diagnose gehen jetzt auch ohne Patch, mit der Original-Software: Drehzahl, Last, Zündwinkel je Zylinder, VANOS, Lambda, Temperaturen, Luftdruck und mehr
+- Neu: Motor-Check. Liest die Gemisch-Lernwerte und erklärt sie, zum Beispiel Verdacht auf Falschluft, Luftmassenmesser oder Benzindruck
+- Neu: Laufruhe je Zylinder mit gezählten Aussetzern
+- Neu: Bauteile testen, zum Beispiel Benzinpumpe, Lüfter, DISA, Einspritzventile und VANOS-Ventile
+- Neu: VANOS-Test. Misst die Verstellzeiten von Einlass und Auslass und vergleicht mit der letzten Messung
+- Fehlerspeicher der Motorsteuerung über BMW-Diagnose löschen, Lernwerte einzeln zurücksetzen (Gemisch, Leerlauf, Drosselklappe, Klopfregelung)
+- Getriebe: Fehler genauer, jetzt mit Fehlerart und den Bedingungen beim Auftreten (Öltemperatur, letzte Schaltung, Drehzahl)
+- Noch nicht am echten Auto getestet
+
 ## v26
 - Getriebe: Fehlerspeicher löschen. Nur mit Rückfrage und stehendem Motor, danach wird nachgelesen, ob er wirklich leer ist
 - Die alten Fehler bleiben in der App unter „Getriebe: frühere Auslesungen“

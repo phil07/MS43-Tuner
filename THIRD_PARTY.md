@@ -44,6 +44,9 @@ Eigene Umsetzung in `app/ds2.js`, `Ds2.java` und `UsbCable.java`, ohne übernomm
 [MS43 Tuner von raph559](https://github.com/raph559/MS43_TUNER) (Lage des Fehlerspeichers, USB-Kabel),
 [MS4X](https://www.ms4x.net) (Messwertpaket 0B B0) und [ediabaslib](https://github.com/uholeschak/ediabaslib) (Telegramme des Deep-OBD-Steckers).
 
+Befehle, Bytes und Umrechnungen für `app/dme.js` und die Fehlerdaten in `app/egs.js`: [Dokumentation der BMW-Diagnosedateien](https://github.com/emdzej/ediabasx-docs-sgbd) von emdzej,
+am Programmcode der Software 430069 nachgeprüft. Schwellen der Gemisch-Lernwerte: BMW-Schulungsunterlage „Adaptation Values“ und die Grenzen in der BIN. Alle Texte sind eigene.
+
 ## Automatikgetriebe (EGS)
 
 Eigene Umsetzung in `app/egs.js`, ohne übernommenen Quellcode und ohne übernommene Texte. Die Fakten stammen aus:
