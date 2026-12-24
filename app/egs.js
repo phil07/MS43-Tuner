@@ -1,6 +1,6 @@
 /* Automatikgetriebe (EGS, DS2-Adresse 32): Adaptionen lesen und zurücksetzen, Fehlerspeicher, Live-Werte.
    Eigene Umsetzung. Fakten (Adressen, Befehle, Grenzen) aus GS860x-Adaption-Tool und gs860-5hp19, siehe THIRD_PARTY.md.
-   Gelesen wird RAM mit 06 04, höchstens 32 Bytes je Anfrage. Geschrieben wird nichts, außer 43 = „Adaptionen zurücksetzen“, und nur nach Prüfung der Speicher-Kennungen. */
+   Gelesen wird RAM mit 06 04, höchstens 32 Bytes je Anfrage. Geschrieben wird nichts. Verändert wird nur mit 43 = „Adaptionen zurücksetzen“ und 05 = „Fehlerspeicher löschen“, beides nur nach Prüfung der Speicher-Kennungen. */
 window.EGS=(()=>{
 const hx=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
 /* r = gelesene Bereiche, s = feste Kennungen im Speicher, w = Lage der gelernten Werte */
@@ -50,7 +50,7 @@ function fehler(b){if(!b.length)return null;if(!b[0])return b.every(x=>!x)?{n:0,
 /** Statuspaket 0B 03: 33 Bytes (GS8.60.4) oder 24 (GS8.60.0) */
 function live(b){if(b.length!==33&&b.length!==24)throw Object.assign(new Error('unbekanntes Messwert-Format ('+b.length+' Byte)'),{no:1});const g=b[20]>>5;
  return[['Motor',b[0]*32,'U/min'],['Turbine',b[1]*32,'U/min'],['Abtrieb',b[2]*32,'U/min'],['Wandlerschlupf',(b[0]-b[1])*32,'U/min'],['Gang',g>=1&&g<=5?g:'–',''],['Schaltung läuft',b[21]&128?'ja':'nein',''],['Getriebeöl ca.',b[6]-55,'°C'],['Kühlmittel',b[5]-48,'°C'],['Bordspannung',(b[7]*.08).toFixed(1),'V'],['Notlauf',b[18]&1?'ja':'nein','']]}
-return{PR,FC,profil,lies,tabellen,gelernt,kennung,fehler,live,LIVE:'0B03',WEG:'43'}})();
+return{PR,FC,profil,lies,tabellen,gelernt,kennung,fehler,live,LIVE:'0B03',WEG:'43',FWEG:'05'}})();
 
 /* Oberfläche im Reiter Diagnose. X: q(Nutzdaten, einmal), op(Aktion, Ziel), run, stop, sleep, offen(), lg, esc */
 window.EGSUI=X=>{
@@ -65,7 +65,7 @@ const keins=e=>Object.assign(new Error('Kein Getriebesteuergerät gefunden'),{hi
 async function suche(){let id;try{id=await X.q('00')}catch(e){throw keins(e)}X.lg('# Getriebe-Kennung '+id.map(x=>x.toString(16).padStart(2,'0')).join(' '));
  const p=await EGS.profil(X.q);if(!p)throw Object.assign(new Error('Dieses Getriebesteuergerät kennt die App nicht'),{hint:'Es antwortet, hat aber eine andere Software. Vermutlich GS20 mit GM-Getriebe, das steckt in manchen M54 bis Frühjahr 2001. Es wurde nichts verändert.'});return p}
 /* Fehlerspeicher darf scheitern, ohne dass die Adaptionen verloren gehen. Unklare Antwort heißt nie „leer“. */
-async function fehlerLesen(){try{const b=await X.q('04');return EGS.fehler(b)||{roh:b}}catch(e){return{err:e.message}}}
+async function fehlerLesen(){try{const b=await X.q('04');return{...(EGS.fehler(b)||{roh:b}),b}}catch(e){return{err:e.message}}}
 const stufe=['gerade nicht da','Zustand unklar','liegt gerade an'];
 function fehlerHtml(F){if(F.err)return`<div class="dtc g"><div class="dt">Fehlerspeicher nicht gelesen</div><div class="du">${esc(F.err)}</div></div>`;
  if(F.roh)return'<div class="dtc g"><div class="dt">Fehlerspeicher: Antwort nicht verstanden</div><div class="du">Es können Fehler gespeichert sein. Bitte das Protokoll unten speichern und schicken, dann lässt sich das ergänzen.</div></div>';
@@ -74,31 +74,40 @@ function fehlerHtml(F){if(F.err)return`<div class="dtc g"><div class="dt">Fehler
 function tab(t,a){return`<details class="egd"><summary><span>${t.n}</span><small class="${t.am?'w':''}">${t.am?t.am+' am Anschlag':t.nz?'bis '+z(t.max,t.d,1)+' '+t.u:'nichts gelernt'}</small></summary><div class="hint" style="margin-top:8px">${t.t}${t.k==='fl'?' „kurz“ bis „lang“: wie lange die Kupplung vorher frei war.':''}</div><div class="egt"><table><tr><td class="h">${t.e}</td>${t.c.map(c=>`<td class="h">${c}</td>`).join('')}</tr>${t.w.map((r,i)=>`<tr><td class="h" style="text-align:left">${t.z[i]}</td>${r.map((x,j)=>`<td class="${x.am?'am':''}" style="background:${col(x.h)}">${z(x.x,t.d,1)}${a&&a.w[i][j].v!==x.v?`<small class="egw">${z(a.w[i][j].x,t.d,1)}</small>`:''}</td>`).join('')}</tr>`).join('')}</table></div><div class="hint" style="margin-top:6px">Werte in ${t.u}${a?'. Klein darunter: Wert beim letzten Mal, falls anders':''}</div></details>`}
 /* Verlauf: jede Auslesung bleibt auf dem Handy, auch der Stand vor dem Zurücksetzen. Gleiche Werte werden nicht doppelt abgelegt. */
 const HK='ms43v2_egs',laden=()=>{try{const L=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(L)?L.filter(x=>x&&x.d&&EGS.PR.some(p=>p.id===x.p)):[]}catch(e){return[]}};
-const packen=(p,m)=>p.r.map(([a,n])=>Array.from({length:n},(_,i)=>m[a+i].toString(16).padStart(2,'0')).join('')).join(''),holen=x=>{const p=EGS.PR.find(q=>q.id===x.p),m={};let o=0;for(const[a,n]of p.r)for(let i=0;i<n;i++,o+=2)m[a+i]=parseInt(x.d.substr(o,2),16)||0;return{P:p,M:m,t:new Date(x.t),r:x.r}};
-function ablegen(p,m,t,r){const L=laden(),d=packen(p,m),l=L[L.length-1];if(l&&l.p===p.id&&l.d===d){if(r)l.r=1}else L.push({t:t.toISOString(),p:p.id,d,...(r?{r:1}:{})});while(L.length>30)L.shift();try{localStorage.setItem(HK,JSON.stringify(L));const n=laden();verlauf();return n.length>0&&n[n.length-1].d===d}catch(e){return false}}
+const packen=(p,m)=>p.r.map(([a,n])=>Array.from({length:n},(_,i)=>m[a+i].toString(16).padStart(2,'0')).join('')).join(''),holen=x=>{const p=EGS.PR.find(q=>q.id===x.p),m={};let o=0;for(const[a,n]of p.r)for(let i=0;i<n;i++,o+=2)m[a+i]=parseInt(x.d.substr(o,2),16)||0;return{P:p,M:m,t:new Date(x.t),r:x.r,F:x.f?fAus(x.f):null}};
+const fAus=h=>{const b=(h.match(/../g)||[]).map(x=>parseInt(x,16));return EGS.fehler(b)||{roh:b}};
+function ablegen(p,m,F,t,r){const L=laden(),d=packen(p,m),f=F&&F.b?F.b.map(x=>x.toString(16).padStart(2,'0')).join(''):'',l=L[L.length-1];if(l&&l.p===p.id&&l.d===d&&(l.f||'')===f){if(r)l.r=1}else L.push({t:t.toISOString(),p:p.id,d,f,...(r?{r:1}:{})});while(L.length>30)L.shift();try{localStorage.setItem(HK,JSON.stringify(L));const n=laden();verlauf();return n.length>0&&n[n.length-1].d===d}catch(e){return false}}
 /* jüngster früherer Stand mit anderen Werten */
 const davor=(p,m)=>{const d=packen(p,m),x=laden().filter(x=>x.p===p.id&&x.d!==d).pop();return x?holen(x):null};
 const wannT=t=>t.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function verlauf(){const L=laden(),e=$('egh');if(!e)return;e.style.display=L.length?'':'none';$('egi').innerHTML=L.map((x,i)=>`<button data-i="${i}"><span>${wannT(new Date(x.t))}</span><small>${x.r?'vor dem Zurücksetzen':x.p}</small></button>`).reverse().join('');
- $('egi').querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=laden()[+b.dataset.i];if(!x)return;const h=holen(x);$('egj').innerHTML=`<h3>${wannT(h.t)}</h3><div class="hint">${h.P.id} · ${h.P.g}${h.r?' · vor dem Zurücksetzen':''}</div>`+EGS.tabellen(h.P,h.M).map(t=>tab(t)).join('')+`<button id="egk" style="margin-top:14px">${I('save')}Speichern</button>`;$('egk').onclick=()=>sichern(h.P,h.M,null,h.t,h.r?'vor_dem_zuruecksetzen':'adaptionen')})}
+ $('egi').querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=laden()[+b.dataset.i];if(!x)return;const h=holen(x);$('egj').innerHTML=`<h3>${wannT(h.t)}</h3><div class="hint">${h.P.id} · ${h.P.g}${h.r?' · vor dem Zurücksetzen':''}</div>`+(h.F?fehlerHtml(h.F):'')+EGS.tabellen(h.P,h.M).map(t=>tab(t)).join('')+`<button id="egk" style="margin-top:14px">${I('save')}Speichern</button>`;$('egk').onclick=()=>sichern(h.P,h.M,h.F,h.t,h.r?'vor_dem_zuruecksetzen':'adaptionen')})}
 const roh=(p,m)=>p.r.map(([a,n])=>'FFFF'+a.toString(16).toUpperCase()+': '+Array.from({length:n},(_,i)=>m[a+i].toString(16).toUpperCase().padStart(2,'0')).join(' ')).join('\n');
 function bericht(p,m,F,t){return['MS43 Tuner · Getriebe '+p.id+' ('+p.g+')',t.toLocaleString('de-DE'),'',...(F?['Fehlerspeicher:',...(F.err?['  nicht gelesen: '+F.err]:F.roh?['  nicht verstanden: '+F.roh.map(x=>x.toString(16).padStart(2,'0')).join(' ')]:F.n?F.L.map(f=>'  '+f.c+(f.t[0]?' / '+f.t[0]:'')+': '+f.t[1]+' · '+stufe[f.z]+' · Häufigkeit '+f.n+' · '+f.r.map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' ')):['  leer']),'']:[]),
  ...EGS.tabellen(p,m).flatMap(t=>[t.n+' ('+t.u+')',[t.e,...t.c].join(';'),...t.w.map((r,i)=>[t.z[i],...r.map(x=>z(x.x,t.d)+(x.am?' (Anschlag)':''))].join(';')),'']),'Rohdaten',roh(p,m)].join('\n')}
 const sichern=(p,m,F,t,n)=>window.sv(new Blob([bericht(p,m,F,t)],{type:'text/plain'}),'getriebe_'+n+'_'+t.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt');
 function zeig(kopf=''){const T=EGS.tabellen(P,M),n=EGS.gelernt(P,M),V=davor(P,M),A=V&&EGS.tabellen(P,V.M),dn=A?T.reduce((s,t,i)=>s+t.w.flat().filter((x,j)=>x.v!==A[i].w.flat()[j].v).length,0):0,am=T.reduce((s,t)=>s+t.am,0);
  const s=!n?['okb','Noch nichts gelernt','Alle Adaptionen stehen auf 0, zum Beispiel nach dem Zurücksetzen oder nach abgeklemmter Batterie.']:am?['dtc e',am===1?'Ein Wert steht am Anschlag':am+' Werte stehen am Anschlag','Dort kann das Getriebe nicht weiter ausgleichen. Zuerst Ölstand und Ölzustand prüfen lassen, auch Verschleiß ist möglich. Zurücksetzen allein behebt die Ursache nicht.']:['okb','Adaptionen unauffällig','Kein Wert steht am Anschlag. Das Getriebe gleicht alles im erlaubten Bereich aus.'];
- $('ego').innerHTML=kopf+`<div class="hint" style="margin:14px 0 4px">${P.id} · ${P.g}</div>`+(FE?fehlerHtml(FE):'')+`<div class="${s[0]}"><div class="dt" style="margin:0">${s[1]}</div><div class="du" style="color:var(--m);font-size:13px;margin-top:6px;line-height:1.45">${s[2]}</div></div>${dn?`<div class="hint" style="margin:12px 0">${dn===1?'Ein Wert hat':dn+' Werte haben'} sich geändert ${V.r?'gegenüber dem Stand vor dem Zurücksetzen':'seit der letzten Auslesung'} (${wannT(V.t)}).</div>`:''}${T.map((t,i)=>tab(t,dn?A[i]:null)).join('')}
+ $('ego').innerHTML=kopf+`<div class="hint" style="margin:14px 0 4px">${P.id} · ${P.g}</div>`+(FE?`<h3>Fehlerspeicher Getriebe</h3>${fehlerHtml(FE)}${FE.n||FE.roh?`<button id="egf" style="margin:4px 0 6px">${I('trash')}Fehler löschen</button>`:''}<h3>Adaptionen</h3>`:'')+`<div class="${s[0]}"><div class="dt" style="margin:0">${s[1]}</div><div class="du" style="color:var(--m);font-size:13px;margin-top:6px;line-height:1.45">${s[2]}</div></div>${dn?`<div class="hint" style="margin:12px 0">${dn===1?'Ein Wert hat':dn+' Werte haben'} sich geändert ${V.r?'gegenüber dem Stand vor dem Zurücksetzen':'seit der letzten Auslesung'} (${wannT(V.t)}).</div>`:''}${T.map((t,i)=>tab(t,dn?A[i]:null)).join('')}
  <div class="row" style="margin-top:14px"><button id="egs">${I('save')}Speichern</button><button id="egx" ${n?'':'disabled'}>${I('trash')}Adaptionen zurücksetzen</button></div>`;
- $('egs').onclick=()=>sichern(P,M,FE,wann,'adaptionen');$('egx').onclick=weg;if($('egb'))$('egb').onclick=()=>sichern(vor.P,vor.M,vor.F,vor.t,'vor_dem_zuruecksetzen')}
-$('egr').onclick=()=>X.op(async()=>{await X.stop();P=M=null;const p=await suche(),F=await fehlerLesen(),m=await EGS.lies(X.q,p);P=p;M=m;FE=F;wann=new Date();zeig();ablegen(p,m,wann)},'ego');
+ $('egs').onclick=()=>sichern(P,M,FE,wann,'adaptionen');$('egx').onclick=weg;if($('egf'))$('egf').onclick=fweg;if($('egb'))$('egb').onclick=()=>sichern(vor.P,vor.M,vor.F,vor.t,'vor_dem_zuruecksetzen')}
+$('egr').onclick=()=>X.op(async()=>{await X.stop();P=M=null;const p=await suche(),F=await fehlerLesen(),m=await EGS.lies(X.q,p);P=p;M=m;FE=F;wann=new Date();zeig();ablegen(p,m,F,wann)},'ego');
+/* Nur bei stehendem Motor. Ohne lesbaren Zustand wird nichts verändert. */
+async function steht(){let L;try{L=EGS.live(await X.q(EGS.LIVE))}catch(e){throw Object.assign(new Error('Zustand des Getriebes nicht lesbar, nichts verändert'),{hint:e.message})}
+ if(L[0][1]>0||L[1][1]>0||L[2][1]>0)throw Object.assign(new Error('Motor läuft oder Auto rollt, nichts verändert'),{hint:'Motor aus, Zündung wieder an, Auto steht. Dann nochmal.'})}
+function fweg(){if(!confirm('Fehlerspeicher des Getriebes löschen?\n\nZündung an, Motor aus, Auto steht.\n\nDie Ursache ist damit nicht behoben. Besteht der Fehler weiter, kommt er wieder. Die Adaptionen bleiben unverändert.'))return;
+ X.op(async()=>{await X.stop();const p=await suche();await steht();const alt=await fehlerLesen();if(alt.err)throw Object.assign(new Error('Fehlerspeicher nicht lesbar, nichts gelöscht'),{hint:alt.err});
+  const m=await EGS.lies(X.q,p);P=p;M=m;FE=alt;wann=new Date();if(!ablegen(p,m,alt,wann))throw Object.assign(new Error('Alte Fehler konnten nicht gesichert werden, nichts gelöscht'),{hint:'Vermutlich ist der Speicher des Handys voll. Etwas Platz schaffen und nochmal versuchen.'});
+  let fe=null;try{await X.q(EGS.FWEG,1)}catch(e){fe=e;X.lg('# Fehler löschen: '+e.message)}
+  await X.sleep(1500);const neu=await fehlerLesen();FE=neu;wann=new Date();
+  const wie=neu.err||neu.roh?['dtc e','Ergebnis unklar','Der Fehlerspeicher ließ sich danach nicht lesen. Zündung aus und wieder an, dann „Getriebe auslesen“.']:!neu.n?['okb','Fehlerspeicher gelöscht und nachgeprüft','Zündung aus, kurz warten, wieder an. Nach einer Probefahrt nochmal auslesen.']:fe?['dtc e','Löschen nicht bestätigt','Es sind weiterhin '+neu.n+' Fehler gespeichert. '+fe.message]:['dtc e',neu.n===1?'Ein Fehler ist noch da':neu.n+' Fehler sind noch da','Vermutlich liegt die Ursache gerade an. Dann trägt das Steuergerät den Fehler sofort wieder ein.'];
+  zeig(`<div class="${wie[0]}"><b>${wie[1]}</b><div class="hint" style="margin-top:6px">${esc(wie[2])} Die alten Fehler stehen weiter unter „Getriebe: frühere Auslesungen“.</div></div>`)},'ego')}
 function weg(){if(!confirm('Alle Getriebe-Adaptionen zurücksetzen?\n\nZündung an, Motor aus, Auto steht, Hebel auf P.\n\nDas Getriebe schaltet danach auf den ersten Fahrten ungewohnt und lernt neu. Bei einem verschlissenen Getriebe kann es zunächst schlechter schalten als vorher.\n\nDie alten Werte lassen sich als Text speichern, aber nicht zurückspielen. Die App behält sie unter „Getriebe: frühere Auslesungen“.'))return;
  X.op(async()=>{await X.stop();const p=await suche();
-  /* Nur bei stehendem Motor. Ohne lesbaren Zustand nicht löschen. */
-  let L;try{L=EGS.live(await X.q(EGS.LIVE))}catch(e){throw Object.assign(new Error('Zustand des Getriebes nicht lesbar, nichts zurückgesetzt'),{hint:e.message})}
-  if(L[0][1]>0||L[1][1]>0||L[2][1]>0)throw Object.assign(new Error('Motor läuft oder Auto rollt, nichts zurückgesetzt'),{hint:'Motor aus, Zündung wieder an, Auto steht. Dann nochmal.'});
+  await steht();
   const m=await EGS.lies(X.q,p),alt=EGS.gelernt(p,m);vor={P:p,M:m,F:FE,t:new Date()};P=p;M=m;wann=vor.t;
   /* Alte Werte erst dauerhaft ablegen, dann löschen */
-  if(!ablegen(p,m,wann,1))throw Object.assign(new Error('Alte Werte konnten nicht gesichert werden, nichts zurückgesetzt'),{hint:'Vermutlich ist der Speicher des Handys voll. Etwas Platz schaffen und nochmal versuchen.'});
+  if(!ablegen(p,m,FE,wann,1))throw Object.assign(new Error('Alte Werte konnten nicht gesichert werden, nichts zurückgesetzt'),{hint:'Vermutlich ist der Speicher des Handys voll. Etwas Platz schaffen und nochmal versuchen.'});
   let fe=null;try{await X.q(EGS.WEG,1)}catch(e){fe=e;X.lg('# Zurücksetzen: '+e.message)}
   await X.sleep(1500);let neu;
   try{neu=await EGS.lies(X.q,p)}catch(e){throw Object.assign(new Error('Ergebnis unklar: Kontrolle nach dem Zurücksetzen nicht möglich'),{hint:'Zündung aus und wieder an, dann „Getriebe auslesen“. ('+e.message+')',knopf:1})}

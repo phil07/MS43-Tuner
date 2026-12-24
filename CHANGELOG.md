@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v26
+- Getriebe: Fehlerspeicher löschen. Nur mit Rückfrage und stehendem Motor, danach wird nachgelesen, ob er wirklich leer ist
+- Die alten Fehler bleiben in der App unter „Getriebe: frühere Auslesungen“
+- Fehlerspeicher und Adaptionen stehen jetzt in eigenen Abschnitten
+
 ## v25
 - Getriebe: Jede Auslesung bleibt in der App, auch der Stand vor dem Zurücksetzen. Ansehen geht ohne Verbindung unter Diagnose → „Getriebe: frühere Auslesungen“
 - Getriebe: Die App zeigt, welche Werte sich seit der letzten Auslesung geändert haben. So siehst du, was das Getriebe neu lernt

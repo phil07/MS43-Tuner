@@ -363,6 +363,7 @@ const dme = () => {
       else if (p === '00') t = f(0xA0, [0x01, 0x42, 0x36]);
       else if (p === '04') t = f(0xA0, G.F);
       else if (p === '0B03') t = f(0xA0, G.S);
+      else if (p === '05') { if (G.nein) t = f(0xB0); else { if (!G.bleibt) G.F = [0]; if (G.stumm) G.taub = true; t = f(0xA0); } }
       else if (p.startsWith('0604FF')) { const a = parseInt(p.substr(6, 4), 16), n = parseInt(p.substr(10, 2), 16); t = f(0xA0, Array.from({ length: n }, (_, i) => G.M[a + i] ?? 0)); }
       else if (p === '43') { if (G.nein) t = f(0xB0); else { G.M = { ...G.K }; if (G.stumm) G.taub = true; if (G.stumm || G.ackWeg) e = 'Zeitüberschreitung'; else t = f(0xA0); } }
       else t = f(0xFF);
@@ -711,4 +712,16 @@ test('Getriebe: Verlauf bleibt nach Neustart, Vergleich mit letzter Auslesung, o
   await p.reload(); await tab(p, 'd'); await p.click('#egh summary'); assert.equal(await p.locator('#egi button').count(), 3); assert.match(await p.locator('#egi button').first().textContent(), /vor dem Zurücksetzen/); await p.locator('#egi button').first().click(); assert.match(await p.textContent('#egj'), /1→2\+0,30\+0,15/);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#egk')]); assert.match(readFileSync(await d.path(), 'utf8'), /1→2;0,30;0,15/);
   await p.evaluate(() => localStorage.setItem('ms43v2_egs', '{kaputt')); await p.reload(); await tab(p, 'd'); assert.ok(!await p.isVisible('#egh')); assert.deepEqual(p.errs, []);
+});
+
+test('Getriebe: Fehlerspeicher löschen mit Rückfrage und Kontrolle, Adaptionen bleiben', async () => {
+  const p = await open(dme); await getriebe(p); await bmw(p, 'usb'); let ja = false; p.removeAllListeners('dialog'); p.on('dialog', d => ja ? d.accept() : d.dismiss()); const weg = () => p.evaluate(() => E.glog.filter(x => x.startsWith('05')).length), text = r => p.waitForFunction(r => new RegExp(r).test(ego.textContent), r);
+  const F = await p.evaluate(() => E.gt.F); const les = async () => { await p.click('#egr'); await p.waitForSelector('#egf'); };
+  await les(); await p.click('#egf'); await p.waitForTimeout(80); assert.equal(await weg(), 0); ja = true;
+  await p.evaluate(() => { E.gt.S[2] = 5; }); await p.click('#egf'); await text('Auto rollt, nichts verändert'); assert.equal(await weg(), 0); await p.evaluate(() => { E.gt.S[2] = 0; });
+  await les(); await p.evaluate(() => { E.gt.nein = true; }); await p.click('#egf'); await text('Löschen nicht bestätigt'); assert.equal(await weg(), 1); await p.evaluate(() => { E.gt.nein = false; E.gt.bleibt = true; });
+  await p.click('#egf'); await text('Ein Fehler ist noch da'); assert.equal(await weg(), 2); await p.evaluate(() => { E.gt.bleibt = false; });
+  await p.click('#egf'); await text('gelöscht und nachgeprüft'); assert.match(await p.textContent('#ego'), /Fehlerspeicher des Getriebes ist leer.*Schaltdruckbis \+0,60 bar/); assert.equal(await p.locator('#egf').count(), 0); assert.equal(await p.evaluate(() => E.glog.filter(x => x.startsWith('43')).length), 0);
+  await p.click('#egh summary'); await p.locator('#egi button').last().click(); assert.match(await p.textContent('#egj'), /Klemme 30/);
+  await p.evaluate(f => { E.gt.F = f; }, F); await les(); await p.evaluate(() => { E.gt.stumm = true; }); await p.click('#egf'); await p.waitForFunction(() => /Ergebnis unklar/.test(ego.textContent), null, { timeout: 15000 }); assert.doesNotMatch(await p.textContent('#ego'), /ist leer/); assert.deepEqual(p.errs, []);
 });

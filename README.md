@@ -45,7 +45,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Simulation** | Leistungskurve, Probefahrt und Selbstfahren mit Gas, Bremse und Gängen; Motormodell aus den Tabellen der BIN, als Schätzung |
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |
-| **Automatikgetriebe** | Adaptionen des ZF 5HP19 (GS8.60.4, GS8.60.0) lesen, erklären und zurücksetzen, Fehlerspeicher und Live-Werte. Über K+DCAN-Kabel oder Deep-OBD-Stecker |
+| **Automatikgetriebe** | Adaptionen des ZF 5HP19 (GS8.60.4, GS8.60.0) lesen, erklären und zurücksetzen, Fehlerspeicher lesen und löschen, Live-Werte. Über K+DCAN-Kabel oder Deep-OBD-Stecker |
 | **BMW-Diagnose (DS2)** | Wie INPA: BMW-Fehlerspeicher der Motorsteuerung mit Häufigkeit und Zustand, schnelle Messwerte mit Klopfrücknahme je Zylinder, direkt ins Klopf-Log. Über K+DCAN-Kabel (USB, OTG-Adapter) oder Bluetooth-Stecker mit [Deep-OBD-Firmware](https://github.com/uholeschak/ediabaslib/blob/master/docs/Replacement_firmware_for_ELM327.md) |
 
 ## Grenzen
@@ -53,7 +53,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 - **Kein Flashen:** Die App speichert eine BIN. Zum Schreiben brauchst du ein eigenes Werkzeug, zum Beispiel den MS4X Flasher. Prüfe die Datei dort vorher noch einmal.
 - **Nur 512-KB-BIN mit 430069** für Patches und Checksummen. Ein 64-KB-Teilabbild lässt sich ansehen und ändern, aber nicht korrigieren.
 - **ELM327 kann nur genormtes OBD:** Für den BMW-eigenen Fehlerspeicher braucht es K+DCAN-Kabel oder Deep-OBD-Stecker, mit verbundenen Pins 7 und 8.
-- **BMW-Diagnose kennt Motorsteuerung (Software 430069) und Automatikgetriebe (GS8.60.4, GS8.60.0).** GS20 mit GM-Getriebe geht nicht. BMW-Fehlerspeicher werden nur gelesen, nicht gelöscht. Messwerte brauchen den Patch „Mehr Logger-Werte“ in der geflashten BIN.
+- **BMW-Diagnose kennt Motorsteuerung (Software 430069) und Automatikgetriebe (GS8.60.4, GS8.60.0).** GS20 mit GM-Getriebe geht nicht. Den BMW-Fehlerspeicher der Motorsteuerung liest die App nur, den des Getriebes kann sie auch löschen. Messwerte brauchen den Patch „Mehr Logger-Werte“ in der geflashten BIN.
 - **Noch nicht am Fahrzeug getestet:** Die Diagnose lief bisher nur mit simuliertem Dongle und Steuergerät.
 - **Simulation ist kein Prüfstand.** Zu frühe Zündung oder zu mageres Gemisch kann den Motor zerstören.
 - **Recht:** Änderungen an Leistung oder Abgasverhalten können die Betriebserlaubnis erlöschen lassen. Benutzung auf eigene Verantwortung.
