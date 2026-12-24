@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v30
+- Neu: MS42 (Software 0110C6) für die Motoren M52TUB20, M52TUB25 und M52TUB28, zum Beispiel 520i, 523i und 528i von 1998 bis 2000
+- Kennfelder sind eingebaut, der Motor wird erkannt, die Checksummen werden beim Speichern korrigiert. Geprüft mit 16 Original-BINs von MS4X
+- Fahrt, Leistung und Selbst fahren rechnen auch mit dem MS42. Bei 520i und 523i sind Achse und Gewicht angenähert
+- Nicht für das MS42: Community-Patches, Begrenzer und die BMW-Diagnose der Motorsteuerung
+
 ## v29
 - Neu unter Patches: Automatikgetriebe abstimmen. Schaltpunkte und Wandlerkupplung in der BIN des Getriebesteuergeräts ändern, für ZF 5HP19 mit GS8.60.4 oder GS8.60.0
 - Hochschalten und Zurückschalten früher oder später stellen, getrennt für D und S. Jeder Schaltpunkt lässt sich auch einzeln ändern, in Schritten von etwa 1,2 km/h

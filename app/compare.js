@@ -2,7 +2,7 @@
    Warnungen und „Auf Original“ beziehen sich immer auf das Original, nur die Anzeige wechselt die Basis. */
 const CB={own:0,raw:null,n:'',b:null,on:false,L:[]};
 const cpR=()=>CB.on&&CB.b?CB.b:O,cpN=()=>CB.on&&CB.b?'2. BIN':'Original';
-const swOf=B=>String.fromCharCode(...B.subarray(B.length-0xFFBE,B.length-0xFFB8));
+const swOf=B=>is42(B)?'0110C6':B.length===32768?txt(B,0x42):B.length===0x80000&&!/^43/.test(txt(B,0x70042))&&/^0110/.test(txt(B,0x48042))?txt(B,0x48042):String.fromCharCode(...B.subarray(B.length-0xFFBE,B.length-0xFFB8));
 /** Zweite BIN an die geladene anpassen (512 KB oder nur 64 KB Kalibrierung). Liefert Fehlertext oder '' */
 function cpFit(){CB.b=null;const c=CB.raw;if(!c||!O)return'';
 if(c.length!==524288&&c.length!==65536)return`Die zweite BIN hat ${c.length} Byte – erwartet werden 512 KB oder 64 KB.`;

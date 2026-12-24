@@ -58,4 +58,4 @@ sein Code ist deshalb nicht enthalten. Aufbau und Nummern des Fehlerspeichers: v
 
 `defs/Siemens_MS43_MS430069_ENG_512K_v1.16.xdf` stammt unverändert vom MS4x Dev Team, <https://github.com/ms4x-net/ms43>, und steht unter der
 GNU General Public License v3.0 ([Lizenztext](defs/LICENSE.txt)). `app/ms4x/MS430069.json` ist daraus mit `scripts/build-defs.mjs` erzeugt
-(Namen, Adressen, Größen, Umrechnungen) und steht unter derselben Lizenz. Der Lizenztext liegt auch in der APK.
+(Namen, Adressen, Größen, Umrechnungen) und steht unter derselben Lizenz. Ebenso `defs/Siemens_MS42_0110C6_ENG_512K_v1.3.xdf` aus <https://github.com/ms4x-net/ms42> mit `app/ms4x/MS420110C6.json`; dort sind Einheiten und Ausrichtung der Kennlinien an die MS43-Liste angeglichen. Der Lizenztext liegt auch in der APK.

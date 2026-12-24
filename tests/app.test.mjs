@@ -826,3 +826,19 @@ test('Getriebe abstimmen: Tabellen am Aufbau erkannt, Regler, Einzelwert, Prüfu
   await p.reload(); await p.waitForFunction(() => window.gtrTest?.().O); assert.equal(await p.evaluate(() => { const { W, L } = gtrTest(); return W[GTR.zelle(L, 14, 4, 1)]; }), 47); assert.ok(await p.evaluate(() => !O));
   await tab(p, 'p'); await p.click('#gtc summary'); await p.click('#gor'); assert.ok(await p.isDisabled('#gsv')); await p.click('#gzu'); await lade(getriebeBin(true), 'teil.bin'); await p.waitForSelector('#gh'); assert.match(await p.textContent('#gtb'), /GS8\.60\.4 \(Teil\)/); assert.deepEqual(p.errs, []);
 });
+
+// MS42-BIN mit echtem Aufbau der Prüfsummen-Tabellen
+const bin42 = (mot = '6') => { const B = Buffer.alloc(524288, 0), t = (o, r) => { B[o + 2] = r.length; r.forEach(([a, b], i) => { B.writeUInt32LE(a, o + 4 + 8 * i); B.writeUInt32LE(b, o + 8 + 8 * i); }); }; for (let i = 0; i < B.length; i++) B[i] = i * 7 + (i >> 8) & 255; B.write('91c6' + mot + '22g0110C6', 0x48000); B.write('0110C6', 0x48042);
+  const R = [[0x3C24, 0x3FE6, [[0, 0x3C00]]], [0x4FEE0, 0x4800C, [[0x48000, 0x4F843]]], [0x50306, 0x50032, [[0x50010, 0x50300], [0x51000, 0x60000]]]]; for (const [o, , r] of R) t(o, r);
+  for (const [o, s, r] of R) { let c = B.readUInt16LE(s); for (const [a, b] of r) for (let i = a; i <= b; i++) { c ^= B[i]; for (let k = 0; k < 8; k++) c = c & 1 ? c >> 1 ^ 0xA001 : c >> 1; } B.writeUInt16LE(c, o); } return B; };
+
+test('MS42: erkannt, Kennfelder eingebaut, Checksummen, Teil-BIN, Getriebe-BIN wird abgewiesen', async () => {
+  ein = true; try { const p = await open(), lade = async (b, n) => { await p.setInputFiles('#fb', { name: n, mimeType: 'application/octet-stream', buffer: b }); await p.waitForFunction(n => FN === n && !xlauf && maps.some(m => !m.pl), n); };
+    for (const [k, m] of [['6', 'M52TUB28'], ['2', 'M52TUB25'], ['w', 'M52TUB20']]) { await lade(bin42(k), k + '.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), engine().n, check(O).map(x => x.ok).join()]), ['0110C6', m, 'true,true,true']); }
+    assert.ok(await p.evaluate(() => { const m = maps.find(x => x.t === 'ip_iga_ron_98_pl_ivvt__n__maf'), f = maps.find(x => x.t === 'ip_ti_fl__n'); return m.X.u === LU && m.Y.u === 'rpm' && f.c === 1 && f.Y.u === 'rpm' && !maps.some(x => x.t === 'id_n_max_mt__gear'); })); assert.ok(!await p.isVisible('#lic'));
+    assert.deepEqual(await p.evaluate(() => { W[0x4E700] ^= 5; const c = fix(W), n = [...c.keys()].filter(i => c[i] !== O[i]); return [check(W).filter(x => !x.ok).length, check(c).every(x => x.ok), n.every(i => i === 0x4E700 || i === 0x4FEE0 || i === 0x4FEE1)]; }), [1, true, true]);
+    await tab(p, 'p'); assert.match(await p.textContent('#x4'), /für das MS43. Für das MS42/); await lade(bin42().subarray(0x48000, 0x50000), 'teil.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), base, check(O).length, check(O)[0].ok, fix(W).length]), ['0110C6', 0x48000, 1, true, 32768]);
+    await p.setInputFiles('#fb', { name: 'egs.bin', mimeType: 'application/octet-stream', buffer: getriebeBin() }); await p.waitForFunction(() => /Getriebe-BIN/.test(document.getElementById('st').textContent)); assert.equal(await p.evaluate(() => FN), 'teil.bin');
+    await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.deepEqual(await p.evaluate(() => [bsw(), base]), ['0110C6', 0x48000]); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
