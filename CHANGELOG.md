@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v36
+- Andere Steuergeräte mit eigener XDF: zum Beispiel GS20 (XDF von MS4X, 828 Kennfelder) oder Diesel mit 512-KB-BIN lassen sich ansehen, vergleichen, ändern und speichern
+- Bei unbekannter Software korrigiert die App keine Checksumme. Das steht groß im Hinweis und im Dateinamen
+
 ## v35
 - MS42: Live-Werte mit Aufzeichnung und Cockpit, Motor-Check mit Gemisch-Lernwerten und Zurücksetzen der Lernwerte. Alles am Programmcode von 0110C6 hergeleitet, noch nicht am Auto getestet
 - Bauteiltest, VANOS-Test und Laufruhe gibt es beim MS42 noch nicht

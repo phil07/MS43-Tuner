@@ -163,9 +163,11 @@ window.svDone=(ok,e)=>st(ok?svM||'Gespeichert':e?'Speichern fehlgeschlagen: '+e:
 function sv(b,n){svM='Gespeichert: '+n;if(window.MS43A){const r=new FileReader();r.onload=()=>MS43A.save(n,r.result.split(',')[1],b.type);r.readAsDataURL(b);return}
 const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4e3)}
 function exp(){if(!O)return;if($('stc').className=='e'&&!confirm('Es gibt kritische Warnungen. Trotzdem speichern?'))return;
+/* andere Steuergeräte (GS20, Diesel, ältere Software): speichern ja, aber nie so tun, als wäre die Checksumme in Ordnung */
+if(!can(W)){const k=W.reduce((s,x,i)=>s+(x!==O[i]),0);if(!k){alert('Es wurde nichts geändert.');return}if(!confirm('Diese Software kennt die App nicht.\n\nDie Checksumme wird NICHT korrigiert. Nur flashen, wenn dein Flash-Programm das selbst übernimmt. Mit falscher Checksumme startet das Auto eventuell nicht.\n\nOb die XDF zu deiner BIN passt, kann die App nicht prüfen.\n\nTrotzdem speichern?'))return;const n=FN.replace(/\.bin$/i,'')+'_mod_OHNE_CHECKSUMME.bin';sv(new Blob([W],{type:'application/octet-stream'}),n);svSay('Gespeichert: '+n+' · '+k+' Bytes geändert, Checksumme nicht korrigiert');return}
 try{const C=fix(W),n=FN.replace(/\.bin$/i,'')+'_mod_cks.bin';sv(new Blob([C],{type:'application/octet-stream'}),n);svSay('Gespeichert: '+n+' · '+cks(W).length+' Checksummen korrigiert und nachgeprüft')}catch(e){alert('Nicht gespeichert: '+e)}}
 const cv4=(x)=>x.c.z===4?x.v?.toString(16).toUpperCase().padStart(8,'0'):x.v?.toString(16).toUpperCase().padStart(4,'0');
-function ckui(){if(!O)return'';if(!can(O))return'<div class="m">Checksummen-Korrektur nur bei Software 430069, 43X001 oder 0110C6 (MS42) möglich.</div>';
+function ckui(){if(!O)return'';if(!can(O))return'<div class="m">Diese Software kennt die App nicht: Checksummen werden weder geprüft noch korrigiert. Das muss dein Flash-Programm übernehmen.</div>';
 const A=check(O),B=check(W),oo=A.every(x=>x.ok),ww=B.every(x=>x.ok);
 return(oo?'<div class="g">Original-BIN: alle Checksummen gültig</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
 `<div class="${ww?'g':'w'}">Arbeitsstand: ${ww?'alle gültig':'muss beim Speichern korrigiert werden'}</div>`+
@@ -247,7 +249,7 @@ async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window
 const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(O[k]!==W[k])return false;return true};
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
 const fv=m=>FAV.find(f=>f[0]===m.t);
-function ui(){engine();const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok||xlauf?'none':'';$('o1').style.display=O&&!hx0?'':'none';$('obh').textContent=O&&!hx0?`Deine BIN hat Software ${bsw()||'unbekannt'}. Dafür wird die passende XDF gebraucht, zum Beispiel von MS4X.`:'Die Kennfeld-Beschreibungen für Software 430069 (MS43) und 0110C6 (MS42) sind eingebaut. Für andere Versionen fragt die App danach.';$('xb').style.display=XEIG&&EIN[bsw()]?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
+function ui(){engine();const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok||xlauf?'none':'';$('o1').style.display=O&&!hx0?'':'none';$('obh').textContent=O&&!hx0?`Deine BIN hat Software ${bsw()||'unbekannt'}. Dafür wird die passende XDF gebraucht, zum Beispiel von MS4X (auch GS20). Diesel gehen ebenso, wenn du eine XDF für genau deine Software hast.`:'Die Kennfeld-Beschreibungen für Software 430069 (MS43) und 0110C6 (MS42) sind eingebaut. Für andere Versionen fragt die App danach.';$('xb').style.display=XEIG&&EIN[bsw()]?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
 $('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald deine BIN geladen ist.</div>';draw()}
 function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
 const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
@@ -274,7 +276,7 @@ else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas �
 else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(let i=0;i<m.r*m.c;i++){const v=P(W,m,i);if(v!==P(O,m,i)&&(v<g[0]-.01||v>g[1]+.01))u++}
 if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
 if(window.limWarn)o.push(...limWarn());
-if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Ansehen und Vergleichen geht, Speichern nur bei 430069, 43X001 und 0110C6 (MS42).`]);
+if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Die App korrigiert hier keine Checksummen und kann nicht prüfen, ob die XDF zur BIN passt.`]);
 if(xlOff())o.push(['e','Die geladene XDF ist für den Patch „Extended Load“, deine BIN hat ihn nicht. Alle Lastwerte wären falsch. Bitte die normale XDF laden.']);
 kopf();NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
 $('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
