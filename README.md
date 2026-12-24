@@ -46,7 +46,8 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |
 | **Automatikgetriebe** | Adaptionen des ZF 5HP19 (GS8.60.4, GS8.60.0) lesen, erklären und zurücksetzen, Fehlerspeicher lesen und löschen, Live-Werte. Über K+DCAN-Kabel oder Deep-OBD-Stecker |
-| **MS42** | Kennfelder, Checksummen, Vergleich, Abstimmung und Simulation auch für das MS42 (0110C6) mit M52TUB20, M52TUB25 und M52TUB28 |
+| **MS42** | Kennfelder, Checksummen, Vergleich, Abstimmung und Simulation auch für das MS42 (0110C6) mit M52TUB20, M52TUB25 und M52TUB28. Am Kabel: Fehlerspeicher lesen und löschen, Kennfelder auslesen |
+| **Automatische Erkennung** | Beim Verbinden per BMW-Diagnose erkennt die App Motorsteuerung (MS42, MS43) und Getriebesteuergerät |
 | **Getriebe abstimmen** | Schaltpunkte und Wandlerkupplung in der BIN des GS8.60.4 / GS8.60.0 (ZF 5HP19) ändern, mit Prüfung gegen Pendeln und Überdrehen |
 | **Cockpit und Kennfeld live** | Sechs große Anzeigen mit Warnfarben, dazu das gerade gefahrene Feld im Kennfeld |
 | **Luftmassenmesser-Abgleich** | Korrektur der Kennlinie aus einer Aufzeichnung, mit Prüfung auf Defekte |

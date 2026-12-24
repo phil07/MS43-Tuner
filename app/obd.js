@@ -35,9 +35,9 @@ else sec.innerHTML=`<h2>Verbindung <small>OBD-Dongle oder BMW-Diagnose</small></
 <div class="row"><button class="pr" id="oro">Fehler lesen</button><button id="ocl">${I('trash')}Fehler löschen</button></div>
 <div class="hint" id="ohi" style="margin-top:6px"></div>
 <div id="ofl"></div>
-<div id="obi" style="display:none"><h3>BIN auslesen</h3><div class="row"><button id="obl">Kennfelder auslesen (64 KB)</button></div><div class="hint" style="margin-top:6px">Sichert die Kennfelder aus dem Steuergerät. Es wird nur gelesen, nichts geschrieben. Zündung an, Motor aus, Bildschirm anlassen. Dauer: mit Kabel meist unter 1 Minute, über Bluetooth einige Minuten.</div><div id="obr"></div></div>
-<h3>Live-Daten</h3>
-<div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button><button id="olc" disabled>Cockpit</button></div>
+<div id="obi" style="display:none"><h3>BIN auslesen</h3><div class="row"><button id="obl">Kennfelder auslesen</button></div><div class="hint" style="margin-top:6px">Sichert die Kennfelder aus dem Steuergerät. Es wird nur gelesen, nichts geschrieben. Zündung an, Motor aus, Bildschirm anlassen. Dauer: mit Kabel meist unter 1 Minute (MS42 etwa 2), über Bluetooth einige Minuten.</div><div id="obr"></div></div>
+<div id="olh"><h3>Live-Daten</h3>
+<div class="row"><button id="olv">Start</button><button id="olr" disabled>Aufzeichnen</button><button id="olc" disabled>Cockpit</button></div></div>
 <div class="st4" id="olt" style="margin-top:10px"></div>
 <div id="omb" style="display:none"></div>
 <div id="ogb" style="display:none"></div>
@@ -119,7 +119,7 @@ $('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else
 function state(d){const on=d.s==='open';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('omb').style.display=$('odb').style.display=B?'':'none';MC.neu();MO.neu();$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B&&!istM42?'':'none';$('olh').style.display=$('olt').style.display=B&&istM42?'none':'';MC.neu();MO.neu();$('obi').style.display=B?'':'none';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -132,7 +132,14 @@ async function initElm(){msg('cn','Dongle wird eingerichtet …');
 async function initB(){msg('cn','Frage die Motorsteuerung …');let id;baud=9600;
  try{id=await dq('00')}catch(e){if(S.t==='usb'){baud=125000;try{id=await dq('00');await dq(DS2.SLOW)}finally{baud=9600}}else{A.useLline(true);id=await dq('00')}}
  const t=String.fromCharCode(...id).replace(/[^\x20-\x7e]/g,'').trim();mode='ds2';CL=DS2.LV;
- info([['Anschluss',S.t==='usb'?'Kabel':'Bluetooth'],['DME-Teilenummer',t.slice(0,7)||'?'],['Modus','BMW DS2']]);msg('ok','Verbunden mit der Motorsteuerung')}
+ msg('cn','Erkenne Steuergeräte …');const E=await erkenne();
+ info([['Motorsteuerung',E.m||'nicht erkannt'],['Getriebe',E.g||'keine Antwort'],['DME-Teilenummer',t.slice(0,7)||'?'],['Anschluss',S.t==='usb'?'Kabel':'Bluetooth']]);msg('ok','Verbunden mit der Motorsteuerung')}
+/* Nur lesen: Software-Kennung der Motorsteuerung (MS42 04:8042, MS43 07:0042) und Speicher-Kennungen des Getriebes. Scheitert etwas, bleibt die Verbindung trotzdem bestehen. */
+let istM42=false;
+async function erkenne(){const E={m:'',g:''};istM42=false;
+ try{const s=await M42.id(dq);if(s){istM42=true;E.m='MS42 · '+s}else{const k=String.fromCharCode(...await dq('060007004206'));if(/^43[0-9A-Z]{4}$/.test(k))E.m='MS43 · '+k}}catch(e){lg('# Motorsteuerung nicht erkannt: '+e.message)}
+ try{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);await dq('00',0,0x32,1);const p=await EGS.profil(gq);E.g=p?p.id:'vermutlich GS20'}catch(e){lg('# Getriebe: '+e.message)}
+ return E}
 function info(a){const e=$('oin');e.style.display='';e.innerHTML=a.map(x=>`<div><small>${x[0]}</small><b style="font-size:14px">${esc(x[1])}</b></div>`).join('')}
 function setMode(t){const b=$('oin').children[2];if(b)b.querySelector('b').textContent=t}
 // ---- Protokolle
@@ -151,10 +158,12 @@ function sup(h,base){for(let i=0;i<32;i++)if(parseInt(h.substr(i>>2,1),16)>>(3-(
 function bericht(L,ex){lastRep=['MS43 Tuner · Diagnosebericht',new Date().toLocaleString('de-DE'),'',...L,'',ex||''].join('\n');return'<button id="orp" style="margin-top:10px">'+I('save')+'Bericht speichern</button>'}
 let lastRep='';const repBtn=()=>{if($('orp'))$('orp').onclick=()=>window.sv?.(new Blob([lastRep],{type:'text/plain'}),'ms43_diagnose_'+new Date().toISOString().slice(0,10)+'.txt')};
 /* BMW-Fehlerspeicher */
-async function readB(){await stopLive();const F=await DS2.faults(dq);if(!F.length){$('ofl').innerHTML='<div class="okb">Der BMW-Fehlerspeicher der Motorsteuerung ist leer.</div>';return}
- const T=[];$('ofl').innerHTML=`<div class="hint" style="margin-top:10px">${F.length} ${F.length===1?'Fehler':'Fehler'} im Speicher, ältester zuerst</div>`+F.map(f=>{const i=f.pc?D.info(f.pc):{t:f.name||'Fehlerpfad '+f.p,u:'Dieser Fehler hat keinen P-Code und ist nur über die BMW-Diagnose sichtbar.'},z=f.da?'liegt gerade an':f.spor?'sporadisch, gerade nicht da':'gespeichert, gerade nicht da';
-  T.push((f.pc||'ohne P-Code')+' / BMW '+f.bmw+' (0x'+f.bmw.toString(16).toUpperCase().padStart(2,'0')+'): '+i.t+'\n   Art: '+f.art+' · '+z+' · Häufigkeit '+f.n+'\n   Mögliche Ursachen: '+i.u);
-  return`<div class="dtc ${f.da?'e':'g'}"><div class="dh"><b>${f.pc||'BMW '+f.bmw}</b><span class="tg ${f.da?'e':'w'}">${z}</span></div><div class="dt">${i.t}</div><div class="du">${i.u}</div><div class="dm">BMW-Code ${f.bmw} (0x${f.bmw.toString(16).toUpperCase().padStart(2,'0')}) · ${f.art} · Häufigkeit ${f.n}</div></div>`}).join('')+bericht(T);repBtn()}
+/* MS42 hat einen anderen Speicheraufbau; die Kennung entscheidet, welcher Weg gilt */
+const fehlerDme=async()=>await M42.id(dq)?M42.faults(dq):DS2.faults(dq);
+async function readB(){await stopLive();const F=await fehlerDme();if(!F.length){$('ofl').innerHTML='<div class="okb">Der BMW-Fehlerspeicher der Motorsteuerung ist leer.</div>';return}
+ const T=[];$('ofl').innerHTML=`<div class="hint" style="margin-top:10px">${F.length} ${F.length===1?'Fehler':'Fehler'} im Speicher, ältester zuerst</div>`+F.map(f=>{const i=f.pc?D.info(f.pc):{t:f.name||'Fehlerpfad '+f.p,u:f.u||'Dieser Fehler hat keinen P-Code und ist nur über die BMW-Diagnose sichtbar.'},z=f.da?'liegt gerade an':f.spor?'sporadisch, gerade nicht da':'gespeichert, gerade nicht da';
+  T.push((f.pc||'ohne P-Code')+' / BMW '+f.bmw+' (0x'+f.bmw.toString(16).toUpperCase().padStart(2,'0')+'): '+i.t+'\n   Art: '+(f.art||'ohne Angabe')+' · '+z+' · Häufigkeit '+f.n+'\n   Mögliche Ursachen: '+i.u);
+  return`<div class="dtc ${f.da?'e':'g'}"><div class="dh"><b>${f.pc||'BMW '+f.bmw}</b><span class="tg ${f.da?'e':'w'}">${z}</span></div><div class="dt">${i.t}</div><div class="du">${i.u}</div><div class="dm">BMW-Code ${f.bmw} (0x${f.bmw.toString(16).toUpperCase().padStart(2,'0')})${f.art?' · '+f.art:''} · Häufigkeit ${f.n}</div></div>`}).join('')+bericht(T);repBtn()}
 $('oro').onclick=()=>isB()?op(readB):op(async()=>{await stopLive();await mObd();
  const q1=async()=>hx(await raw('0101',5000).catch(()=>[])).find(h=>h.includes('4101'));let st=await q1(),cnt=0;
  /* Zündung war aus oder Verbindung neu: einmal neu aufbauen. Ohne Antwort niemals „keine Fehler“ melden. */
@@ -181,8 +190,8 @@ function pd(L,svc){const can=/^[6-9A-C]$/i.test(proto),out=[];const H=hx(L);
  return[...new Set(out.map(c=>D.code(parseInt(c,16))))]}
 // ---- Löschen
 /* BMW-Fehlerspeicher löschen (05): vorher lesen, nur bei stehendem Motor, danach nachlesen */
-const loeschB=()=>op(async()=>{await stopLive();const x=await dq(DME.LIVE);if(x.length===DME.LEN&&DME.w(x,0)>0)throw Object.assign(new Error('Motor läuft, nichts gelöscht'),{hint:'Motor aus, Zündung wieder an, dann nochmal.'});
- const alt=await DS2.faults(dq);lg('# Fehler vor dem Löschen: '+(alt.map(f=>(f.pc||'BMW '+f.bmw)+' x'+f.n).join(', ')||'keine'));let fe=null;try{await dq('05',4000,0x12,1)}catch(e){fe=e}await sleep(1500);const n=await DS2.faults(dq);
+const loeschB=()=>op(async()=>{await stopLive();const x=await dq(DME.LIVE);if((x.length===DME.LEN||x.length===34)&&DME.w(x,0)>0)throw Object.assign(new Error('Motor läuft, nichts gelöscht'),{hint:'Motor aus, Zündung wieder an, dann nochmal.'});
+ const alt=await fehlerDme();lg('# Fehler vor dem Löschen: '+(alt.map(f=>(f.pc||'BMW '+f.bmw)+' x'+f.n).join(', ')||'keine'));let fe=null;try{await dq('05',4000,0x12,1)}catch(e){fe=e}await sleep(1500);const n=await fehlerDme();
  await readB();$('ofl').insertAdjacentHTML('afterbegin',n.length?`<div class="dtc e"><div class="dt">${fe?'Löschen nicht bestätigt':n.length===1?'Ein Fehler ist noch da':n.length+' Fehler sind noch da'}</div><div class="du">${fe?esc(fe.message):'Vermutlich liegt die Ursache gerade an, dann wird der Fehler sofort wieder eingetragen.'}</div></div>`:`<div class="okb"><b>Fehlerspeicher gelöscht und nachgeprüft</b><div class="hint" style="margin-top:6px">${alt.length?'Gelöscht: '+alt.map(f=>f.pc||'BMW '+f.bmw).join(', ')+'. ':''}Zündung aus und wieder an.</div></div>`)});
 $('ocl').onclick=()=>{if(!confirm('Fehlerspeicher der DME wirklich löschen?\n\nZündung an, Motor aus.\nDanach sind auch die AU-Bereitschaftstests zurückgesetzt. Die laufen erst nach einigen Fahrten wieder durch.'))return;if(isB()){loeschB();return}
  op(async()=>{await stopLive();let ok=false;
@@ -230,24 +239,24 @@ async function startB(){await stopLive();await schnell();
  let b=null;try{b=await dq(DS2.LIVE)}catch(e){if(!e.no){await stopLive();throw e}}
  if(b&&b.length===DS2.LEN){CL=DS2.LV;liesB=()=>dq(DS2.LIVE).then(b=>{if(b.length!==DS2.LEN)throw new Error('Länge');return b});return}
  try{b=await dq(DME.LIVE)}catch(e){await stopLive();throw e.no?new Error('Diese Motorsteuerung liefert keine Messwerte.'):e}
- if(b.length!==DME.LEN){await stopLive();throw new Error('Unbekanntes Messwert-Format ('+b.length+' Byte).')}
+ if(b.length!==DME.LEN){await stopLive();throw new Error(b.length===34?'Live-Werte des MS42 kennt die App noch nicht. Fehlerspeicher und Auslesen funktionieren.':'Unbekanntes Messwert-Format ('+b.length+' Byte).')}
  let z=false;try{z=(await dq(DME.ZW)).length===6}catch(e){if(!e.no){await stopLive();throw e}}
  CL=DME.LV(z);liesB=async()=>{const b=await dq(DME.LIVE);if(b.length!==DME.LEN)throw new Error('Länge');return z?b.concat(await dq(DME.ZW)):b}}
 /* Kennfeldbereich auslesen: nur Lesebefehl 06, geprüft mit Prüfsumme je Paket und den Checksummen der BIN */
 let halt=false;
 $('obl').onclick=()=>{halt=false;const R=$('obr');op(async()=>{await stopLive();$('ofl').innerHTML='';R.innerHTML='<div class="okb"><div id="obp">Verbindung wird vorbereitet …</div><progress id="obb" max="1" value="0" style="width:100%;margin:10px 0"></progress><button id="obx">Abbrechen</button></div>';$('obx').onclick=()=>{halt=true};
- await schnell();const t0=Date.now();let u=null;lg('# Kennfelder auslesen mit '+baud+' Baud');
- try{leise=true;u=await DS2.kalib(p=>dq(p),(n,g)=>{if($('obb')){$('obb').value=n/g;const s=n>3000?Math.round((Date.now()-t0)/n*(g-n)/1000):0;$('obp').textContent=Math.floor(n/g*100)+' % gelesen'+(s?' · noch etwa '+(s>90?Math.ceil(s/60)+' min':s+' s'):'')}return !halt})}
+ const m42=await M42.id(dq);if(!m42)await schnell();const t0=Date.now();let u=null;lg('# Kennfelder auslesen mit '+baud+' Baud');
+ try{leise=true;u=await DS2.kalib(p=>dq(p),(n,g)=>{if($('obb')){$('obb').value=n/g;const s=n>3000?Math.round((Date.now()-t0)/n*(g-n)/1000):0;$('obp').textContent=Math.floor(n/g*100)+' % gelesen'+(s?' · noch etwa '+(s>90?Math.ceil(s/60)+' min':s+' s'):'')}return !halt},m42)}
  catch(e){R.innerHTML='';throw e.no?new Error('Das Steuergerät gibt diesen Bereich nicht heraus. Es wurde nichts gespeichert.'):new Error('Auslesen abgebrochen: '+e.message+'. Es wurde nichts gespeichert, am Steuergerät hat sich nichts geändert.')}
  finally{leise=false;await stopLive()}
  if(!u){R.innerHTML='<div class="hint" style="margin-top:10px">Abgebrochen. Es wurde nichts gespeichert.</div>';return}
- lg('# fertig in '+Math.round((Date.now()-t0)/1000)+' s');zeigBin(u)})};
-function zeigBin(u){const R=$('obr'),leer=u.every(x=>x===u[0]),id=String.fromCharCode(...u.subarray(0x42,0x48)),sw=/^[0-9A-Z]{6}$/.test(id)?id:'';const pr=sw==='430069';let ok=!pr;if(pr)try{ok=check(u).every(c=>c.ok)}catch(e){}
+ lg('# fertig in '+Math.round((Date.now()-t0)/1000)+' s');zeigBin(u,m42)})};
+function zeigBin(u,m42=''){const R=$('obr'),leer=u.every(x=>x===u[0]),id=String.fromCharCode(...u.subarray(0x42,0x48)),sw=/^[0-9A-Z]{6}$/.test(id)?id:'';const pr=sw===(m42?'0110C6':'430069');let ok=!pr;if(pr)try{ok=check(u).every(c=>c.ok)}catch(e){}
  if(leer){R.innerHTML='<div class="dtc e"><div class="dt">Das Steuergerät hat keine Kennfelder geliefert</div><div class="du">Alle Werte sind gleich. Diese Software sperrt den Bereich vermutlich. Es wurde nichts gespeichert.</div></div>';return}
- const n=(B)=>{if(!B)return -1;const c=B.length===65536?B:B.subarray(0x70000);let k=0;for(let i=0;i<0xFFF0;i++)if(c[i]!==u[i])k++;return k},a=n(O),b=n(W);
+ const n=(B)=>{if(!B)return -1;if(is42(B)!==!!m42)return -1;const c=B.length===u.length?B:B.subarray(m42?0x48000:0x70000);let k=0;for(let i=0;i<u.length-16;i++)if(c[i]!==u[i])k++;return k},a=n(O),b=n(W);
  const v=a<0?'':a===0?'Stimmt genau mit deiner geöffneten BIN (Original) überein.':b===0?'Stimmt genau mit deiner geänderten BIN überein.':`Unterscheidet sich in ${Math.min(a,b)} Bytes von deiner geöffneten BIN.`;
- const nm=`MS43_${sw||'unbekannt'}_Kennfelder_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.bin`,bl=()=>new Blob([u],{type:'application/octet-stream'});
- R.innerHTML=`<div class="${ok?'okb':'dtc w'}"><b>${ok?'Vollständig ausgelesen':'Ausgelesen, aber die Checksummen passen nicht'}</b><div class="hint" style="margin-top:6px">Software ${esc(sw||'nicht erkannt')} · 64 KB · ${ok?pr?'Checksummen gültig':'zweimal gelesen und verglichen, Checksummen dieser Software kann die App bei 64 KB nicht prüfen':'Bitte noch einmal auslesen und vergleichen. Nicht als Sicherung verwenden, solange das so bleibt'}. ${v}</div><div class="row" style="margin-top:12px"><button id="obs" class="pr">Speichern</button><button id="obo">In der App öffnen</button></div><div class="hint" style="margin-top:10px">Enthält alle Kennfelder, aber kein Programm. Zum Zurückspielen im MS4x Flasher den Teil-Flash (Partial) verwenden. Für die MS4X-Patches braucht die App eine 512-KB-BIN.</div></div>`;
+ const nm=`${m42?'MS42':'MS43'}_${sw||'unbekannt'}_Kennfelder_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.bin`,bl=()=>new Blob([u],{type:'application/octet-stream'});
+ R.innerHTML=`<div class="${ok?'okb':'dtc w'}"><b>${ok?'Vollständig ausgelesen':'Ausgelesen, aber die Checksummen passen nicht'}</b><div class="hint" style="margin-top:6px">Software ${esc(sw||'nicht erkannt')} · ${u.length>>10} KB · ${ok?pr?'Checksummen gültig':'zweimal gelesen und verglichen, Checksummen dieser Software kann die App hier nicht prüfen':'Bitte noch einmal auslesen und vergleichen. Nicht als Sicherung verwenden, solange das so bleibt'}. ${v}</div><div class="row" style="margin-top:12px"><button id="obs" class="pr">Speichern</button><button id="obo">In der App öffnen</button></div><div class="hint" style="margin-top:10px">Enthält alle Kennfelder, aber kein Programm. Zum Zurückspielen im MS4x Flasher den Teil-Flash (Partial) verwenden. ${m42?'':'Für die MS4X-Patches braucht die App eine 512-KB-BIN.'}</div></div>`;
  $('obs').onclick=()=>window.sv(bl(),nm);$('obo').onclick=async()=>{await ldB(new File([u],nm));goTab('s',1)}}
 async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>liesB());leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
   catch(e){if(!A.isOpen()){live=false;break}if(++leer>=3){V={};await stopLive();msg('er','Keine Daten vom Steuergerät. Zündung an?');tiles();return}}

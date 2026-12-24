@@ -33,13 +33,14 @@ async function read(q,addr,n){const o=[];while(o.length<n){const k=Math.min(120,
    (Behandlung bei 0A:6A38: höchstens 123 Bytes je Anfrage; gesperrte Seiten kommen als FF, dazu gehören Startbereich-Schlüssel und 01:0000–03:FFFF).
    stand(gelesen, gesamt) meldet den Fortschritt und bricht mit false ab.
    Was die BMW-Checksummen nicht abdecken, wird ein zweites Mal gelesen und verglichen; bei anderer Software alles. */
-const KA=0x70000,KN=0x10000,OHNE=[[0x3000,0x3FE0],[0xEE00,KN]];
-async function kalib(q,stand){const u=new Uint8Array(KN);let fertig=0,ges=KN+OHNE.reduce((s,[a,b])=>s+b-a,0);
+const KN=0x10000;
+/* ms42 = Software-Kennung 0110xx: 32 KB ab 04:8000 (Behandlung bei 02:0966), die CRC deckt bei 0110C6 0x0000–0x7843 ab */
+async function kalib(q,stand,ms42=''){const KA=ms42?0x48000:0x70000,KN=ms42?0x8000:0x10000,OHNE=ms42?[[0x7844,KN]]:[[0x3000,0x3FE0],[0xEE00,KN]];const u=new Uint8Array(KN);let fertig=0,ges=KN+OHNE.reduce((s,[a,b])=>s+b-a,0);
 const lies=async(a,b,f)=>{for(let o=a;o<b;){if(stand(fertig,ges)===false)return false;const k=Math.min(120,b-o);let r;
 for(let t=0;;t++){try{r=await q('0600'+h2(KA+o,6)+h2(k,2));if(r.length!==k)throw new Error('unerwartete Antwortlänge '+r.length+' statt '+k);break}catch(e){if(e.no||t>=2)throw e}}
 f(r,o);o+=k;fertig+=k}return true};
 if(!await lies(0,KN,(r,o)=>u.set(r,o)))return null;
-const Z=String.fromCharCode(...u.subarray(0x42,0x48))==='430069'?OHNE:[[0,KN]];ges=KN+Z.reduce((s,[a,b])=>s+b-a,0);
+const Z=String.fromCharCode(...u.subarray(0x42,0x48))===(ms42?'0110C6':'430069')?OHNE:[[0,KN]];ges=KN+Z.reduce((s,[a,b])=>s+b-a,0);
 for(const[a,b]of Z)if(!await lies(a,b,(r,o)=>{if(r.some((x,i)=>x!==u[o+i]))throw Object.assign(new Error('Zwei Durchgänge haben verschiedene Werte geliefert'),{diff:1})}))return null;
 stand(ges,ges);return u}
 function decode(p,r){const b=r[0]&15,t=b?31-Math.clz32(b&-b):3,f=FP[p],pc=f.substr(2+4*t,4);

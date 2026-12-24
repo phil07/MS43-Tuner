@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v32
+- Die App erkennt beim Verbinden per BMW-Diagnose selbst, welche Motorsteuerung (MS42 oder MS43) und welches Getriebesteuergerät eingebaut ist, und zeigt nur, was dort geht
+- MS42: BMW-Fehlerspeicher lesen und löschen, alle 147 Codes mit Klartext und Hinweisen auf Deutsch
+- MS42: Kennfelder direkt aus dem Steuergerät auslesen (32 KB) und in der App öffnen
+- Live-Werte, Motor-Check und Bauteiltest gehen beim MS42 noch nicht
+
 ## v31
 - Getriebe mit GS20 (GM-Automatik): Der Fehlerspeicher wird jetzt gelesen und erklärt. Adaptionen und Löschen gehen dort weiterhin nicht
 
