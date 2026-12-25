@@ -88,15 +88,15 @@ const tgt=(k,t)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0]){const[a,x]=k[i-1],[b
 const lp=(a,p)=>a[0]+(a[1]-a[0])*p;
 /* Schaltlogik aus der Getriebe-BIN; alt = Original erzwingen */
 const getr=(g,alt)=>g==='AT'&&window.GTFAHRT?GTFAHRT(gp,alt||gq==='o'):null;
-function sim(pid,gbn,G=getr(gbn)){const pr=PR[pid],g=auto(gbn,W||O),{FD,RW,MS}=g,T=prep(),dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
-let v=(pr.v0||0)/3.6,gi=0,sh=0,cd=0,tc=pr.cold?20:90,I=0,t100=0,ruhe=0,wk=0;
+function sim(pid,gbn,G=getr(gbn)){const pr=PR[pid]||pid,g=auto(gbn,W||O),{FD,RW,MS}=g,T=prep(),dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
+let v=(pr.v0||0)/3.6,gi=0,sh=0,cd=0,tc=pr.cold?20:90,I=0,t100=0,t160=0,ruhe=0,wk=0;const hub=((O&&engine())||ENG[0]).v/2979;
 const zug=(gr,n)=>tb(n)*at(T,n).f*g.r[gr]*(n>g.s?Math.max(0,(g.h-n)/(g.h-g.s)):1);
 const lk=gr=>v/(2*Math.PI*RW)*60*g.r[gr]*FD;
 if(v>0)while(gi<4&&lk(gi+1)>(pr.full?1800:2000))gi++;
 for(let k=0;k<=N;k++){const t=k*dt,vt=pr.full?99:tgt(pr.k,t)/3.6,L=lk(gi);
 let rpm,ped,Fb=0;
 const Fres=Fr(g,v);
-if(pr.full)ped=1;else if(vt<.3&&v<.5){ped=0;Fb=v>0?MS*3:0;I=0}
+if(pr.full)ped=1;else if(pr.gas)ped=pr.gas;else if(vt<.3&&v<.5){ped=0;Fb=v>0?MS*3:0;I=0}
 else{const e=vt-v;if(e<-1){ped=0;Fb=MS*Math.min(4,-e*1.2);I=0}else{I=Math.max(-5,Math.min(5,I+e*dt));const ff=Fres*RW/(FD*g.r[gi]*g.e*250);ped=Math.max(0,Math.min(1,ff+.28*e+.05*I))}}
 if(gbn==='MT')rpm=pr.full&&gi===0?Math.max(L,Math.min(3500,g.s-300)):L<1100?(ped>0?Math.max(L,1100+1400*ped):750):L;
 else if(G){wk=G.wandler(gi,L/g.r[gi],ped,wk);rpm=Math.max(L*[1.15,1.03,1][wk],700+1600*ped)}
@@ -111,7 +111,7 @@ let Tt=Te;if(sh>0){sh-=dt;Tt=gbn==='MT'?0:Te*.55}
 if(gbn==='AT'&&gi===0)Tt*=1+.9*Math.max(0,1-L/rpm/.85);
 let F=Tt*g.r[gi]*FD*g.e/RW;F=Math.min(F,MS*9.81*.6);if(v*3.6>=g.vl)F=Math.min(F,Fres);
 /* drehende Teile zählen in kleinen Gängen deutlich mit */let mr=MS*(1.03+.0014*(g.r[gi]*FD)**2)+g.rot;if(pr.full)mr*=g.c.q[g.a];const v1=v;
-v=Math.max(0,v+(F-Fres-Fb)/mr*dt);if(!t100&&v*3.6>=100)t100=t+dt;
+v=Math.max(0,v+(F-Fres-Fb)/mr*dt);if(!t100&&v*3.6>=100)t100=t+dt;if(!t160&&v*3.6>=160)t160=t+dt;
 tc=Math.min(90,tc+dt*(.25+.6*ped));
 if(sh<=0){const L2=lk(gi);
 /* Vollgas: schalten, wenn der nächste Gang mehr schiebt, spätestens am Begrenzer */
@@ -121,9 +121,11 @@ else if(G&&cd<=0){const no=L2/g.r[gi];if(gi<4&&(G.hoch(gi,no,ped)||rpm>=g.s-60))
 else if(!G&&cd<=0){if(gi<4&&(pr.full?(nx||rpm>=g.s-60)&&(gi<3||tb(L2*g.r[4]/g.r[3])*g.r[4]*FD*g.e/RW>Fres):rpm>lp(g.up[gi],ped)||rpm>=g.s-100)){gi++;sh=g.st;cd=1.5;ev.push(k)}else if(gi>0&&L2<lp(g.dn[gi-1],ped)&&L2*g.r[gi-1]/g.r[gi]*1.15<Math.min(g.s-400,lp(g.up[gi-1],ped)-700)){gi--;sh=g.st;cd=1.5;ev.push(k)}}}cd-=dt;
 let l=ped>.75?e.lt:1;if(pr.cold&&tc<60)l=Math.min(l,.9+.1*(tc-20)/40);
 const ig=e.g*wf,fl=ped>.75,kn=fl&&ig>(OK>98?4.5:3),ma=fl&&l>.95,cr=fl&&(l>1||ig>6);
-out.push({v:v*3.6,rpm,gi,ped,l,kw:Math.max(0,Te)*rpm/9549,ld:ped>.02?120+480*ped*tb(rpm)/300:90,s:cr?2:(kn||ma)?1:0,kn,ma,cr});
-if(pr.full){ruhe=t>12&&sh<=0&&(v-v1)/dt<.02?ruhe+dt:0;if(ruhe>2)break}}
-return{out,ev,G,pr:{...pr,d:(out.length-1)*dt},gbn,g,t100,vm:vmax(g,T,'f')*3.6,vm0:vmax({...g,...grenz(gbn)},T,'f0')*3.6}}
+out.push({v:v*3.6,rpm,gi,ped,l,kw:Math.max(0,Te)*rpm/9549,ld:ped>.02?120+480*ped*tb(rpm)/300:90,wk,
+/* Verbrauch in l/h: abgegebene Leistung plus Reibung und Ladungswechsel, Wirkungsgrad .33, im Schub abgeschaltet. Näherung */
+ve:ped<=.02&&L>1200?0:Math.max(.9*hub,(Math.max(0,Te)+hub*(22+.003*rpm))*rpm/9549/.33/8.97),s:cr?2:(kn||ma)?1:0,kn,ma,cr});
+if(pr.full){ruhe=t>12&&sh<=0&&(v-v1)/dt<.02?ruhe+dt:0;if(ruhe>2)break}if(pr.bis&&v*3.6>=pr.bis)break}
+return{out,ev,G,pr:{...pr,d:(out.length-1)*dt},gbn,g,t100,t160,vm:vmax(g,T,'f')*3.6,vm0:vmax({...g,...grenz(gbn)},T,'f0')*3.6}}
 const grenz=g=>{const w=wagen(g,O,fz);return{h:w.h,s:w.s,vl:w.vl}};
 function edges(A,key){let n=0,p=0;for(const o of A){if(o[key]&&!p)n++;p=o[key]}return n}
 function show(S){const A=S.out,n=A.length,[x,w,h]=cv($('tc'),240),p={l:8,r:8,t:10,b:18};
@@ -157,7 +159,15 @@ $('gb').onclick=e=>{const b=e.target.closest('button');if(b){gb=b.dataset.g;neu(
 $('sgt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q)gq=b.dataset.q;else gp=b.dataset.p;neu()};
 const run=()=>{last=sim(pf,gb);show(last)};
 /* für „Selbst fahren“ (drive.js) */
-window.FAHRT={sec,getr:()=>getr(gb),tb,Fr,upm,cv,kon,wagen:()=>auto(gb,W||O),motor:()=>O&&W?MOTOR.bau(W,OK,tb):null,get gb(){return gb},get fz(){return fz},ln,grid,
+window.FAHRT={sec,
+/* für „Getriebe abstimmen“: Alltagswerte und Vollgas mit der Schaltlogik G, Motor aus der geöffneten BIN */
+alltag(G){const F=(p,a)=>{const S=sim(p,'AT',G),A=S.out,km=A.reduce((s,o)=>s+o.v,0)*.05/3600;return{S,A,n:S.ev.length,l:A.reduce((s,o)=>s+o.ve,0)*.05/3600/km*100}},
+k=v=>{const{A}=F({d:v/5+40,k:[[0,0],[v/5,v],[v/5+40,v]]}),e=A.slice(-60),m=x=>e.reduce((s,o)=>s+o[x],0)/e.length;return{v,n:m('rpm'),g:e.at(-1).gi+1,w:e.at(-1).wk,l:m('ve')/m('v')*100}},s=F('st'),u=F('ul'),g=x=>{const{S}=F({d:60,gas:x,bis:80,k:[[0,0]]}),A=S.out;return{t:S.pr.d,n:A.reduce((s,o)=>s+o.rpm,0)/A.length,w:A.filter(o=>o.wk>0).length/A.length}};return{g:[.4,.6].map(g),k:[50,100,130].map(k),st:{n:s.n,l:s.l},ul:{n:u.n,l:u.l}}},
+voll(G){const S=sim('vl','AT',G);return{t100:S.t100,t160:S.t160}},
+/* beste Kick-down-Schaltpunkte (Abtrieb/32): so spät, bis der nächste Gang mehr schiebt, höchstens Serie bzw. so weit unter dem Begrenzer wie ab Werk */
+kick(o,lim){if(!O||!W)return null;const g=auto('AT',W),d=Math.max(0,wagen('AT',O,fz).s-g.s),T=prep(),z=(c,u)=>{const n=u*32*g.r[c];return tb(n)*at(T,n).f*g.r[c]};
+return{s:g.s,d,a:o.map((x,c)=>{const m=Math.floor((Math.max(6400-lim[c],x*32*GTR.I5[c])-d)/32/GTR.I5[c]);let u=Math.round(m*.6);while(u<m&&z(c,u)>=z(c+1,u))u++;return u})}},
+getr:()=>getr(gb),tb,Fr,upm,cv,kon,wagen:()=>auto(gb,W||O),motor:()=>O&&W?MOTOR.bau(W,OK,tb):null,get gb(){return gb},get fz(){return fz},ln,grid,
 /* für Messfahrten: Auto ohne BIN-Grenzen und ohne Abgleich, Vollgasmoment laut Rechnung */
 auto(g,z){const k=KAL;KAL=null;try{return auto(g,null,z)}finally{KAL=k}},set kal(k){KAL=k},
 serie(){const M=O?MOTOR.bau(O,OK,tbW):null;return n=>M?M.punkt(n,1).T:tbW(n)},jetzt(){const M=O&&W?MOTOR.bau(W,OK,tbW):null;return n=>M?M.punkt(n,1).T:tbW(n)},

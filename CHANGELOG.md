@@ -2,6 +2,15 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v39
+- Getriebe: fertige Abstimmungen „Komfort“, „Direkt“ und „Sport“ mit einem Tipp. Vollgas und S bleiben dabei wie ab Werk
+- Getriebe: Schaltdiagramm mit Tempo und Gas, Original gestrichelt, deine Werte durchgezogen
+- Getriebe: „Was bringt das im Alltag?“ vergleicht Drehzahl, Wandler, Schaltungen, geschätzten Verbrauch sowie 0–100 und 0–160 mit dem Original
+- Getriebe: „Passt das zum Motor?“ prüft die Schaltpunkte bei Kick-down gegen Drehmoment und Begrenzer deiner Motor-BIN und macht bei Bedarf einen Vorschlag
+- Getriebe: Unter „Zurück“ steht jetzt, bei welchem Tempo das Getriebe beim Bremsen und Ausrollen zurückschaltet
+- Getriebe: Warmlauf ruhiger stellen (höchstens zur Hälfte) und in der manuellen Gasse früher automatisch hochschalten
+- Alles gerechnet und an Original-BINs geprüft, noch nicht am echten Auto getestet
+
 ## v38
 - Getriebe an einer Original-BIN des E39 530i geprüft (GS8.60.4, Software 20C0). Die Wandler-Tabelle wird jetzt auch bei BMW-Software erkannt und ist abstimmbar
 - Ab Werk schließt der Wandler in S nach der Drehzahl und nicht nach der Tabelle. Die App zeigt das an, und die Fahrt rechnet damit

@@ -51,7 +51,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Andere Steuergeräte** | GS20, Diesel und ältere Software mit eigener XDF öffnen, ändern und speichern, ohne Checksummen-Korrektur |
 | **Demo** | Diagnose ohne Auto ausprobieren, mit ausgedachten Werten |
 | **Automatische Erkennung** | Beim Verbinden per BMW-Diagnose erkennt die App Motorsteuerung (MS42, MS43) und Getriebesteuergerät |
-| **Getriebe abstimmen** | Schaltpunkte, Schaltzeit und Kupplungsdruck unter Last sowie Wandlerkupplung in der BIN des GS8.60.4 / GS8.60.0 (ZF 5HP19) ändern, mit Prüfung gegen Pendeln und Überdrehen. Die BIN dafür liest die App selbst aus dem Steuergerät |
+| **Getriebe abstimmen** | Schaltpunkte, Schaltzeit und Kupplungsdruck unter Last sowie Wandlerkupplung, Warmlauf und manuelle Gasse in der BIN des GS8.60.4 / GS8.60.0 (ZF 5HP19) ändern, mit fertigen Abstimmungen, Schaltdiagramm, Alltagsvergleich, Abgleich mit der Motor-BIN und Prüfung gegen Pendeln und Überdrehen. Die BIN dafür liest die App selbst aus dem Steuergerät |
 | **Cockpit und Kennfeld live** | Sechs große Anzeigen mit Warnfarben, dazu das gerade gefahrene Feld im Kennfeld |
 | **Luftmassenmesser-Abgleich** | Korrektur der Kennlinie aus einer Aufzeichnung, mit Prüfung auf Defekte |
 | **Übrige Steuergeräte** | Fehlerspeicher von ABS/DSC, Airbag, Kombiinstrument, Klima, Licht und mehr lesen |
