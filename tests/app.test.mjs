@@ -925,3 +925,11 @@ test('Fahrt: Automatik schaltet nach der Getriebe-BIN, D/S, Vergleich mit Origin
   await p.click('#sgq [data-q=n]'); await p.click('#sgp [data-p=S]'); assert.ok(Math.abs((await s('AT', 16, 98)).t100 - o.t100) < .01);
   assert.deepEqual(await p.evaluate(() => { const G = GTFAHRT('D', 1), L = gtrTest().L; return [G.hoch(0, 32 * 26 - 1, 160 / 254), G.hoch(0, 32 * 26, 160 / 254), G.runter(1, 32 * 12, 160 / 254), G.runter(1, 32 * 12 + 1, 160 / 254), G.hoch(0, 32 * 43, 1), G.hoch(0, 32 * 44, 1), G.wandler(0, 9999, .5), L.g ? G.wandler(3, 1, .5) : 0]; }), [false, true, true, false, false, true, 0, 0]); assert.deepEqual(p.errs, []);
 });
+
+test('Getriebe: BMW-Software mit eigener Wandler-Regel in S wird erkannt, Regler wirkt nur in D', async () => {
+  const B = Buffer.from(getriebeBin(true)), g = 0x96E, p = await open(); for (let k = 0; k < 14; k++) B.fill(0, g + 6 * k, g + 6 * k + 6); for (const k of [0, 1]) B.set([1, 4, 1, 2, 3, 0], g + 6 * k); B.set([1, 0, 0, 0, 0, 0], g + 12); B.set([1, 0, 0, 0, 0, 0], g + 18); for (const k of [2, 3]) B.set([0, 2, 2, 2, 2, 0], g + 0x60 + 6 * k); B.set([3, 3, 107, 111, 114, 88, 91, 103], g + 0x240);
+  await p.evaluate(b => GTR.fix(Uint8Array.from(b)), [...B]).then(r => B.set(Object.values(r))); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'bmw.bin', mimeType: 'application/octet-stream', buffer: B }); await p.waitForSelector('#gwr');
+  assert.deepEqual(await p.evaluate(() => { const { L } = gtrTest(); return [L.g, L.gs, L.tt[0]]; }), [[4, 1, 2, 3], [0, 0, 0, 0], [88, 91, 103]]); assert.match(await p.textContent('#gtb'), /Gilt für D\. In S .* ab etwa 3300 U\/min/);
+  assert.deepEqual(await p.evaluate(() => { const S = GTFAHRT('S'), t = x => x * 32 / GTR.I5[1]; return [S.wandler(1, t(90), .5), S.wandler(1, t(92), .5), S.wandler(1, t(104), .5), S.wandler(1, t(101), .5, 2), S.wandler(0, 9999, .5)]; }), [0, 1, 2, 2, 0]);
+  await p.evaluate(() => { const e = document.querySelector('#gwr'); e.value = -20; e.onchange({ target: e }); }); assert.ok(await p.evaluate(() => { const { O, W, L } = gtrTest(); return W.some((v, i) => v !== O[i]) && W.every((v, i) => v === O[i] || (i >= L.w.d && i < L.w.d + 30 * L.w.r)); })); assert.ok(!await p.isDisabled('#gsv')); assert.deepEqual(p.errs, []);
+});

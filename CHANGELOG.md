@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v38
+- Getriebe an einer Original-BIN des E39 530i geprüft (GS8.60.4, Software 20C0). Die Wandler-Tabelle wird jetzt auch bei BMW-Software erkannt und ist abstimmbar
+- Ab Werk schließt der Wandler in S nach der Drehzahl und nicht nach der Tabelle. Die App zeigt das an, und die Fahrt rechnet damit
+
 ## v37
 - Fahrt: Ist eine Getriebe-BIN geöffnet, schaltet die Automatik in „Probefahrt“ und „Selbst fahren“ nach deren Schaltpunkten, Wandler-Werten und Schaltzeiten, wahlweise in D oder S
 - Bei Vollgas zeigt die Probefahrt die Zeit von 0 auf 100 mit deiner Abstimmung und mit dem Original-Getriebe
