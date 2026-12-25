@@ -47,6 +47,7 @@ Die XDF für MS430069 (512 KB) gibt es im [MS4X-Wiki](https://www.ms4x.net/wiki/
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |
 | **Automatikgetriebe** | Adaptionen des ZF 5HP19 (GS8.60.4, GS8.60.0) lesen, erklären und zurücksetzen, Fehlerspeicher lesen und löschen, Live-Werte. Über K+DCAN-Kabel oder Deep-OBD-Stecker |
 | **MS42** | Kennfelder, Checksummen, Vergleich, Abstimmung und Simulation auch für das MS42 (0110C6) mit M52TUB20, M52TUB25 und M52TUB28. Am Kabel: Fehlerspeicher, Live-Werte, Motor-Check, Lernwerte zurücksetzen, Kennfelder auslesen |
+| **Schaltvorgänge messen** | Während der Fahrt Schaltzeit, Hochdrehen, Wandlerschlupf und Schaltpunkte des ZF 5HP19 aufzeichnen und mit der Getriebe-BIN vergleichen |
 | **Getriebe in der Fahrt** | Die Automatik schaltet in der Simulation nach deiner Getriebe-BIN, D oder S, mit Vergleich zum Original |
 | **Andere Steuergeräte** | GS20, Diesel und ältere Software mit eigener XDF öffnen, ändern und speichern, ohne Checksummen-Korrektur |
 | **Demo** | Diagnose ohne Auto ausprobieren, mit ausgedachten Werten |

@@ -115,7 +115,7 @@ $('og').onclick=e=>{const b=e.target.closest('button');if(b)wechsel(b.dataset.g=
 /* Demo: Schnittstelle vorübergehend austauschen, danach alles zurück. Gespeicherte Einstellungen bleiben unberührt. */
 $('odm').onclick=()=>{if(demo)return;demo={A,t:S.t};A=window.DEMO((t,d)=>{if(demo)OBD.ev(t,d)});window.DEMOAN=true;S.t='usb';mode='';baud=9600;CL=null;$('odm').style.display='none';$('odz').style.display='';$('op').style.display=$('og').style.display=$('ot').style.display='none';[...$('odt').children].forEach(b=>b.classList.toggle('on',b.dataset.m==='aus'));state({s:'connecting'});A.connect()};
 $('odt').onclick=e=>{const b=e.target.closest('button');if(!b||!demo)return;A.zustand(b.dataset.m);[...$('odt').children].forEach(x=>x.classList.toggle('on',x===b))};
-function demoAus(){if(!demo)return;A=demo.A;S.t=demo.t;demo=null;window.DEMOAN=false;$('odm').style.display='';$('odz').style.display='none';$('op').style.display=$('og').style.display='';panel()}
+function demoAus(){if(!demo)return;A=demo.A;S.t=demo.t;demo=null;window.DEMOAN=false;SM.neu();$('odm').style.display='';$('odz').style.display='none';$('op').style.display=$('og').style.display='';panel()}
 $('oc').onclick=()=>{if(S.t==='usb'){mode='';baud=9600;CL=null;A.connect('usb','',0);return}
  if(S.t!=='wifi'&&!adr()){msg('er','Bitte erst ein Gerät auswählen');return}
  if(S.t!=='wifi'&&!A.perm()){A.askPerm();return}
@@ -124,7 +124,7 @@ $('ox').onclick=async()=>{if(baud!==9600){await run(stopLive).catch(()=>{})}else
 function state(d){const on=d.s==='open';$('odm').style.display=d.s==='closed'&&!demo?'':'none';$('ox').style.display=d.s==='closed'?'none':'';$('oc').style.display=d.s==='closed'?'':'none';
  if(d.s==='connecting')msg('cn','Verbinde mit '+nam()+' …');
  if(d.s==='closed'){msg(d.m?'er':'',d.m?'Getrennt: '+d.m:'Nicht verbunden');$('omain').style.display='none';stopLive();for(const k in P){P[k].rej(new Error('getrennt'));delete P[k]}}
- if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B?'':'none';$('omb').querySelectorAll('[data-43],#omr').forEach(e=>{e.style.display=B&&sw42?'none':''});MC.neu();MO.neu();$('obi').style.display=B&&!demo?'':'none';$('ekk').style.display=demo?'none':'';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
+ if(on){const B=isB();run(B?initB:initElm).then(()=>{$('omain').style.display='';$('odb').style.display=B?'':'none';$('omb').style.display=B?'':'none';$('omb').querySelectorAll('[data-43],#omr').forEach(e=>{e.style.display=B&&sw42?'none':''});MC.neu();MO.neu();SM.neu();$('obi').style.display=B&&!demo?'':'none';$('ekk').style.display=demo?'none':'';$('ogb').style.display=B?'':'none';G.neu();$('obr').innerHTML='';$('ohi').textContent=B?HB:HE;$('oh3').textContent=B?'BMW-Fehlerspeicher DME':'Fehlerspeicher DME';$('ofl').innerHTML=$('olt').innerHTML=''})
  .catch(e=>msg('er',B?'Die Motorsteuerung antwortet nicht. Zündung an? Pin 7 und 8 verbunden? ('+e.message+')':'Dongle antwortet nicht richtig: '+e.message))}}
 async function setup(){for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])await raw(c,2000)}
 async function initElm(){msg('cn','Dongle wird eingerichtet …');
@@ -208,6 +208,7 @@ async function op(f,ziel='ofl'){opErr=false;const bs=[...document.querySelectorA
  try{await run(f)}catch(e){opErr=true;if(!isB())mode='';$(ziel).innerHTML=e.hint?`<div class="dtc e"${e.knopf?' data-k':''}><div class="dt">${esc(e.message)}</div><div class="du">${esc(e.hint)}</div></div>`:`<div class="dtc e"><div class="dt">${esc(e.message)}</div><div class="du">${isB()?'Zündung an? Kabel oder Stecker richtig eingesteckt, Pin 7 und 8 verbunden?':'Zündung an? Dongle richtig eingesteckt?'} Beim E39 bis ca. 09/2000 gibt es nur die runde Diagnosebuchse im Motorraum; dafür braucht man ein Adapterkabel. Details stehen unten im Protokoll.</div></div>`;if(!isB()){setMode('–');msg('er','Keine Daten vom Auto')}}
  bs.forEach(b=>b.disabled=false);$('olr').disabled=!live}
 const G=window.EGSUI({q:gq,leise:x=>{leise=x},op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
+const SM=window.SCHALTUI({q:gq,leise:x=>{leise=x},op,run,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 const MO=window.MODULUI({q:async(ad,p)=>{const w=160-(Date.now()-dmeT);if(w>0)await sleep(w);if(baud!==9600)throw new Error('Leitung noch belegt');dmeT=Date.now();try{return await dq(p,700,ad,2)}finally{dmeT=Date.now()-60}},op,stop:()=>stopLive(),offen:()=>A.isOpen(),esc});
 const MC=window.DMEUI({q:(p,to,mal)=>dq(p,to,0x12,mal||3),m42:()=>sw42,op,stop:()=>stopLive(),sleep,offen:()=>A.isOpen(),lg,esc});
 // ---- Live-Daten
@@ -234,7 +235,7 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   /* Drehzahl kommt zuerst: Zeitpunkt vom Anfang der Runde */if(rec&&ok)rec.push([t0,...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
 let slowP=null;
-async function stopLive(){if(live)window.LIVEWERT?.(null);live=false;$('olc').disabled=true;G.aus();if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
+async function stopLive(){if(live)window.LIVEWERT?.(null);live=false;$('olc').disabled=true;G.aus();SM.aus();if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
  if(baud!==9600&&A.isOpen()){slowP=slowP||dq(DS2.SLOW).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function schnell(){if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}}

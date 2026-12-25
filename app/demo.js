@@ -19,7 +19,10 @@ function motor(p){const A=d=>rahmen(0x12,0xA0,d),nein=()=>rahmen(0x12,0xB0);if(p
 const PR=EGS.PR[0],K={};for(const[a,v]of PR.s){K[a]=v>>8;K[a+1]=v&255}let GM={...K},GF=[1,0x32,0x81,2,0x31,0x98,0x98,0x98,0x5E,0x3F,...Array(10).fill(0)];const setz=(a,v)=>{GM[a]=v&255};[-3,-2,-4,-2,0,-1,-3,-5,-2,1,0,-2,-4,-3,-1].forEach((v,i)=>setz(PR.w.ue+i,v));[2,5,3,4,1,6].forEach((v,i)=>setz(PR.w.sd+i*3,v));setz(PR.w.fd+1,4);setz(PR.w.wk+1,18);
 const AN={0x56:[0],0x80:[0],0xA4:[0],0x5B:[1,10,0,1],0xD0:[0],0x44:[0]};
 function getr(p){const A=d=>rahmen(0x32,0xA0,d);if(p==='00')return A([1,0x42,0x36]);if(p==='04')return A(GF);if(p==='05'){GF=[0];return A([])}if(p==='43'){GM={...K};return A([])}
- if(p==='0B03'){const z=zu(),b=Array(33).fill(0),ab=z.g?z.n/[3.665,1.999,1.407,1,.742][z.g-1]:0;b[0]=by(z.n/32);b[1]=by(z.g?z.n/32:z.n/34);b[2]=by(ab/32);b[3]=by(z.p*2.8);b[5]=by((z.n?96:62)+48);b[6]=by((z.n?82:55)+55);b[7]=by((z.n?13.9:12.3)/.08);b[18]=z.g?0x2C:0xDC;b[20]=z.g<<5;return A(b)}
+ if(p==='0B03'){const z=zu(),b=Array(33).fill(0),I=[3.665,1.999,1.407,1,.742];let ab=0,tu=z.n*32/34,n=z.n,s=0;
+  /* Fahrt: Abtrieb steigt stetig, beim Gangwechsel gleitet die Turbine in 0,5 s auf die neue Übersetzung; ab dem 3. Gang Wandler zu */
+  if(z.g){const x=(Date.now()-t0)/1000%24,Q=[[0,350],[4,1400],[8,2450],[13,3600],[19,4300],[24,2500]],i=Q.findIndex((q,k)=>x<Q[k+1][0]),a=[0,4,8,13][z.g-1],y=Math.min(1,(x-a)/.5);ab=Q[i][1]+(Q[i+1][1]-Q[i][1])*(x-Q[i][0])/(Q[i+1][0]-Q[i][0]);tu=ab*(z.g>1?I[z.g-2]+(I[z.g-1]-I[z.g-2])*y:I[0]);s=z.g>1&&y<1;n=tu+(z.g<3||s?260:20)}
+  b[0]=by(n/32);b[1]=by(tu/32);b[2]=by(ab/32);b[3]=by(z.p*1.4);b[4]=by(z.p>30?48:5);b[21]=s?128:0;b[5]=by((z.n?96:62)+48);b[6]=by((z.n?82:55)+55);b[7]=by((z.n?13.9:12.3)/.08);b[18]=z.g?0x2C:0xDC;b[20]=z.g<<5;return A(b)}
  if(p.startsWith('0604FF')){const a=parseInt(p.substr(6,4),16),n=parseInt(p.substr(10,2),16);return A(Array.from({length:n},(_,i)=>GM[a+i]??0))}return rahmen(0x32,p.startsWith('06')?0xB0:0xFF)}
 const aw=(id,t,e)=>setTimeout(()=>{if(an)ev('res',{id,t:t||'',e})},22);
 return{perm:()=>true,btOn:()=>true,isOpen:()=>an,usbName:()=>'Demo',paired:()=>'[]',scan(){},askPerm(){},useLline(){},cmd(id){aw(id,'',"In der Demo nicht verfügbar")},

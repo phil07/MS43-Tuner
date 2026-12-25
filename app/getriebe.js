@@ -73,15 +73,18 @@ function pruef(O,W,L,nl=6400){const E=new Map(),S=['1→2','2→3','3→4','4→
    if(u<ou&&u*32*I5[c+1]<900)mel('w',`${p}: nach ${S[c]} dreht der Motor unter 900 U/min, das brummt`);
    if(r&&u<v(W,r-1,c)&&ou>=v(O,r-1,c))mel('w',`${p}: ${S[c]} schaltet mit mehr Gas früher als mit weniger`);if(c<3&&u>=v(W,r,c+1)&&ou<v(O,r,c+1))mel('e',`${p}: ${S[c]} liegt über ${S[c+1]}`)}}}
  return[...E].map(([t,s])=>[s,t])}
-/** Schaltlogik für die Fahrt-Rechnung aus einer BIN. p = Programm D oder S, no = Drehzahl der Abtriebswelle, gas 0…1 (ganz unten = Kick-down) */
-function logik(B,L,p){const k=PG[p][0],P=Array.from({length:11},(_,r)=>ped(B,L,k,r)),pd=g=>g>=.97?255:Math.max(0,Math.min(254,g*254)),
+/** Schaltlogik für die Fahrt-Rechnung aus einer BIN. p = Programm D oder S, prog = 0 oder 1 (P0/P1, P2/P3), no = Drehzahl der Abtriebswelle, gas 0…1 (ganz unten = Kick-down) */
+function logik(B,L,p,prog=0){const k=PG[p][prog],P=Array.from({length:11},(_,r)=>ped(B,L,k,r)),pd=g=>g>=.97?255:Math.max(0,Math.min(254,g*254)),
  z=(gas,c)=>{const[i,j,f]=zw(P,pd(gas)),a=B[zelle(L,k,i,c)],b=B[zelle(L,k,j,c)];return f===0?a:a>=250||b>=250||!a||!b?(f<.5?a:b):a+(b-a)*f},wy=Array.from(B.subarray(L.w.y,L.w.y+L.w.r));
+ const zt=(X,gi,n,T)=>{const a=L.t+20*ZT[gi-1],[i,j,f]=zw([B[a+7],B[a+8],B[a+9]],Math.max(0,T)/4+25),[k,l,g]=zw([B[a+4],B[a+5],B[a+6]],n/32),v=(y,x)=>X[a+10+3*y+x];return(v(i,k)*(1-g)+v(i,l)*g)*(1-f)+(v(j,k)*(1-g)+v(j,l)*g)*f};
  return{hoch:(gi,no,gas)=>{const v=z(gas,gi);return v<250&&no/32>=v},runter:(gi,no,gas)=>{const v=z(gas,gi+3);return v>0&&no/32<=v},
  /* 0 offen, 1 Schlupf, 2 zu; vor = bisheriger Zustand, gehalten mit 3 Schritten Abstand wie im Steuergerät */
  wandler:(gi,no,gas,vor=0)=>{if(gi<1)return 0;if(!L.g)return gi>=2&&(gas<.4||gas>.9)?2:0;const st=(n,sl,zu)=>n>=zu||(vor===2&&n>=zu-3)?2:n>=sl||(vor>=1&&n>=sl-3)?1:0,
   t2=p==='S'&&L.tt&&L.tt[gi-1],e2=t2?st(no*I5[gi]/32,t2[1],t2[2]):0,G=(p==='S'?L.gs||L.g:L.g)[gi-1];if(!G)return e2;const[i,j,f]=zw(wy,pd(gas)),q=(r,c)=>B[L.w.d+30*r+3*G-3+c],s=c=>{const a=q(i,c),b=q(j,c);return a>=250||b>=250?(f<.5?a:b):a+(b-a)*f},n=no/32;return Math.max(e2,st(n,s(1),s(2)))},
  /* Schaltzeit im Verhältnis zu einer Vergleichs-BIN */
- zeit:(gi,n,T,O)=>{if(L.t==null||gi<1||gi>3)return 1;const a=L.t+20*ZT[gi-1],[i,j,f]=zw([B[a+7],B[a+8],B[a+9]],Math.max(0,T)/4+25),[k,l,g]=zw([B[a+4],B[a+5],B[a+6]],n/32),w=X=>{const v=(y,x)=>X[a+10+3*y+x];return(v(i,k)*(1-g)+v(i,l)*g)*(1-f)+(v(j,k)*(1-g)+v(j,l)*g)*f};return w(B)/w(O)}}}
+ zeit:(gi,n,T,O)=>L.t==null||gi<1||gi>3?1:zt(B,gi,n,T)/zt(O,gi,n,T),
+ /* vorgesehene Schaltzeit in s (gi 1…3 = 2→3, 3→4, 4→5) und Schaltpunkt (Abtrieb/32) */
+ soll:(gi,n,T)=>L.t==null||gi<1||gi>3?null:zt(B,gi,n,T)/100,punkt:(gi,gas,ab)=>z(gas,ab?gi+3:gi)}}
 return{AR,FERTIG,LIM,MG,logik,abbild,basis,druck,PT,zeit,crc,lies,fix,rechne,pruef,PG,I5,zelle,ped}})();
 (()=>{const $=id=>document.getElementById(id),cs=document.createElement('style');cs.textContent=`
 #gtb table{margin-top:10px}#gtb td{min-width:62px;padding:9px 6px;text-align:center}#gtb td.h{min-width:0}#gtb td small{display:block;font-size:10px;opacity:.7;margin-top:1px}#gtb td.on{outline:2px solid #fff;outline-offset:-2px}#gtb .egt{overflow-x:auto}
@@ -157,4 +160,6 @@ mal();box.ontoggle=()=>{if(box.open)alltag()};READY.then(async()=>{const g=await
 window.GTRAUF=async f=>{if(O&&W.some((v,i)=>v!==O[i])&&!confirm('Es ist schon eine geänderte Getriebe-BIN offen. Ersetzen? Die Änderungen gehen verloren.'))return;await nimm(f);goTab('p',1);box.open=true;box.scrollIntoView()};
 /* für die Fahrt: null, wenn keine Getriebe-BIN offen ist */
 window.GTFAHRT=(p,alt)=>O?{...GTR.logik(alt?O:W,L,p),O,neu:W.some((v,i)=>v!==O[i])}:null;
+/* für die Messung der Schaltvorgänge */
+window.GTBIN=()=>O?{O,W,L,neu:W.some((v,i)=>v!==O[i])}:null;window.GTKMH=kmh;
 window.gtrTest=()=>({O,W,L,e,X,V})})();

@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v40
+- Neu unter Diagnose → Automatikgetriebe: Schaltvorgänge während der Fahrt messen. Gelesen wird nur, verändert nichts
+- Auswertung: Schaltzeit je Gangwechsel, Hochdrehen beim Schalten, Schlupf der Wandlerkupplung und Schaltpunkte, daneben die Werte aus deiner Getriebe-BIN
+- Die letzten 8 Messungen bleiben auf dem Handy. So siehst du vorher und nachher, etwa nach einer neuen Abstimmung oder einem Ölwechsel. Export als CSV
+- In der Demo auch ohne Auto ausprobierbar. Noch nicht am echten Auto geprüft
+
 ## v39
 - Getriebe: fertige Abstimmungen „Komfort“, „Direkt“ und „Sport“ mit einem Tipp. Vollgas und S bleiben dabei wie ab Werk
 - Getriebe: Schaltdiagramm mit Tempo und Gas, Original gestrichelt, deine Werte durchgezogen
