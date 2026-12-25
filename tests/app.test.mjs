@@ -976,3 +976,20 @@ test('Schaltvorgänge messen: Aufnahme am Kabel, nur Lesebefehl, bleibt gespeich
   await p.waitForFunction(() => DB.get('sv').then(x => x?.length === 3)); await p.reload(); await p.waitForFunction(() => window.schaltTest?.().H.length === 3); await tab(p, 'd'); await p.click('#smh summary'); assert.equal(await p.locator('#sml button').count(), 3); await p.click('#sml button >> nth=0'); await p.click('#smx'); await p.waitForFunction(() => DB.get('sv').then(x => x?.length === 2)); assert.deepEqual(p.errs, []);
   const q = await open(dme); await tab(q, 'd'); await q.click('#odm'); await q.waitForFunction(() => omain.style.display === ''); await q.click('#odt [data-m=fahrt]'); await q.click('#smb'); await q.waitForFunction(() => schaltTest().R?.n >= 2, null, { timeout: 15000 }); await q.waitForTimeout(1200); await q.click('#smb'); await q.waitForSelector('#smg'); assert.match(await q.textContent('#sma'), /Demo, ausgedachte Werte[^]*2→3\d+0,\d\d s/); assert.equal(await q.evaluate(() => DB.get('sv')), undefined); await q.click('#ox'); assert.ok(!await q.isVisible('#smh')); assert.deepEqual(q.errs, []);
 });
+
+test('Getriebe: Beim Verstellen springt die Anzeige nicht, alte Ergebnisse bleiben bis zu den neuen stehen', async () => {
+  const p = await open(); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }); await p.waitForFunction(() => document.querySelector('#gal table'));
+  for (const [id, v] of [['gmr', -15], ['gpr', 10], ['gwr', -20], ['gh', -10]]) { await p.evaluate(i => document.getElementById(i).scrollIntoView({ block: 'center' }), id);
+    const r = await p.evaluate(async ([id, v]) => { const top = () => document.getElementById(id).getBoundingClientRect().top, t0 = top(), e = document.getElementById(id); let max = 0, leer = 0, an = true; const f = () => { max = Math.max(max, Math.abs(top() - t0)); if (!document.querySelector('#gal table')) leer++; if (an) requestAnimationFrame(f); }; e.focus({ preventScroll: true }); e.value = v; e.dispatchEvent(new Event('change')); f(); await new Promise(r => setTimeout(r, 150)); while (gal.style.opacity) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 60)); an = false; return { max, leer, fokus: document.activeElement.id }; }, [id, v]);
+    assert.ok(r.max < 2, id + ' springt um ' + r.max); assert.equal(r.leer, 0); assert.equal(r.fokus, id); }
+  await p.waitForFunction(() => /Deine Werte/.test(gal.textContent)); assert.deepEqual(p.errs, []);
+});
+
+test('Live-Daten stoppen: keine Abfrage mehr mit der alten Geschwindigkeit nach dem Zurückschalten', async () => {
+  const p = await open(dme); await p.evaluate(() => { E.patch = false; }); await bmw(p, 'usb');
+  for (let i = 0; i < 8; i++) { await p.click('#olv'); await p.waitForFunction(() => olv.textContent === 'Stopp' && !olv.disabled && /Luftdruck/.test(olt.textContent)); await p.evaluate(() => { E.log = []; });
+    /* genau dann stoppen, wenn das erste von zwei Paketen unterwegs ist */
+    await p.evaluate(() => new Promise(r => { const t = setInterval(() => { if (E.log.at(-1) === '0B03@125000') { clearInterval(t); olv.click(); r(); } }, 0); })); await p.waitForFunction(() => E.baud === 9600); await p.waitForTimeout(80);
+    assert.deepEqual(await p.evaluate(() => E.log.slice(E.log.findIndex(x => x.startsWith('9100')) + 1).filter(x => /@125000/.test(x))), []); }
+  assert.deepEqual(p.errs, []);
+});

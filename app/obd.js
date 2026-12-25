@@ -234,9 +234,9 @@ async function loop(){let leer=0,sl=0;const L=LV.filter(p=>!SUP||SUP.has(p[0])),
   if(!first)HZ=HZ?HZ*.7+.3*1000/Math.max(1,Date.now()-t0):1000/Math.max(1,Date.now()-t0);first=false;
   /* Drehzahl kommt zuerst: Zeitpunkt vom Anfang der Runde */if(rec&&ok)rec.push([t0,...LV.map(p=>V[p[0]]??''),V[0x10]&&V[0x0C]>300?(V[0x10]*20000/V[0x0C]).toFixed(0):'']);tiles();await sleep(10)}}
 /* Stopp, Abbruch oder Trennung: eine laufende Aufnahme geht nie verloren, sondern wird gespeichert */
-let slowP=null;
+let slowP=null,lesP=null;/* lesP = gerade laufende Messwert-Abfrage: erst zu Ende lesen, dann die Geschwindigkeit umstellen */
 async function stopLive(){if(live)window.LIVEWERT?.(null);live=false;$('olc').disabled=true;G.aus();SM.aus();if($('olv')){$('olv').textContent='Start';$('olr').disabled=true}if(rec)saveRec();
- if(baud!==9600&&A.isOpen()){slowP=slowP||dq(DS2.SLOW).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
+ if(baud!==9600&&A.isOpen()){slowP=slowP||Promise.resolve(lesP).catch(()=>{}).then(()=>dq(DS2.SLOW)).catch(()=>{}).then(()=>{baud=9600;slowP=null});await slowP}}
 /* BMW-Messwerte: ein Paket mit allem. Mit Kabel und stehendem Motor schaltet die DME auf 125000 Baud, sonst bleibt es bei 9600. */
 async function schnell(){if(S.t==='usb'){try{await dq(DS2.FAST);baud=125000;await sleep(60)}catch(e){if(!e.no){baud=125000;try{await dq('00')}catch(x){baud=9600}}if(baud===9600)lg('# schnelle Übertragung nicht möglich, weiter mit 9600')}}}
 let liesB=null;
@@ -265,7 +265,7 @@ function zeigBin(u,m42=''){const R=$('obr'),leer=u.every(x=>x===u[0]),id=String.
  const nm=`${m42?'MS42':'MS43'}_${sw||'unbekannt'}_Kennfelder_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.bin`,bl=()=>new Blob([u],{type:'application/octet-stream'});
  R.innerHTML=`<div class="${ok?'okb':'dtc w'}"><b>${ok?'Vollständig ausgelesen':'Ausgelesen, aber die Checksummen passen nicht'}</b><div class="hint" style="margin-top:6px">Software ${esc(sw||'nicht erkannt')} · ${u.length>>10} KB · ${ok?pr?'Checksummen gültig':'zweimal gelesen und verglichen, Checksummen dieser Software kann die App hier nicht prüfen':'Bitte noch einmal auslesen und vergleichen. Nicht als Sicherung verwenden, solange das so bleibt'}. ${v}</div><div class="row" style="margin-top:12px"><button id="obs" class="pr">Speichern</button><button id="obo">In der App öffnen</button></div><div class="hint" style="margin-top:10px">Enthält alle Kennfelder, aber kein Programm. Zum Zurückspielen im MS4x Flasher den Teil-Flash (Partial) verwenden. ${m42?'':'Für die MS4X-Patches braucht die App eine 512-KB-BIN.'}</div></div>`;
  $('obs').onclick=()=>window.sv(bl(),nm);$('obo').onclick=async()=>{await ldB(new File([u],nm));goTab('s',1)}}
-async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>liesB());leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
+async function loopB(){let leer=0,t1=0;HZ=0;while(live){const t0=Date.now();try{const b=await run(()=>live?lesP=liesB():null);if(!b)break;leer=0;for(const p of CL)V[p[0]]=p[3](b);if(rec)rec.push([t0,...CL.map(p=>V[p[0]])])}
   catch(e){if(!A.isOpen()){live=false;break}if(++leer>=3){V={};await stopLive();msg('er','Keine Daten vom Steuergerät. Zündung an?');tiles();return}}
   const d=Date.now();HZ=HZ?HZ*.9+100/Math.max(1,d-t0):1000/Math.max(1,d-t0);if(d-t1>150){t1=d;tiles()}await sleep(10)}}
 function saveRec(){const R=rec;rec=null;$('olr').textContent='Aufzeichnen';if(!R||!R.length)return;

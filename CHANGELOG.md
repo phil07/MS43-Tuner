@@ -2,6 +2,11 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v41
+- Behoben: Beim Bewegen der Getriebe-Regler sprang die Anzeige kurz. Der Regler bleibt jetzt an seiner Stelle
+- Getriebe: Alltagsvergleich rechnet in kleinen Schritten, die App hängt dabei nicht mehr
+- Behoben: Nach dem Stoppen der Live-Daten am K+DCAN-Kabel konnte die nächste Aktion kurz verzögert starten
+
 ## v40
 - Neu unter Diagnose → Automatikgetriebe: Schaltvorgänge während der Fahrt messen. Gelesen wird nur, verändert nichts
 - Auswertung: Schaltzeit je Gangwechsel, Hochdrehen beim Schalten, Schlupf der Wandlerkupplung und Schaltpunkte, daneben die Werte aus deiner Getriebe-BIN

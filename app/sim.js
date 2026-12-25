@@ -88,7 +88,7 @@ const tgt=(k,t)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0]){const[a,x]=k[i-1],[b
 const lp=(a,p)=>a[0]+(a[1]-a[0])*p;
 /* Schaltlogik aus der Getriebe-BIN; alt = Original erzwingen */
 const getr=(g,alt)=>g==='AT'&&window.GTFAHRT?GTFAHRT(gp,alt||gq==='o'):null;
-function sim(pid,gbn,G=getr(gbn)){const pr=PR[pid]||pid,g=auto(gbn,W||O),{FD,RW,MS}=g,T=prep(),dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
+function sim(pid,gbn,G=getr(gbn),T=prep()){const pr=PR[pid]||pid,g=auto(gbn,W||O),{FD,RW,MS}=g,dt=.05,N=Math.round(pr.d/dt),out=[],ev=[];
 let v=(pr.v0||0)/3.6,gi=0,sh=0,cd=0,tc=pr.cold?20:90,I=0,t100=0,t160=0,ruhe=0,wk=0;const hub=((O&&engine())||ENG[0]).v/2979;
 const zug=(gr,n)=>tb(n)*at(T,n).f*g.r[gr]*(n>g.s?Math.max(0,(g.h-n)/(g.h-g.s)):1);
 const lk=gr=>v/(2*Math.PI*RW)*60*g.r[gr]*FD;
@@ -160,13 +160,17 @@ $('sgt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datase
 const run=()=>{last=sim(pf,gb);show(last)};
 /* für „Selbst fahren“ (drive.js) */
 window.FAHRT={sec,
-/* für „Getriebe abstimmen“: Alltagswerte und Vollgas mit der Schaltlogik G, Motor aus der geöffneten BIN */
-alltag(G){const F=(p,a)=>{const S=sim(p,'AT',G),A=S.out,km=A.reduce((s,o)=>s+o.v,0)*.05/3600;return{S,A,n:S.ev.length,l:A.reduce((s,o)=>s+o.ve,0)*.05/3600/km*100}},
-k=v=>{const{A}=F({d:v/5+40,k:[[0,0],[v/5,v],[v/5+40,v]]}),e=A.slice(-60),m=x=>e.reduce((s,o)=>s+o[x],0)/e.length;return{v,n:m('rpm'),g:e.at(-1).gi+1,w:e.at(-1).wk,l:m('ve')/m('v')*100}},s=F('st'),u=F('ul'),g=x=>{const{S}=F({d:60,gas:x,bis:80,k:[[0,0]]}),A=S.out;return{t:S.pr.d,n:A.reduce((s,o)=>s+o.rpm,0)/A.length,w:A.filter(o=>o.wk>0).length/A.length}};return{g:[.4,.6].map(g),k:[50,100,130].map(k),st:{n:s.n,l:s.l},ul:{n:u.n,l:u.l}}},
-voll(G){const S=sim('vl','AT',G);return{t100:S.t100,t160:S.t160}},
+/* für „Getriebe abstimmen“: Alltagswerte und Vollgas mit der Schaltlogik G, Motor aus der geöffneten BIN;
+T = vorab gerechnete Motorwerte (vorab), Generator, damit die Anzeige zwischen den Fahrten nicht hängt */
+vorab:()=>prep(),
+*alltag(G,T){const F=(p,a)=>{const S=sim(p,'AT',G,T),A=S.out,km=A.reduce((s,o)=>s+o.v,0)*.05/3600;return{S,A,n:S.ev.length,l:A.reduce((s,o)=>s+o.ve,0)*.05/3600/km*100}},K=[],g=[];
+for(const v of[50,100,130]){const{A}=F({d:v/5+40,k:[[0,0],[v/5,v],[v/5+40,v]]}),e=A.slice(-60),m=x=>e.reduce((s,o)=>s+o[x],0)/e.length;K.push({v,n:m('rpm'),g:e.at(-1).gi+1,w:e.at(-1).wk,l:m('ve')/m('v')*100});yield}
+for(const x of[.4,.6]){const{S}=F({d:60,gas:x,bis:80,k:[[0,0]]}),A=S.out;g.push({t:S.pr.d,n:A.reduce((s,o)=>s+o.rpm,0)/A.length,w:A.filter(o=>o.wk>0).length/A.length});yield}
+const s=F('st');yield;const u=F('ul');yield;return{k:K,g,st:{n:s.n,l:s.l},ul:{n:u.n,l:u.l}}},
+voll(G,T){const S=sim('vl','AT',G,T);return{t100:S.t100,t160:S.t160}},
 /* beste Kick-down-Schaltpunkte (Abtrieb/32): so spät, bis der nächste Gang mehr schiebt, höchstens Serie bzw. so weit unter dem Begrenzer wie ab Werk */
-kick(o,lim){if(!O||!W)return null;const g=auto('AT',W),d=Math.max(0,wagen('AT',O,fz).s-g.s),T=prep(),z=(c,u)=>{const n=u*32*g.r[c];return tb(n)*at(T,n).f*g.r[c]};
-return{s:g.s,d,a:o.map((x,c)=>{const m=Math.floor((Math.max(6400-lim[c],x*32*GTR.I5[c])-d)/32/GTR.I5[c]);let u=Math.round(m*.6);while(u<m&&z(c,u)>=z(c+1,u))u++;return u})}},
+kick(o,lim,T){if(!O||!W)return null;const g=auto('AT',W),d=Math.max(0,wagen('AT',O,fz).s-g.s);T=T||prep();const z=(c,u)=>{const n=u*32*g.r[c];return tb(n)*at(T,n).f*g.r[c]};
+return{s:g.s,d,a:o.map((x,c)=>{if(x>=250)return x;const m=Math.floor((Math.max(6400-lim[c],x*32*GTR.I5[c])-d)/32/GTR.I5[c]);let u=Math.round(m*.6);while(u<m&&z(c,u)>=z(c+1,u))u++;return u})}},
 getr:()=>getr(gb),tb,Fr,upm,cv,kon,wagen:()=>auto(gb,W||O),motor:()=>O&&W?MOTOR.bau(W,OK,tb):null,get gb(){return gb},get fz(){return fz},ln,grid,
 /* für Messfahrten: Auto ohne BIN-Grenzen und ohne Abgleich, Vollgasmoment laut Rechnung */
 auto(g,z){const k=KAL;KAL=null;try{return auto(g,null,z)}finally{KAL=k}},set kal(k){KAL=k},
