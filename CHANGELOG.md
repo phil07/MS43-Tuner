@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v42
+- Getriebe: neue, einfachere Grafik. Balken zeigen, bei welcher Drehzahl oder welchem Tempo geschaltet wird, darunter das Original. Das Gas wählst du von „Wenig“ bis „Kick-down“
+- Die Balken bewegen sich schon beim Ziehen der Regler „Hochschalten“ und „Zurückschalten“ mit
+
 ## v41
 - Behoben: Beim Bewegen der Getriebe-Regler sprang die Anzeige kurz. Der Regler bleibt jetzt an seiner Stelle
 - Getriebe: Alltagsvergleich rechnet in kleinen Schritten, die App hängt dabei nicht mehr
