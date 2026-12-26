@@ -14,8 +14,11 @@ const tmap=r=>maps.find(m=>!m.pl&&r.test(m.t)),tval=t=>{const m=maps.find(m=>m.t
 let EC=[];
 /** erkannter Motor oder null; wird nur bei neuer BIN oder XDF neu bestimmt */
 function engine(){if(EC[0]===O&&EC[1]===maps)return EC[2];let e=null;const m=O&&tmap(/^ip_cam_sp_tco_2_in_pl__n__maf_iv/);
-if(O&&is42(O)){const c=String.fromCharCode(O[(O.length===32768?0:0x48000)+4]);e=ENG.find(x=>x.n===K42[c])||null}else if(m)e=ENG.find(x=>m.c===x.l.length&&x.l.every((v,i)=>Math.abs(lab(m.X,i)-v)<1))||null;
-EC=[O,maps,e];LT=e?Math.round(400*e.v/2979):400;return e}
+if(O&&is42(O)){const c=String.fromCharCode(O[(O.length===32768?0:0x48000)+4]);e=ENG.find(x=>x.n===K42[c])||null}else if(m&&!alt42(O))e=ENG.find(x=>m.c===x.l.length&&x.l.every((v,i)=>Math.abs(lab(m.X,i)-v)<1))||null;
+/* MS41: Der Motor steht nicht eindeutig in der BIN. Schwelle für hohe Last deshalb nach dem kleinsten M52 (2,0 l) */
+EC=[O,maps,e];LT=e?Math.round(400*e.v/2979):is41(O)?267:400;return e}
+/** Name des Motors für die Anzeige. MS43X hat dieselben Lastachsen, rechnet aber anders: Simulation und Abstimmungen bleiben dort aus */
+const motorN=()=>{const e=engine();if(e||!O||!/^43X/.test(swOf(O)))return e?.n||'';const m=tmap(/^ip_cam_sp_ron98_in_pl__n__maf_iv/);return m&&ENG.find(x=>x.l.length&&m.c===x.l.length&&x.l.every((v,i)=>Math.abs(lab(m.X,i)-v)<1))?.n||''};
 /** „ExtendedLoad“-XDF auf einer BIN ohne diesen Patch: Lastachse genau doppelt so groß wie in jeder Serie */
 function xlOff(){const m=O&&tmap(/^ip_cam_sp_tco_2_in_pl__n__maf_iv/);return!!m&&!is42(O)&&ENG.some(x=>m.c===x.l.length&&x.l.every((v,i)=>Math.abs(lab(m.X,i)-2*v)<2))}
 /** Verstellbereich der Nockenwelle [min,max] aus der BIN */

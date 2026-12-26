@@ -11,7 +11,7 @@ const cs=document.createElement('style');cs.textContent=`
 #dks{margin-top:16px}#dk{margin:10px 0 6px}`;document.head.append(cs);
 const sec=document.createElement('section');sec.className='cd';sec.id='drv';
 sec.innerHTML=`<h2>Selbst fahren <small>Gas, Bremse und Gänge mit deiner BIN</small></h2>
-<div class="hint" id="dno" hidden>Dafür braucht die App eine Serien- oder Tuning-BIN mit Software 430069, deren Motor sie erkennt, und die eingebaute Kennfeld-Definition.</div>
+<div class="hint" id="dno" hidden>Dafür braucht die App eine BIN vom MS43 (430069) oder MS42 (0110C6), deren Motor sie erkennt, und die eingebaute Kennfeld-Beschreibung.</div>
 <div id="dja"><canvas id="dgz" role="img" aria-label="Drehzahl, Tempo und Gang"></canvas><div class="dch" id="dst"></div>
 <div class="dpd"><div class="ped" id="dbr" tabindex="0" role="slider" aria-label="Bremse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b>Bremse</b><small>halten</small></div>
 <div class="dsh"><button id="dhi" aria-label="Hochschalten">+</button><button id="dlo" aria-label="Runterschalten">−</button></div>
@@ -31,7 +31,7 @@ function lade(){M=FAHRT.motor();const ok=!!M;el('dno').hidden=ok;el('dja').hidde
 const H=zeile(`id_n_max_max_${a}__gear`,W),S=zeile(`id_n_max_${a}__gear`,W);
 /* Eintrag 0 = ohne Gang, 1–5 = Gänge */
 const h=i=>H&&H[i]>1000?Math.min(H[i],8160):g.h,s=i=>Math.min(S&&S[i]>1000?S[i]:g.s,h(i));
-const lc=patchIn('launch control & rolling anti lag',W),lm=lc?w1('c_conf_lc',0):0;
+const lc=window.patchIn?.('launch control & rolling anti lag',W),lm=lc?w1('c_conf_lc',0):0;
 LIM={h:[0,1,2,3,4,5].map(h),s:[0,1,2,3,4,5].map(s),hy:w1('c_n_max_hys_max',320),vs:g.vl,vh:g.vl>=400?999:g.vl+w1('c_vs_max_add',5),lc:lm===1||lm===2?w1('c_n_max_lc',8160):0,lv:lc?w1('c_vs_max_lc',0):0,puc:M.puc};
 const k=(t2,t1,r)=>maps.find(m=>m.t.startsWith(r?t1:t2)),p=M.punkt(3000,.3);KF={z:k('ip_iga_ron_98_pl_ivvt','ip_iga_tco_1_pl_ivvt',p.red),in:k('ip_cam_sp_tco_2_in_pl','ip_cam_sp_tco_1_in_pl',p.camRed),ex:k('ip_cam_sp_tco_2_ex_pl','ip_cam_sp_tco_1_ex_pl',p.camRed)};return true}
 function neu(){z={v:0,gi:0,n:750,sh:0,cd:0,t:0,cut:false,vcut:false,schub:false,T:0,lc:false,t100:0,t200:0,t0:null,vm:0,o:null,msg:'',mt:0,F:0};spur=new Set()}

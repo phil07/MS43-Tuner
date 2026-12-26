@@ -2,6 +2,15 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v43
+- Behoben: Nach einer erkannten BIN konnte die alte Kennfeld-Beschreibung bei einer unbekannten BIN aktiv bleiben. Jetzt wird sie entfernt und die App fragt nach der passenden
+- Auf der Startseite steht, welches Steuergerät erkannt wurde und ob die Kennfeld-Beschreibung passt
+- Neu: MS41 (Software 1429861) mit Kennfeldern und Checksummen, als ganze BIN oder 24 KB. Noch nicht an einer echten BIN geprüft
+- Neu: MS43X (43X001, 43X002) sowie ältere MS43 (430037, 430055, 430056, 430064, 430066) und MS42 (0110AD) mit eingebauter Kennfeld-Beschreibung
+- Neu: Patchliste für das MS42 mit 18 Schaltern. Die App nimmt immer die Liste, die zur BIN gehört
+- Neu: 42 BINs von MS4X nach Motor und Auto auswählen, öffnen oder mit deiner vergleichen. Sie werden erst beim Antippen geladen
+- Checksummen älterer Stände werden korrigiert, wenn die Rechenregeln an deiner Original-BIN aufgehen
+
 ## v42
 - Getriebe: neue, einfachere Grafik. Balken zeigen, bei welcher Drehzahl oder welchem Tempo geschaltet wird, darunter das Original. Das Gas wählst du von „Wenig“ bis „Kick-down“
 - Die Balken bewegen sich schon beim Ziehen der Regler „Hochschalten“ und „Zurückschalten“ mit

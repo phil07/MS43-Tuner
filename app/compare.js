@@ -2,12 +2,13 @@
    Warnungen und „Auf Original“ beziehen sich immer auf das Original, nur die Anzeige wechselt die Basis. */
 const CB={own:0,raw:null,n:'',b:null,on:false,L:[]};
 const cpR=()=>CB.on&&CB.b?CB.b:O,cpN=()=>CB.on&&CB.b?'2. BIN':'Original';
-const swOf=B=>is42(B)?'0110C6':B.length===32768?txt(B,0x42):B.length===0x80000&&!/^43/.test(txt(B,0x70042))&&/^0110/.test(txt(B,0x48042))?txt(B,0x48042):String.fromCharCode(...B.subarray(B.length-0xFFBE,B.length-0xFFB8));
-/** Zweite BIN an die geladene anpassen (512 KB oder nur 64 KB Kalibrierung). Liefert Fehlertext oder '' */
+const swOf=B=>is41(B)?(id41(B)==='41'?'1429861':'MS41 ID '+id41(B)):is42(B)?'0110C6':B.length===32768?txt(B,0x42):B.length===0x80000&&!/^43/.test(txt(B,0x70042))&&/^0110/.test(txt(B,0x48042))?txt(B,0x48042):String.fromCharCode(...B.subarray(B.length-0xFFBE,B.length-0xFFB8));
+/** Zweite BIN an die geladene anpassen (ganze BIN oder nur Kalibrierung). Liefert Fehlertext oder '' */
 function cpFit(){CB.b=null;const c=CB.raw;if(!c||!O)return'';
-if(c.length!==524288&&c.length!==65536)return`Die zweite BIN hat ${c.length} Byte – erwartet werden 512 KB oder 64 KB.`;
+if(![524288,65536,32768,262144,24576].includes(c.length))return`Die zweite BIN hat ${c.length} Byte – das passt zu keinem MS41, MS42 oder MS43.`;
 if(swOf(c)!==swOf(O))return'Die zweite BIN hat einen anderen Software-Stand. Ein Vergleich wäre falsch.';
-if(c.length===O.length)CB.b=c;else if(O.length===65536)CB.b=c.subarray(0x70000);else{CB.b=Uint8Array.from(O);CB.b.set(c,0x70000)}return''}
+/* ganze BIN gegen Teilabbild: beide auf den gemeinsamen Bereich bringen */
+if(c.length===O.length)CB.b=c;else if(c.length>O.length)CB.b=c.slice(BASIS(O),BASIS(O)+O.length);else{CB.b=Uint8Array.from(O);CB.b.set(c,BASIS(c))}return''}
 function cpDrop(){CB.raw=CB.b=null;CB.n='';CB.on=false;DB.set({c:null,cn:null}).catch(full)}
 async function cpLoad(){try{const c=await DB.get('c');if(!c||CB.raw)return;CB.raw=c;CB.n=await DB.get('cn')||'2. BIN';if(cpFit())CB.raw=null;ui()}catch(e){}}
 async function cpFile(f){if(!f)return;if(!O)return st('Bitte zuerst die eigene BIN laden');const o=[CB.raw,CB.n];CB.raw=await rd(f);CB.n=f.name;const e=cpFit();
@@ -25,7 +26,7 @@ cov.fill(1,Math.max(0,off(m,0)),Math.max(0,off(m,m.r*m.c)));if(n){vals+=n;L.push
 for(let k=0;k<W.length;k++){if(W[k]!==R[k]&&!cov[k])rest++;if(W[k]!==O[k])own++}
 CB.L=L;CB.own=own;$('cpb').style.display=own?'':'none';
 $('cps').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.b==='c')===CB.on));
-$('cpf').innerHTML=CB.on?(CB.b?`<span>${esc(CB.n)}</span><button data-x="f">Andere wählen</button><button data-x="d">Entfernen</button>`:'<span>Zum Beispiel einen früheren Stand oder eine andere Abstimmung.</span><button data-x="f" class="pr">Zweite BIN wählen</button>'):'';
+$('cpf').innerHTML=CB.on?(CB.b?`<span>${esc(CB.n)}</span><button data-x="f">Andere wählen</button><button data-x="d">Entfernen</button>`:'<span>Zum Beispiel einen früheren Stand oder eine andere Abstimmung.</span><button data-x="f" class="pr">Zweite BIN wählen</button><button data-x="m">Original von MS4X</button>'):'';
 if(CB.on&&!CB.b){box.innerHTML=$('cph').innerHTML='';$('cpx').style.display='none';return}
 $('cpx').style.display=L.length?'':'none';
 $('cph').textContent=L.length?`${L.length} ${L.length===1?'Eintrag':'Einträge'} mit ${vals} ${vals===1?'Wert':'Werten'} ${two?'unterschiedlich':'geändert'}`:rest?'':two?'Beide Stände sind gleich.':'Noch nichts geändert.';
@@ -41,7 +42,7 @@ for(const{m}of CB.L)for(let i=0;i<m.r*m.c;i++){const a=P(R,m,i),b=P(W,m,i);if(is
 sv(new Blob(['\ufeff'+o.join('\r\n')],{type:'text/csv'}),'ms43_vergleich.csv')}
 function cpInit(){
 $('cps').onclick=e=>{const b=e.target.closest('button');if(b){CB.on=b.dataset.b==='c';ui()}};
-$('cpf').onclick=e=>{const x=e.target.dataset.x;if(x==='f')$('fc').click();if(x==='d'){cpDrop();ui();st('Zweite BIN entfernt')}};
+$('cpf').onclick=e=>{const x=e.target.dataset.x;if(x==='f')$('fc').click();if(x==='m')FWUI.auf();if(x==='d'){cpDrop();ui();st('Zweite BIN entfernt')}};
 $('fc').onchange=e=>{cpFile(e.target.files[0]);e.target.value=''};
 $('cpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r!=null)cpTake(+b.dataset.r);else{if(ED.vw==='w'||ED.vw==='o')ED.vw='d';pick(+b.dataset.i)}};
 $('cpx').onclick=cpCsv;$('cpb').onclick=()=>{CB.on=false;ui();goTab('k');$('cpc').scrollIntoView({block:'start'})}}

@@ -3,6 +3,8 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 
 const APP = new URL('../app/', import.meta.url);
@@ -50,7 +52,7 @@ const loadBin = async p => { await p.setInputFiles('#fb', { name: 'test.bin', mi
 
 test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
   const p = await open();
-  assert.match(await p.textContent('#pn2'), /Eingebaut v2\.9\.2 · 27 Patches/);
+  assert.match(await p.textContent('#pn2'), /Eingebaut v2\.9\.2 für MS43 · 27 Patches/);
   assert.ok(!(await p.getAttribute('#o1', 'class'))?.includes('ok'), 'Kennfeld-XDF darf nicht als geladen gelten');
   assert.deepEqual(p.errs, []);
 });
@@ -471,14 +473,15 @@ test('Erster Start: nur die BIN wählen, Kennfelder sind eingebaut; eigene XDF h
     await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl)); assert.ok(await n() > 3000); assert.ok(!await p.isVisible('#obc')); assert.equal(await p.evaluate(() => XEIG), false);
     await p.waitForFunction(() => DB.get('mc').then(m => m?.ein)); ein = false; await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.ok(await n() > 3000); ein = true;
     await loadXdf(p); await p.waitForFunction(() => XEIG); assert.equal(await n(), 1); await p.click('.mn summary'); await p.click('#xb'); await p.waitForFunction(() => !XEIG && maps.length > 3000); assert.ok(await p.evaluate(() => $('xb').style.display === 'none'));
-    const q = await open(), b = bin(); b.write('430037', 0x70042, 'latin1'); await q.setInputFiles('#fb', { name: 'alt.bin', mimeType: 'application/octet-stream', buffer: b }); await q.waitForFunction(() => W); assert.ok(await q.isVisible('#o1')); assert.match(await q.textContent('#obh'), /Software 430037/); assert.equal(await q.evaluate(() => maps.filter(m => !m.pl).length), 0);
+    const q = await open(), b = bin(); b.write('430021', 0x70042, 'latin1'); await q.setInputFiles('#fb', { name: 'alt.bin', mimeType: 'application/octet-stream', buffer: b }); await q.waitForFunction(() => W); assert.ok(await q.isVisible('#o1')); assert.match(await q.textContent('#obh'), /Software 430021/); assert.equal(await q.evaluate(() => maps.filter(m => !m.pl).length), 0);
     assert.deepEqual([...p.errs, ...q.errs], []);
   } finally { ein = false; }
 });
 
 test('Eingebaute Kennfeldliste entspricht der Original-XDF', async () => {
-  const x = readFileSync(new URL('../defs/Siemens_MS43_MS430069_ENG_512K_v1.16.xdf', import.meta.url), 'utf8'), j = readFileSync(new URL('ms4x/MS430069.json', APP), 'utf8');
-  const p = await open(); assert.ok(await p.evaluate(x => JSON.stringify(dry(parse(x))), x) === j, 'veraltet: node scripts/build-defs.mjs ausführen'); assert.match(await p.evaluate(x => xsw(x), x), /430069/);
+  const p = await open(); for (const [f, k, sw] of [['Siemens_MS43_MS430069_ENG_512K_v1.16.xdf', 'MS430069', '430069'], ['Siemens_MS43_MS430037_ENG_512K_v1.16.xdf.gz', 'MS430037', '430037'], ['Siemens_MS43_MS430066_ENG_512K_v1.16.xdf.gz', 'MS430066', '430066'], ['Siemens_MS43_MS43X002_512K.xdf.gz', 'MS43X002', '43X002']]) {
+    const r = readFileSync(new URL('../defs/' + f, import.meta.url)), x = (f.endsWith('.gz') ? gunzipSync(r) : r).toString('utf8'), j = readFileSync(new URL(`ms4x/${k}.json`, APP), 'utf8');
+    assert.ok(await p.evaluate(x => JSON.stringify(dry(parse(x))), x) === j, k + ' veraltet: node scripts/build-defs.mjs ausführen'); assert.equal(await p.evaluate(x => xsw(x), x), sw); }
 });
 
 test('Schalter zeigen nach jedem Wechsel den aktuellen Stand', async () => {
@@ -842,7 +845,7 @@ test('MS42: erkannt, Kennfelder eingebaut, Checksummen, Teil-BIN, Getriebe-BIN w
     for (const [k, m] of [['6', 'M52TUB28'], ['2', 'M52TUB25'], ['w', 'M52TUB20']]) { await lade(bin42(k), k + '.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), engine().n, check(O).map(x => x.ok).join()]), ['0110C6', m, 'true,true,true']); }
     assert.ok(await p.evaluate(() => { const m = maps.find(x => x.t === 'ip_iga_ron_98_pl_ivvt__n__maf'), f = maps.find(x => x.t === 'ip_ti_fl__n'); return m.X.u === LU && m.Y.u === 'rpm' && f.c === 1 && f.Y.u === 'rpm' && !maps.some(x => x.t === 'id_n_max_mt__gear'); })); assert.ok(!await p.isVisible('#lic'));
     assert.deepEqual(await p.evaluate(() => { W[0x4E700] ^= 5; const c = fix(W), n = [...c.keys()].filter(i => c[i] !== O[i]); return [check(W).filter(x => !x.ok).length, check(c).every(x => x.ok), n.every(i => i === 0x4E700 || i === 0x4FEE0 || i === 0x4FEE1)]; }), [1, true, true]);
-    await tab(p, 'p'); assert.match(await p.textContent('#x4'), /für das MS43. Für das MS42/); await lade(bin42().subarray(0x48000, 0x50000), 'teil.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), base, check(O).length, check(O)[0].ok, fix(W).length]), ['0110C6', 0x48000, 1, true, 32768]);
+    await tab(p, 'p'); await p.waitForFunction(() => /für MS42/.test(document.getElementById('pn2').textContent)); await lade(bin42().subarray(0x48000, 0x50000), 'teil.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), base, check(O).length, check(O)[0].ok, fix(W).length]), ['0110C6', 0x48000, 1, true, 32768]);
     await p.setInputFiles('#fb', { name: 'egs.bin', mimeType: 'application/octet-stream', buffer: getriebeBin() }); await p.waitForFunction(() => /Getriebe-BIN/.test(document.getElementById('st').textContent)); assert.equal(await p.evaluate(() => FN), 'teil.bin');
     await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.deepEqual(await p.evaluate(() => [bsw(), base]), ['0110C6', 0x48000]); assert.deepEqual(p.errs, []);
   } finally { ein = false; }
@@ -995,4 +998,66 @@ test('Live-Daten stoppen: keine Abfrage mehr mit der alten Geschwindigkeit nach 
     await p.evaluate(() => new Promise(r => { const t = setInterval(() => { if (E.log.at(-1) === '0B03@125000') { clearInterval(t); olv.click(); r(); } }, 0); })); await p.waitForFunction(() => E.baud === 9600); await p.waitForTimeout(80);
     assert.deepEqual(await p.evaluate(() => E.log.slice(E.log.findIndex(x => x.startsWith('9100')) + 1).filter(x => /@125000/.test(x))), []); }
   assert.deepEqual(p.errs, []);
+});
+
+/* MS41 mit eigener Rechnung der drei Checksummen-Bereiche (nicht mit dem Code der App) */
+function crcT(b, v) { for (const x of b) { v ^= x; for (let k = 0; k < 8; k++) v = v & 1 ? (v >> 1) ^ 0xA001 : v >> 1; } return v; }
+function bin41(id = '41') {
+  const b = Buffer.alloc(0x40000); for (let i = 0; i < b.length; i++) b[i] = i * 13 + (i >> 7) & 255; const c = 0x14000;
+  b[0x605C] = 0x30; b.writeUInt32LE(0x3F00, 0x634E); b.writeUInt32LE(0x7E00, 0x6352); b.writeUInt32LE(0x3D123, 0x6356);
+  b.writeUInt16LE(0x4E, c); b[c + 2] = b[c + 3] = 255; b.write(id, c + 14, 'latin1'); b.writeUInt16LE(0x5EFE, c + 0x50); b.writeUInt16LE(0xFFFF, c + 0x5F00);
+  for (let i = 0; i < 12; i++) b.writeUInt16LE((60 + i * 50) / .0212, c + 0x77C + 2 * i); for (let i = 0; i < 16; i++) b.writeUInt16LE(600 + i * 400, c + 0x796 + 2 * i);
+  const s = b.readUInt16BE(c + 14); b.writeUInt16LE(crcT(b.subarray(c, c + 0x4E), s), c + 0x4E); b.writeUInt16LE(crcT(b.subarray(c + 0x50, c + 0x5EFE), s), c + 0x5EFE);
+  b.writeUInt16LE(crcT(b.subarray(0x4000, 0x5C14), 0x4711), 0x5C80);
+  const cpu = Buffer.alloc(0x40000); for (let i = 0; i < cpu.length; i++) cpu[i] = b[i ^ 0x4000]; b.writeUInt16LE(crcT(Buffer.concat([cpu.subarray(0x2100, 0x3F00), cpu.subarray(0x4000, 0x7E00), cpu.subarray(0x20000, 0x3D123)]), b.readUInt16BE(0x6066)), 0x6050);
+  return b;
+}
+const ladeAls = async (p, b, n) => { await p.setInputFiles('#fb', { name: n, mimeType: 'application/octet-stream', buffer: b }); await p.waitForFunction(n => FN === n && !xlauf, n); };
+
+test('MS41: ganze BIN und 24 KB erkannt, Kennfelder eingebaut, Checksummen korrigiert, falsche Block-Reihenfolge abgewiesen', async () => {
+  ein = true; try { const p = await open(), B = bin41(); await ladeAls(p, B, 'm41.bin'); await p.waitForFunction(() => maps.some(m => !m.pl));
+    assert.deepEqual(await p.evaluate(() => [bsw(), XSW, geraet(bsw()), check(O).map(x => x.ok).join(), can(O), LT]), ['1429861', '1429861', 'MS41', 'true,true,true,true', true, 267]); assert.match(await p.textContent('#sxi'), /MS41 · Software 1429861 · eingebaute/); assert.match(await p.textContent('#sin'), /M52/);
+    assert.deepEqual(await p.evaluate(() => { const m = maps.find(m => m.t === 'ip_igab__n__maf'); return [m.a, m.r * m.c, m.X.u, Math.round(lab(m.X, 0)), m.Y.u]; }), [0x14E26, 192, 'mg/stk', 60, 'rpm']); await tab(p, 'k'); assert.equal(await p.locator('#fav button').count(), 6);
+    assert.deepEqual(await p.evaluate(() => { const m = maps.find(m => m.t === 'ip_igab__n__maf'); setRaw(m, 5, 77); W[0x2A000] ^= 3; const c = fix(W), n = [...c.keys()].filter(i => c[i] !== W[i]); return [check(W).filter(x => !x.ok).length, check(c).every(x => x.ok), n.every(i => [0x6050, 0x6051, 0x19EFE, 0x19EFF].includes(i))]; }), [2, true, true]);
+    await tab(p, 'p'); assert.match(await p.textContent('#pl'), /MS41 gibt es bei MS4X keine Patchliste/); assert.equal(await p.locator('#pl input[data-g]').count(), 0); await tab(p, 'f'); assert.ok(await p.isVisible('#nsm') && !await p.isVisible('#x2')); await tab(p, 'd'); await tab(p, 's'); assert.ok(await p.isVisible('#sxi'));
+    await ladeAls(p, B.subarray(0x14000, 0x1A000), 't41.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), base, check(O).length, can(O), maps.some(m => !m.pl), P(O, maps.find(m => m.t === 'c_n_max'), 0)]), ['1429861', 0x14000, 2, true, true, B[0x141CA] * 32]);
+    await ladeAls(p, bin41('60'), 'id60.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), can(O), maps.some(m => !m.pl)]), ['MS41 ID 60', true, false]); assert.ok(await p.isVisible('#o1'));
+    const C = Buffer.alloc(0x40000); for (let i = 0; i < C.length; i++) C[i] = B[i ^ 0x4000]; await p.setInputFiles('#fb', { name: 'cpu.bin', mimeType: 'application/octet-stream', buffer: C }); await p.waitForFunction(() => /Block-Reihenfolge/.test(document.getElementById('st').textContent)); assert.equal(await p.evaluate(() => FN), 'id60.bin'); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
+
+test('Kennfeld-Beschreibung bleibt nie an einer fremden BIN hängen, auch nicht bei unbekannter Software', async () => {
+  ein = true; try { const p = await open(), felder = () => p.evaluate(() => [XSW, maps.some(m => !m.pl)]), fremd = Buffer.alloc(0x80000, 0x5A); await loadBin(p); await p.waitForFunction(() => maps.some(m => !m.pl)); await p.waitForSelector('#sxi'); assert.match(await p.textContent('#sxi'), /MS43 · Software 430069 · eingebaute Kennfeld-Beschreibung passt/);
+    await ladeAls(p, fremd, 'gs20.bin'); assert.deepEqual(await felder(), ['', false]); assert.ok(await p.isVisible('#o1')); assert.match(await p.textContent('#sxi'), /keine passende/);
+    await p.setInputFiles('#fx', { name: 'a.xdf', mimeType: 'text/xml', buffer: Buffer.from(XDF.replace('<XDFHEADER>', '<XDFHEADER><deftitle>MS430069</deftitle>')) }); await p.waitForFunction(() => /unbekannte Software/.test(document.getElementById('st').textContent)); assert.deepEqual(await felder(), ['', false]);
+    await loadXdf(p); await p.waitForFunction(() => XEIG); assert.match(await p.textContent('#sxi'), /kann die App nicht prüfen/); await loadBin(p); await p.waitForFunction(() => XSW === '430069' && !XEIG);
+    for (const [sw, g] of [['430037', 'MS43'], ['430055', 'MS43'], ['430056', 'MS43'], ['430064', 'MS43'], ['430066', 'MS43'], ['43X001', 'MS43X'], ['43X002', 'MS43X']]) { const b = bin(); b.write(sw, 0x70042, 'latin1'); await ladeAls(p, b, sw + '.bin'); await p.waitForFunction(s => XSW === s, sw); assert.ok(await p.evaluate(() => maps.filter(m => !m.pl).length > 3000)); assert.match(await p.textContent('#sxi'), new RegExp('^' + g + ' · Software ' + sw)); }
+    const ad = Buffer.alloc(32768, 1); ad.write('0110AD', 0x42, 'latin1'); await ladeAls(p, ad, 'ad.bin'); await p.waitForFunction(() => XSW === '0110AD'); assert.deepEqual(await p.evaluate(() => [xsw('<deftitle>Siemens MS42 01100C6</deftitle>'), xsw('<deftitle>MS42 0110AD</deftitle>'), xsw('<deftitle>Siemens MS41 861 Full Complete</deftitle>'), xsw('<deftitle>MS43X002</deftitle>')]), ['0110C6', '0110AD', '1429861', '43X002']); assert.deepEqual(p.errs, []);
+  } finally { ein = false; }
+});
+
+test('Checksummen älterer Stände: nur wenn die Regeln an der Original-BIN aufgehen', async () => {
+  const p = await open(), b = bin(); b.write('430066', 0x70042, 'latin1'); await ladeAls(p, b, 'roh.bin'); assert.equal(await p.evaluate(() => can(O)), false); assert.match(await p.textContent('#wn'), /korrigiert hier keine Checksummen/);
+  const g = Buffer.from(await p.evaluate(() => { const B = Uint8Array.from(O), t = [...'430069'].map(c => c.charCodeAt(0)); B.set(t, 0x70042); let C = B; for (const c of CK) { const v = calc(C, c); for (let k = 0; k < c.z; k++) C[c.o + k] = v >>> 8 * k & 255; } C.set([54, 54], 0x70046); for (const c of CK) { const v = calc(C, c); for (let k = 0; k < c.z; k++) C[c.o + k] = v >>> 8 * k & 255; } return [...C]; }));
+  await ladeAls(p, g, 'gut.bin'); assert.deepEqual(await p.evaluate(() => { W[0x70500] ^= 9; return [bsw(), can(O), can(W), check(fix(W)).every(x => x.ok)]; }), ['430066', true, true, true]); assert.deepEqual(p.errs, []);
+});
+
+test('MS42-Patchliste: kommt nur auf das MS42, alle Schalter an und aus, Wechsel zurück zum MS43', async () => {
+  const p = await open(), B = bin42('6'), x = readFileSync(new URL('patchlist42.xdf', APP), 'utf8');
+  for (const m of x.matchAll(/<XDFPATCHENTRY[^>]*address="(0x\w+)"[^>]*basedata="(\w+)"/g)) if (!/^F{2}D?B?00|^F68ECC/.test(m[2]) || m[2].length < 60) Buffer.from(m[2], 'hex').copy(B, +m[1]);
+  await ladeAls(p, B, 'm42.bin'); await tab(p, 'p'); await p.waitForFunction(() => /für MS42 · 22 Patches/.test(document.getElementById('pn2').textContent)); await p.waitForSelector('#pl input[data-g]', { state: 'attached' }); const n = await p.locator('#pl input[data-g]').count(); assert.equal(n, 18);
+  for (let i = 0; i < n; i++) { const L = p.locator('#pl .sw').nth(i), an = () => p.locator('#pl input[data-g]').nth(i).isChecked(); await L.click(); assert.ok(await an(), 'an ' + i); await L.click(); assert.ok(!await an(), 'aus ' + i); }
+  const sw = t => p.locator('#pl .pr2', { hasText: t }), an = t => sw(t).locator('input').isChecked(); await sw('Ladedruck im Ölstand').locator('.sw').click(); assert.ok(await an('Ladedruck im Ölstand')); assert.deepEqual(await p.evaluate(() => [W[0x60CF0], W[0x60D4A + 8], W[0x140F0]]), [0xE6, 0xF2, 0xDA]); await sw('M5-Tacho-LEDs').locator('.sw').click(); assert.ok(await an('M5-Tacho-LEDs') && !await an('Ladedruck im Ölstand')); assert.deepEqual(await p.evaluate(() => [...W.slice(0x4F878, 0x4F87E)]), [0, 0, 0x10, 0x20, 0x30, 0x40]);
+  await loadBin(p); await p.waitForFunction(() => /für MS43 · 27 Patches/.test(document.getElementById('pn2').textContent)); assert.ok(await p.locator('#pl input[data-g]').count() > 15);
+  await p.setInputFiles('#pf', { name: 'e42.xdf', mimeType: 'text/xml', buffer: Buffer.from(x) }); await p.waitForFunction(() => /eigene Patchliste ist für Software 0110C6/.test(document.getElementById('pl').textContent)); assert.equal(await p.locator('#pl input[data-g]').count(), 0); assert.deepEqual(p.errs, []);
+});
+
+test('BIN von MS4X: Auswahl nach Motor, geprüft per SHA-256, öffnen und vergleichen; veränderte Datei wird verworfen', async () => {
+  const p = await open(), B = bin(), C = bin(); C[0x70500] = 7; const sha = b => createHash('sha256').update(b).digest('hex'); let was = B; await p.route('https://raw.githubusercontent.com/**', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: was }));
+  assert.ok(await p.evaluate(() => FWUI.L.length === 43 && new Set(FWUI.L.map(x => x[6])).size === 42 && FWUI.L.every(x => /^[0-9a-f]{64}$/.test(x[6]) && (x[0] === 3 || /\/[0-9a-f]{40}\/.*\.bin$/.test(FWUI.url(x))))));
+  await p.click('#fwa'); await p.click('#fwm [data-m=M54B25]'); assert.match(await p.textContent('#fwl'), /E39 5er/); assert.doesNotMatch(await p.textContent('#fwl'), /MS42 ·/); assert.equal(await p.locator('#fwl [data-v]').count(), 0); await p.click('#fwm [data-m=M52TUB20]'); assert.match(await p.textContent('#fwl'), /MS42 · Software 0110C6/); await p.click('#fwm [data-m=M54B25]');
+  await p.locator('#fwl [data-o]').first().click(); await p.waitForFunction(() => /verändert und wird nicht verwendet/.test(document.getElementById('fws').textContent)); assert.equal(await p.evaluate(() => O), null);
+  const i = +await p.locator('#fwl [data-o]').first().getAttribute('data-o'); await p.evaluate(([i, h]) => { FWUI.L[i][6] = h; }, [i, sha(B)]); await p.click(`#fwl [data-o="${i}"]`); await p.waitForFunction(() => O && !document.getElementById('fwd').open); assert.match(await p.evaluate(() => FN), /^Siemens_MS43_MS430069_E.*M54B25.*\.bin$/);
+  was = C; await p.evaluate(([i, h]) => { FWUI.L[i][6] = h; }, [i, sha(C)]); await p.evaluate(() => FWUI.auf()); await p.click('#fwm [data-m=M54B25]'); await p.click(`#fwl [data-v="${i}"]`); await p.waitForFunction(() => CB.on && CB.b && CB.b[0x70500] === 7 && TAB === 'k');
+  await p.evaluate(() => FWUI.auf()); assert.ok(await p.evaluate(() => appBack() && !document.getElementById('fwd').open)); assert.deepEqual(p.errs, []);
 });

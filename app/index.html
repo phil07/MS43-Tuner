@@ -98,6 +98,8 @@ summary::after{content:'';width:8px;height:8px;border:solid var(--m);border-widt
 #nav .i{width:23px;height:23px;stroke-width:1.5}#nav button.on{color:var(--t);font-weight:500}#nav button.on .i{color:var(--a);stroke-width:1.8}
 #wb{width:100%;justify-content:flex-start;text-align:left;margin-bottom:12px;color:var(--wa);border-color:rgba(222,176,106,.4)}#wb.e{color:var(--er);border-color:rgba(229,128,128,.45)}#wb[hidden]{display:none}
 #to{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:auto;padding:13px 16px;border-radius:10px;background:#2b2e33;font-size:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}#to.on{opacity:1}
+#nsm{display:none}.nosim #nsm{display:block}.nosim #tab-f>:not(#nsm){display:none!important}
+#sxi{display:flex;gap:9px;align-items:flex-start;margin-top:16px;font-size:13.5px;color:var(--ok)}#sxi.w{color:var(--wa)}#sxi[hidden]{display:none}#sxi svg{width:18px;height:18px;flex:none;margin-top:1px}
 footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -107,18 +109,20 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 <label class="fi"><i data-ic="file"></i>Eigene XDF laden<input type="file" id="fx" accept="*/*"></label>
 <button id="xb" style="display:none"><i data-ic="grid"></i>Eingebaute XDF verwenden</button>
 <label class="fi"><i data-ic="file"></i>Andere BIN laden<input type="file" id="fb" accept="*/*"></label>
+<button id="fwn"><i data-ic="save"></i>BIN von MS4X laden</button>
 <button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Alle Änderungen verwerfen</button><button id="cl"><i data-ic="trash"></i>Gespeichertes löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button><div class="hint" id="upv"></div></div></details></div></header>
 <main>
 <section class="cd" id="obc"><h2>BIN laden <small>Die ausgelesene Datei deines Steuergeräts. Sie bleibt auf dem Gerät.</small></h2>
 <div id="ob"><label for="fb" id="o2"><b><i data-ic="file"></i></b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label>
 <label for="fx" id="o1" style="display:none"><b><i data-ic="grid"></i></b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label></div>
-<div class="hint" id="obh" style="margin-top:12px">Die Kennfeld-Beschreibung für Software 430069 ist eingebaut. Für andere Versionen fragt die App danach.</div></section>
-<section class="cd" id="ssc"><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="st4" id="sin" style="margin-top:18px"></div><div class="wl" id="wn"></div><div id="snx" style="display:none;margin-top:18px"><button class="pr" data-t="p" style="width:100%"><i data-ic="sliders"></i>Abstimmung und Patches</button><button data-t="k" style="width:100%;margin-top:10px"><i data-ic="grid"></i>Kennfelder ansehen</button></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
+<button id="fwa" style="width:100%;margin-top:12px"><i data-ic="save"></i>Keine BIN? Original von MS4X laden</button>
+<div class="hint" id="obh" style="margin-top:12px"></div></section>
+<section class="cd" id="ssc"><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="st4" id="sin" style="margin-top:18px"></div><div id="sxi" hidden></div><div class="wl" id="wn"></div><div id="snx" style="display:none;margin-top:18px"><button class="pr" data-t="p" style="width:100%"><i data-ic="sliders"></i>Abstimmung und Patches</button><button data-t="k" style="width:100%;margin-top:10px"><i data-ic="grid"></i>Kennfelder ansehen</button></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
 <div id="x4"></div>
 <section class="cd"><h2>Wichtige Kennfelder <small>Zum Ansehen und Ändern antippen</small></h2><div id="fav"></div></section>
 <section class="cd" id="cpc" style="display:none"><h2>Vergleich <small>Deine Anpassungen gegen das Original oder eine zweite BIN</small></h2><div class="sg wd" id="cps"><button data-b="o">Original</button><button data-b="c">Zweite BIN</button></div><input type="file" id="fc" accept="*/*" hidden><div id="cpf"></div><div class="hint" id="cph" style="margin-top:14px"></div><div id="cpl"></div><button id="cpx" style="margin-top:14px"><i data-ic="save"></i>Als Tabelle speichern</button></section>
 <section class="cd" id="ed"><div id="hd"></div><div class="row" id="vb"><div class="sg wd"><button data-v="w">Jetzt</button><button data-v="o" id="vo">Original</button><button data-v="d">Differenz</button><button data-v="p">%</button></div><button id="gb2">Diagramm</button></div><div id="gw"><canvas id="gr"></canvas><div class="hint" id="gt"></div></div><div id="tb"></div><div id="tl"></div><div id="pn"></div></section>
-<div id="x2"></div>
+<div id="x2"></div><section class="cd" id="nsm"><h2>Fahrt <small>Für diese BIN gibt es keine Simulation</small></h2><div class="hint">Die Simulation kennt nur MS43 und MS42 mit Serien-Software. MS41 und MS43X berechnen Last, Gemisch und VANOS anders, die Ergebnisse wären falsch. Kennfelder ansehen, ändern, vergleichen und speichern geht.</div></section>
 <div id="x3"></div>
 <details class="cd"><summary>Alle Kennfelder, Bytes, Checksummen</summary>
 <details open><summary>Alle Kennfelder durchsuchen</summary>
@@ -145,18 +149,37 @@ function CRC(B,c){const n=B[c.o+2];if(!n||(c.bt&&n!==1))throw'CRC-Tabelle '+hx(c
 let v=r16(B,c.p?fo(r32(B,c.s)):c.s);for(let i=0;i<n;i++){const a=r32(B,c.o+4+i*8),b=r32(B,c.o+8+i*8);if(c.bt&&!(a<=b&&b<c.o))throw'Boot-Bereich ungültig';const[s,e]=rng(a,b,1);if(s<c.o+2&&c.o<e)throw'CRC deckt sich selbst';for(let k=s;k<e;k++)v=(v>>>8)^CT[(v^B[k])&255]}return v}
 function SUM(B,c){let t=r32(B,c.s);for(let i=0;i<2;i++){const[s,e]=rng(r32(B,c.r+i*8),r32(B,c.r+i*8+4),0);if((e-s)%2)throw'ungerade Länge';if(s<c.o+4&&c.o<e)throw'Summe deckt sich selbst';for(let k=s;k<e;k+=2)t+=r16(B,k)}return t>>>0}
 const CK=[{n:'Summe Programm',o:0x6FDAE,s:0x6FDB2,r:0x6FDBE,z:4},{n:'Summe Kalibrierung',o:0x72FFC,s:0x6FDB8,r:0x6FDCE,z:4},{n:'CRC Boot',o:0x3C24,s:0x3FE6,bt:1,z:2},{n:'CRC Kalibrierung',o:0x73FE0,s:0x6ED5A,p:1,z:2},{n:'CRC Programm',o:0x6FDE0,s:0x6ED42,p:1,z:2}];
-const ver=B=>B&&B.length===0x80000&&['430069','43X001'].find(v=>String.fromCharCode(...B.subarray(0x70042,0x70048))===v);
-const calc=(B,c)=>c.z===4?SUM(B,c):CRC(B,c),sto=(B,c)=>c.z===4?r32(B,c.o):r16(B,c.o);
+const ver=B=>B&&B.length===0x80000&&['430069','43X001','43X002'].find(v=>String.fromCharCode(...B.subarray(0x70042,0x70048))===v);
+const calc=(B,c)=>c.f?c.f(B):c.z===4?SUM(B,c):CRC(B,c),sto=(B,c)=>c.z===4?r32(B,c.o):r16(B,c.o);
 /* 64-KB-Kalibrierung: Die Tabellen für Summe und CRC stehen im Programmteil und fehlen hier. Sie sind in allen 430069-BINs gleich. */
 /* MS42 (0110C6): ganze BIN oder 32-KB-Kalibrierung ab 0x48000. CRC-Tabelle und Startwert liegen in der Kalibrierung selbst. */
-const txt=(B,o)=>String.fromCharCode(...B.subarray(o,o+6)),is42=B=>!!B&&(B.length===0x80000?txt(B,0x48042)==='0110C6'&&!ver(B):B.length===32768&&txt(B,0x42)==='0110C6'),BASIS=B=>B.length===65536?0x70000:B.length===32768?0x48000:0;
+const txt=(B,o)=>String.fromCharCode(...B.subarray(o,o+6)),is42=B=>!!B&&(B.length===0x80000?txt(B,0x48042)==='0110C6'&&!ver(B):B.length===32768&&txt(B,0x42)==='0110C6'),BASIS=B=>({65536:0x70000,32768:0x48000,24576:0x14000})[B.length]||0;
 const CK42=[CK[2],{n:'CRC Kalibrierung',o:0x4FEE0,s:0x4800C,z:2},{n:'CRC Programm',o:0x50306,s:0x50032,z:2}];
-const ok64=B=>!!B&&B.length===65536&&String.fromCharCode(...B.subarray(0x42,0x48))==='430069',can=B=>ver(B)||ok64(B)||is42(B);
+const ok64=B=>!!B&&B.length===65536&&String.fromCharCode(...B.subarray(0x42,0x48))==='430069';
+/* MS41: ganze BIN (256 KB) oder 24-KB-Kalibrierung ab 0x14000, beginnt mit 4E 00 FF FF, Kennung als zwei Ziffern ab 0x0E.
+   Checksummen nach BimmerStein ECU Tool (GPL-3.0): dieselbe CRC16, drei Bereiche; die Kalibrierung hat eine Kette von Einträgen. */
+const id41=B=>{if(!B||B.length!==262144&&B.length!==24576)return'';const a=B.length===262144?0x14000:0,s=String.fromCharCode(B[a+14],B[a+15]);return B[a]===0x4E&&!B[a+1]&&B[a+2]===255&&B[a+3]===255&&/^\d\d$/.test(s)?s:''},is41=B=>!!id41(B);
+const crc=(B,a,b,v)=>{for(let k=a;k<b;k++)v=(v>>>8)^CT[(v^B[k])&255];return v};
+function cks41(B){const voll=B.length===262144,a=voll?0x14000:0,s=B[a+14]<<8|B[a+15],L=[];
+if(voll){L.push({n:'CRC Boot',o:0x5C80,z:2,f:B=>crc(B,0x4000,0x5C14,0x4711)});
+/* 0x605C = FF: Das Steuergerät prüft den Programmteil nicht */
+if(B[0x605C]!==255)L.push({n:'CRC Programm',o:0x6050,z:2,f:B=>{const[x,y,z]=[0,4,8].map(k=>r32(B,0x634E+k));if(!(x>0x2100&&x<=0x4000&&y>0x4000&&y<=0x8000&&z>0x20000&&z<=0x40000))throw'Bereiche ungültig';
+let v=crc(B,0,y-0x4000,crc(B,0x6100,0x4000+x,B[0x6066]<<8|B[0x6067]));for(let p=0x20000;p<z;p+=0x4000)v=crc(B,p^0x4000,(p^0x4000)+Math.min(0x4000,z-p),v);return v}})}
+for(let p=a,i=1;i<=20;i++){const w=r16(B,p);if(w===0xFFFF)break;const q=a+w,von=p;if(q<von||q+2>a+0x6000)break;L.push({n:'CRC Kalibrierung '+i,o:q,z:2,f:B=>crc(B,von,q,s)});p=q+2}return L}
+/* Andere Stände (ältere MS43, MS42, MS41): Die Prüfregeln gelten nur dann als passend, wenn mit ihnen alle Checksummen der geladenen Original-BIN aufgehen */
+let BW=[];const kenn=B=>ver(B)||ok64(B)||is42(B),bew=B=>is41(B)||[0x80000,32768].includes(B.length)&&/^(43|0110)/.test(swOf(B)),
+beweis=()=>{if(BW[0]!==O){let r=false;try{r=!!O&&bew(O)&&check(O).every(x=>x.ok)}catch(e){}BW=[O,r]}return BW[1]},
+can=B=>!!B&&(!!kenn(B)||!!O&&B.length===O.length&&swOf(B)===swOf(O)&&beweis());
 const wide=B=>{if(B.length===32768){const C=new Uint8Array(0x80000).fill(255);C.set(B,0x48000);return C}if(!ok64(B))return B;const C=new Uint8Array(0x80000).fill(255),d=new DataView(C.buffer);C.set(B,0x70000);[[0x6FDB8,0xA5A5A5A5],[0x6FDCE,0x712C6],[0x6FDD2,0x71316],[0x6FDD6,0x7EB94],[0x6FDDA,0x7EE16],[0x6ED5A,0x7000C]].forEach(([o,v])=>d.setUint32(o,v,true));return C};
-const cks=B=>is42(B)?B.length===32768?[CK42[1]]:CK42:ok64(B)?[CK[1],CK[3]]:CK;
+const alt42=B=>B.length===32768||B.length===0x80000&&/^0110/.test(swOf(B)),cks=B=>is41(B)?cks41(B):alt42(B)?B.length===32768?[CK42[1]]:CK42:ok64(B)?[CK[1],CK[3]]:CK;
 function check(B){const F=wide(B);return cks(B).map(c=>{let v,e='';try{v=calc(F,c)}catch(x){e=String(x)}return{c,st:sto(F,c),v,ok:!e&&v===sto(F,c),e}})}
-function fix(B){if(!can(B))throw'Checksummen lassen sich nur bei Software 430069, 43X001 oder 0110C6 (MS42) korrigieren.';const L=cks(B),W6=B.length!==0x80000;let C=W6?wide(B):Uint8Array.from(B);for(const c of L){const v=calc(C,c);for(let k=0;k<c.z;k++)C[c.o+k]=(v>>>(8*k))&255}if(W6)C=C.slice(BASIS(B),BASIS(B)+B.length);const bad=check(C).filter(x=>!x.ok);if(bad.length)throw'Nach der Korrektur weiter falsch: '+bad.map(x=>x.c.n).join(', ');return C}
+function fix(B){if(!can(B))throw'Für diese Software kennt die App keine passenden Checksummen-Regeln.';const L=cks(B),W6=B.length===65536||B.length===32768;let C=W6?wide(B):Uint8Array.from(B);for(const c of L){const v=calc(C,c);for(let k=0;k<c.z;k++)C[c.o+k]=(v>>>(8*k))&255}if(W6)C=C.slice(BASIS(B),BASIS(B)+B.length);const bad=check(C).filter(x=>!x.ok);if(bad.length)throw'Nach der Korrektur weiter falsch: '+bad.map(x=>x.c.n).join(', ');return C}
 let FN='ms43';
+/* MS41: ein Grundkennfeld für Zündung und Einspritzung, dazu Korrekturen bei geschalteter VANOS (MS4X-Wiki, Siemens MS41) */
+const FAV41=[['ip_igab__n__maf','Zündung · Teil- und Vollgas','Zündzeitpunkt. Früher = mehr Leistung, aber Klopfgefahr.'],['ip_iga_ivvt__n__maf','Zündung · VANOS aktiv','Korrektur der Zündung, solange die VANOS geschaltet ist.'],['ip_tib__n__maf','Einspritzung · Grundkennfeld','Einspritzzeit in Millisekunden.'],['ip_ti_ivvt__n__maf','Einspritzung · VANOS aktiv','Korrektur der Einspritzzeit, solange die VANOS geschaltet ist.'],['ip_ti_fl__n','Vollgas-Anreicherung','Extra-Sprit bei Vollgas. Weniger = magerer = heißer.'],['id_pvs_ivvt__n','VANOS · Schaltschwelle','Ab welcher Drosselklappenstellung die VANOS schaltet.']];
+/* MS43X benennt nach Kraftstoff (RON98, RON91, E85) statt nach Temperatur */
+const FAV43X=[['ip_iga_ron98_pl__n__maf','Zündung · Super Plus 98','Zündzeitpunkt. Früher = mehr Leistung, aber Klopfgefahr.'],['ip_iga_ron91_pl__n__maf','Zündung · Normal 91','Zündzeitpunkt bei schlechtem Sprit (Klopfen erkannt).'],['ip_iga_e85_pl__n__maf','Zündung · E85','Zündzeitpunkt mit Ethanol.'],['ip_af_tar_ron98__maf__n','Gemisch-Ziel · Super Plus 98','Gewünschtes Luft-Kraftstoff-Verhältnis. Höher = magerer = heißer.'],['ip_cam_sp_ron98_in_pl__n__maf_ivvt','VANOS Einlass · Teillast','Einlass-Nockenwelle im Alltag.'],['ip_cam_sp_ron98_ex_pl__n__maf_ivvt','VANOS Auslass · Teillast','Auslass-Nockenwelle im Alltag.'],['ip_cam_sp_ron98_in_fl__n','VANOS Einlass · Vollgas','Einlass-Nockenwelle bei Vollgas.'],['ip_cam_sp_ron98_ex_fl__n','VANOS Auslass · Vollgas','Auslass-Nockenwelle bei Vollgas.']],
+favL=()=>is41(O)?FAV41:O&&/^43X/.test(swOf(O))?FAV43X:FAV;
 /* In der APK wählt man erst danach den Speicherort: Erfolg erst melden, wenn Android ihn bestätigt */
 let svM='';function svSay(t){if(window.MS43A){svM=t;st('Speicherort wählen …')}else st(t)}
 window.svDone=(ok,e)=>st(ok?svM||'Gespeichert':e?'Speichern fehlgeschlagen: '+e:'Nicht gespeichert');
@@ -164,10 +187,10 @@ function sv(b,n){svM='Gespeichert: '+n;if(window.MS43A){const r=new FileReader()
 const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4e3)}
 function exp(){if(!O)return;if($('stc').className=='e'&&!confirm('Es gibt kritische Warnungen. Trotzdem speichern?'))return;
 /* andere Steuergeräte (GS20, Diesel, ältere Software): speichern ja, aber nie so tun, als wäre die Checksumme in Ordnung */
-if(!can(W)){const k=W.reduce((s,x,i)=>s+(x!==O[i]),0);if(!k){alert('Es wurde nichts geändert.');return}if(!confirm('Diese Software kennt die App nicht.\n\nDie Checksumme wird NICHT korrigiert. Nur flashen, wenn dein Flash-Programm das selbst übernimmt. Mit falscher Checksumme startet das Auto eventuell nicht.\n\nOb die XDF zu deiner BIN passt, kann die App nicht prüfen.\n\nTrotzdem speichern?'))return;const n=FN.replace(/\.bin$/i,'')+'_mod_OHNE_CHECKSUMME.bin';sv(new Blob([W],{type:'application/octet-stream'}),n);svSay('Gespeichert: '+n+' · '+k+' Bytes geändert, Checksumme nicht korrigiert');return}
+if(!can(W)){const k=W.reduce((s,x,i)=>s+(x!==O[i]),0);if(!k){alert('Es wurde nichts geändert.');return}if(!confirm('Für diese BIN kennt die App keine passenden Checksummen-Regeln.\n\nDie Checksumme wird NICHT korrigiert. Nur flashen, wenn dein Flash-Programm das selbst übernimmt. Mit falscher Checksumme startet das Auto eventuell nicht.'+(XSW&&XSW===bsw()?'':'\n\nOb die XDF zu deiner BIN passt, kann die App nicht prüfen.')+'\n\nTrotzdem speichern?'))return;const n=FN.replace(/\.bin$/i,'')+'_mod_OHNE_CHECKSUMME.bin';sv(new Blob([W],{type:'application/octet-stream'}),n);svSay('Gespeichert: '+n+' · '+k+' Bytes geändert, Checksumme nicht korrigiert');return}
 try{const C=fix(W),n=FN.replace(/\.bin$/i,'')+'_mod_cks.bin';sv(new Blob([C],{type:'application/octet-stream'}),n);svSay('Gespeichert: '+n+' · '+cks(W).length+' Checksummen korrigiert und nachgeprüft')}catch(e){alert('Nicht gespeichert: '+e)}}
 const cv4=(x)=>x.c.z===4?x.v?.toString(16).toUpperCase().padStart(8,'0'):x.v?.toString(16).toUpperCase().padStart(4,'0');
-function ckui(){if(!O)return'';if(!can(O))return'<div class="m">Diese Software kennt die App nicht: Checksummen werden weder geprüft noch korrigiert. Das muss dein Flash-Programm übernehmen.</div>';
+function ckui(){if(!O)return'';if(!can(O))return'<div class="m">Für diese BIN kennt die App keine passenden Regeln: Checksummen werden weder geprüft noch korrigiert. Das muss dein Flash-Programm übernehmen.</div>';
 const A=check(O),B=check(W),oo=A.every(x=>x.ok),ww=B.every(x=>x.ok);
 return(oo?'<div class="g">Original-BIN: alle Checksummen gültig</div>':'<div class="e">Original-BIN hat schon fehlerhafte Checksummen: '+A.filter(x=>!x.ok).map(x=>x.c.n).join(', ')+'</div>')+
 `<div class="${ww?'g':'w'}">Arbeitsstand: ${ww?'alle gültig':'muss beim Speichern korrigiert werden'}</div>`+
@@ -195,8 +218,8 @@ function parse(t){
 /* Achsenbeschriftungen und Kategorien braucht die App nicht; ohne sie liest der Browser die Datei mehrfach schneller */
 const d=new DOMParser().parseFromString(t.replace(/<(?:LABEL|CATEGORYMEM|CATEGORY)\b[^>]*\/>\s*/g,''),'text/xml'),o=[],A=(e,i)=>e.querySelector(`XDFAXIS[id="${i}"]`);
 XB=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
-/* Definition nur für die 64-KB-Kalibrierung: ihre Adressen beginnen bei 0, in der ganzen BIN bei 0x70000 */
-if(!XB&&Number(d.querySelector('XDFHEADER>REGION')?.getAttribute('size'))===0x10000)XB=0x70000;
+/* Definition nur für die Kalibrierung: ihre Adressen beginnen bei 0, in der ganzen BIN bei 0x70000 (MS43), 0x48000 (MS42), 0x14000 (MS41) */
+if(!XB)XB={65536:0x70000,32768:0x48000,24576:0x14000}[Number(d.querySelector('XDFHEADER>REGION')?.getAttribute('size'))]||0;
 const dd=d.querySelector('DEFAULTS');DBY=((+dd?.getAttribute('datasizeinbits'))||16)/8;DLE=dd?.getAttribute('lsbfirst')==='1';DSG=dd?.getAttribute('signed')==='1';
 /* Direkt über die Kindelemente laufen statt über Suchausdrücke: bei fast 4000 Einträgen der größte Zeitgewinn */
 const kid=(e,n)=>{for(let c=e?.firstElementChild;c;c=c.nextElementSibling)if(c.tagName===n)return c;return null},ax=(e,i)=>{for(let c=e.firstElementChild;c;c=c.nextElementSibling)if(c.tagName==='XDFAXIS'&&c.getAttribute('id')===i)return c;return null},tx=(e,n)=>kid(e,n)?.textContent||'';
@@ -225,18 +248,23 @@ function hbt(){$('un').disabled=!UD.length;$('re').disabled=!RD.length}
 function step(A,B,k,msg){const h=A.pop();if(!h||!W)return;h.i.forEach((o,n)=>{W[o]=SN[o]=h[k][n]});B.push(h);putW();hbt();ui();st(msg)}
 function save(){if(!W)return;hist();hbt();putW()}
 function setBin(u){
-if(u.length!==524288&&u.length!==65536&&u.length!==32768)return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB, 64 KB (MS43) oder 32 KB (MS42).');if(window.GTR&&typeof GTR.lies(u)!=='string')return st('Das ist eine Getriebe-BIN. Bitte unter Patches → Automatikgetriebe öffnen.');
-O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=BASIS(u);$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}let pm='';if(!passt(XSW)){pm=dropXdf();if(EIN[bsw()])pm=''}list();ui();if(pm){st(pm);alert(pm)}eingebaut();return true}
+if(![524288,65536,32768,262144,24576].includes(u.length))return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB, 64 KB (MS43), 32 KB (MS42) oder 256 KB und 24 KB (MS41).');if(window.GTR&&typeof GTR.lies(u)!=='string')return st('Das ist eine Getriebe-BIN. Bitte unter Patches → Automatikgetriebe öffnen.');
+if((u.length===262144||u.length===24576)&&!is41(u))return st('Diese BIN erkennt die App nicht. Bei einem MS41 kann die Datei in anderer Block-Reihenfolge ausgelesen sein.');
+const vor=O&&[swOf(O),O.length];O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=BASIS(u);$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}let pm='';if(maps.some(m=>!m.pl)&&weg(vor)){pm=dropXdf();if(EIN[bsw()])pm=''}list();ui();if(pm){st(pm);alert(pm)}eingebaut();return true}
 /* Software-Version von XDF und BIN müssen zusammenpassen, sonst zeigen alle Adressen ins Falsche */
 /* Stand des Einlesens: nur erhöhen, wenn parse() etwas anderes liefert. Sonst bleibt die fertige Liste über App-Updates erhalten. */
 const PV='p1';
-let XSW='';const xsw=t=>t.slice(0,20000).match(/<deftitle>[^<]*?(43[0-9X]\d{3}|0110[0-9A-F]{2})/)?.[1]||(/<deftitle>[^<]*MS42 01100C6/.test(t.slice(0,20000))?'0110C6':''),bsw=()=>{const v=O?swOf(O):'';return/^(43[0-9X]\d{3}|0110[0-9A-F]{2})$/.test(v)?v:''};
-const passt=v=>!v||!bsw()||v===bsw(),pMsg=v=>`Diese Kennfeld-Beschreibung ist für Software ${v}, deine BIN hat ${bsw()}. Bitte die passende XDF laden.`;
+let XSW='';const xsw=t=>{const d=t.slice(0,20000).match(/<deftitle>([^<]*)/)?.[1]||'',a=d.match(/43[0-9X]\d{3}/)?.[0],b=d.match(/0110(?:0(?=[0-9A-F]{2}\b))?([0-9A-F]{2})/)?.[1];return a||(b?'0110'+b:/MS41\D*(?:1429)?861\b/.test(d)?'1429861':'')},bsw=()=>{const v=O?swOf(O):'';return/^(43[0-9X]\d{3}|0110[0-9A-F]{2}|1429861|MS41 ID \d\d)$/.test(v)?v:''};
+/* Passt die geladene Kennfeldliste noch zur neuen BIN? Unerkannte Software gilt nie als passend zu einer Liste mit Kennung. */
+const weg=vor=>XSW?XSW!==bsw():!!vor&&(vor[0]!==swOf(O)||vor[1]!==O.length);
+const passt=v=>!v||!O||v===bsw(),pMsg=v=>v?`Diese Kennfeld-Beschreibung ist für Software ${v}, deine BIN hat ${bsw()||'eine unbekannte Software'}. Bitte die passende XDF laden.`:'Die bisherige Kennfeld-Beschreibung gehört zu einer anderen BIN. Bitte die passende XDF laden.';
 /* Eingebaute Definition (MS4X, GPL-3.0; Original in defs/, Liste erzeugt von scripts/build-defs.mjs). Eine selbst gewählte XDF hat immer Vorrang. */
-let XEIG=false,xlauf=null;const DEFV='1.16';
+let XEIG=false,xlauf=null;
 /* eingebaute Kennfeldlisten je Software */
-const EIN={'430069':'MS430069','0110C6':'MS420110C6'};
-function eingebaut(){const sw=bsw();if(!EIN[sw]||maps.some(m=>!m.pl))return Promise.resolve(false);if(xlauf)return xlauf;xlauf=(async()=>{try{await 0;st('Kennfelder werden eingerichtet …');await new Promise(r=>setTimeout(r,40));const r=await fetch('ms4x/'+EIN[sw]+'.json');if(!r.ok)return false;const L=hyd(await r.json());if(bsw()!==sw||maps.some(m=>!m.pl))return false;nimm(L,sw,null);window.nachXdf?.();return true}catch(e){return false}finally{xlauf=null;if(!maps.some(m=>!m.pl))ui()}})();ui();return xlauf}
+const EIN={'430069':'MS430069','430066':'MS430066','430064':'MS430064','430056':'MS430056','430055':'MS430055','430037':'MS430037','43X001':'MS43X001','43X002':'MS43X002','0110C6':'MS420110C6','0110AD':'MS420110AD','1429861':'MS411429861'};
+/** Steuergerät zur Software */
+const geraet=s=>/^43X/.test(s)?'MS43X':/^43/.test(s)?'MS43':/^0110/.test(s)?'MS42':s?'MS41':'';
+function eingebaut(){const sw=bsw();if(!EIN[sw]||maps.some(m=>!m.pl))return Promise.resolve(false);if(xlauf)return xlauf;xlauf=(async()=>{try{await 0;st('Kennfelder werden eingerichtet …');await new Promise(r=>setTimeout(r,40));const r=await fetch('ms4x/'+EIN[sw]+'.json');if(!r.ok)return false;const L=hyd(await r.json());if(bsw()!==sw||maps.some(m=>!m.pl))return false;nimm(L,sw,null);window.nachXdf?.();return true}catch(e){return false}finally{xlauf=null;if(maps.some(m=>!m.pl))kopf();else ui()}})();ui();return xlauf}
 function dropXdf(){const v=XSW;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('nx').textContent='passt nicht zur BIN';$('fx').value='';kx='';XEIG=false;DB.set({x:null,mc:null}).catch(full);return pMsg(v)}
 /** Kennfeldliste übernehmen und sichern; t = Text der eigenen XDF, null = eingebaut */
 function nimm(L,v,t){maps=L;XSW=v;XEIG=t!=null;cur=null;edReset();DB.set({x:t,mc:{v:PV,L:dry(L),s:v,ein:t==null}}).catch(full);list();ui()}
@@ -248,9 +276,11 @@ async function ldB(f){if(!f)return;const k=fk(f);if(k===kb)return;kb=k;const u=a
 async function ldX(f){if(!f)return;const k=fk(f);if(k===kx)return;kx=k;if(window.setXdf(await f.text()))$('nx').textContent=f.name;else{kx='';$('fx').value=''}}
 const same=m=>{const a=Math.max(0,off(m,0)),e=Math.min(O.length,off(m,m.r*m.c));for(let k=a;k<e;k++)if(O[k]!==W[k])return false;return true};
 const nch=m=>{let n=0;if(O&&!same(m))for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(isFinite(d)&&Math.abs(d)>1e-6)n++}return n};
-const fv=m=>FAV.find(f=>f[0]===m.t);
-function ui(){engine();const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok||xlauf?'none':'';$('o1').style.display=O&&!hx0?'':'none';$('obh').textContent=O&&!hx0?`Deine BIN hat Software ${bsw()||'unbekannt'}. Dafür wird die passende XDF gebraucht, zum Beispiel von MS4X (auch GS20). Diesel gehen ebenso, wenn du eine XDF für genau deine Software hast.`:'Die Kennfeld-Beschreibungen für Software 430069 (MS43) und 0110C6 (MS42) sind eingebaut. Für andere Versionen fragt die App danach.';$('xb').style.display=XEIG&&EIN[bsw()]?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
-$('fav').innerHTML=ok?FAV.map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald deine BIN geladen ist.</div>';draw()}
+const fv=m=>favL().find(f=>f[0]===m.t);
+/* MS41 und MS43X rechnen anders als das hinterlegte Motormodell: lieber keine Simulation als eine falsche */
+const ohneSim=()=>!!O&&(is41(O)||/^43X/.test(swOf(O)));
+function ui(){engine();document.body.classList.toggle('nosim',ohneSim());const hx0=maps.some(m=>!m.pl),ok=O&&hx0;$('obc').style.display=ok||xlauf?'none':'';$('o1').style.display=O&&!hx0?'':'none';$('obh').textContent=O&&!hx0?`Deine BIN hat Software ${bsw()||'unbekannt'}. Dafür wird die passende XDF gebraucht, zum Beispiel von MS4X (auch GS20). Diesel gehen ebenso, wenn du eine XDF für genau deine Software hast.`:'Die App erkennt das Steuergerät an der BIN und nimmt die passende Kennfeld-Beschreibung. Eingebaut sind MS43, MS43X, MS42 (0110C6, 0110AD) und MS41 (1429861).';$('xb').style.display=XEIG&&EIN[bsw()]?'':'none';document.body.classList.toggle('on-b',!!O);$('o1').classList.toggle('ok',hx0);$('o2').classList.toggle('ok',!!O);
+$('fav').innerHTML=ok?favL().map(([n,l,h])=>{const i=maps.findIndex(m=>m.t===n);if(i<0)return'';const c=nch(maps[i]);return`<button data-i="${i}"${maps[i]===cur?' class="on"':''}><span><b>${l}</b><em>${h}</em></span>${c?`<i class="ch" style="font-style:normal">${c} geändert</i>`:''}${I('next')}</button>`}).join(''):'<div class="hint">Erscheint, sobald deine BIN geladen ist.</div>';draw()}
 function list(){const q=$('fl').value.trim(),all=$('sc').checked;let R;try{R=new RegExp(q,'i')}catch(e){R=/$^/}
 const L=maps.map((m,i)=>[m,i]).filter(([m])=>(all||m.r*m.c>1)&&(!q||R.test(m.t)||R.test(m.d)));
 $('cnt').textContent=L.length+' Treffer';
@@ -265,8 +295,9 @@ function sumT(n,p){const t=[n?n+(n===1?' Kennfeld':' Kennfelder'):'',p?p+(p===1?
 let NM=0,CKO=[];
 /* Startkarte: was ist geladen, und wie geht es weiter? */
 function kopf(){const e=O&&engine(),x=O&&maps.some(m=>!m.pl);if(CKO[0]!==O)CKO=[O,O&&can(O)?check(O).every(c=>c.ok):null];
-$('sin').innerHTML=!O?'':[['Motor',e?e.n:'nicht erkannt'],['Software',bsw()||'unbekannt'],['Checksummen',CKO[1]==null?'nicht prüfbar':CKO[1]?'gültig':'fehlerhaft']].map(([a,b])=>`<div><small>${a}</small><b style="font-size:15px">${b}</b></div>`).join('');
-const neu=O&&x&&!CB.own;$('snx').style.display=neu?'':'none';$('ex').style.display=$('exh').style.display=neu?'none':''}
+$('sin').innerHTML=!O?'':[['Motor',motorN()||(is41(O)?'M52':'nicht erkannt')],['Software',(bsw()||'unbekannt').replace('MS41 ','')],['Checksummen',CKO[1]==null?'nicht prüfbar':CKO[1]?'gültig':'fehlerhaft']].map(([a,b])=>`<div><small>${a}</small><b style="font-size:15px">${b}</b></div>`).join('');
+const g=geraet(bsw());$('sxi').hidden=!O||!!xlauf;$('sxi').className=x&&XSW?'g':'w';$('sxi').innerHTML=!O?'':I(x&&XSW?'check':'alert')+'<span>'+esc(!x?`${g?g+' · Software '+bsw():'Unbekanntes Steuergerät'}: keine passende Kennfeld-Beschreibung geladen`:!XSW?'Eigene XDF: Ob sie zu deiner BIN passt, kann die App nicht prüfen':`${g} · Software ${bsw()} · ${XEIG?'eigene':'eingebaute'} Kennfeld-Beschreibung passt`)+'</span>';
+const neu=O&&x&&!CB.own&&CKO[1]!==false;$('snx').style.display=neu?'':'none';$('ex').style.display=$('exh').style.display=neu?'none':''}
 function warns(){const o=[];let n=0;
 if(O)for(const m of maps){if(same(m))continue;let mx=-1e9,mn=1e9,hv=-1e9,ch=0;const hasL=m.X.u==LU||m.Y.u==LU;
 for(let i=0;i<m.r*m.c;i++){const d=P(W,m,i)-P(O,m,i);if(!isFinite(d)||Math.abs(d)<1e-6)continue;ch++;mx=Math.max(mx,d);mn=Math.min(mn,d);if(!hasL||ldv(m,i)>=LT)hv=Math.max(hv,d)}
@@ -276,7 +307,8 @@ else if(/ti_fl/i.test(m.t)&&mn<0)o.push(['w',`${L}: weniger Sprit bei Vollgas �
 else{const g=/^ip_cam_sp_/.test(m.t)&&camRng(/_ex_/.test(m.t));let u=0;if(g)for(let i=0;i<m.r*m.c;i++){const v=P(W,m,i);if(v!==P(O,m,i)&&(v<g[0]-.01||v>g[1]+.01))u++}
 if(u)o.push(['w',`${L}: ${u} ${u===1?'Winkel liegt':'Winkel liegen'} außerhalb des Verstellbereichs (${fmt(g[0])}° bis ${fmt(g[1])}°). Die VANOS kann in den Notlauf gehen.`]);else o.push(['g',`${L}: ${ch} Werte geändert.`])}}
 if(window.limWarn)o.push(...limWarn());
-if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Die App korrigiert hier keine Checksummen und kann nicht prüfen, ob die XDF zur BIN passt.`]);
+kopf();if(CKO[1]===false)o.push(['g','Die geladene BIN hat schon falsche Checksummen. Beim Speichern korrigiert die App sie.']);
+if(O&&!can(O))o.push(['w',`Software ${bsw()||'unbekannt'}: Die App korrigiert hier keine Checksummen${XSW&&XSW===bsw()?'':' und kann nicht prüfen, ob die XDF zur BIN passt'}.`]);
 if(xlOff())o.push(['e','Die geladene XDF ist für den Patch „Extended Load“, deine BIN hat ihn nicht. Alle Lastwerte wären falsch. Bitte die normale XDF laden.']);
 kopf();NM=n;$('stc').parentNode.style.display=O?'':'none';const lv=o.some(x=>x[0]=='e')?'e':o.some(x=>x[0]=='w')?'w':'';
 $('stc').className=lv;$('stc').querySelector('.ic').innerHTML=I(lv=='e'?'stop':lv=='w'?'alert':'check');
@@ -299,7 +331,7 @@ redrawTb();pnl();cmp();warns()}
 function pick(i){cur=maps[i];edReset();ui();window.goTab?.('k');$('ed').scrollIntoView({behavior:'smooth',block:'start'})}
 $('fb').onchange=e=>ldB(e.target.files[0]);$('fx').onchange=e=>ldX(e.target.files[0]);
 $('snx').onclick=e=>{const b=e.target.closest('button');if(b)goTab(b.dataset.t,1)};
-$('xb').onclick=()=>{$('xb').closest('details').open=false;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('fx').value='';kx='';eingebaut().then(ok=>{if(ok)st('Eingebaute XDF v'+DEFV+' aktiv')})};
+$('xb').onclick=()=>{$('xb').closest('details').open=false;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('fx').value='';kx='';eingebaut().then(ok=>{if(ok)st('Eingebaute Kennfeld-Beschreibung aktiv')})};
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
 $('cl').onclick=()=>{if(confirm('Gespeicherte Dateien und Änderungen löschen?'))localStorage.removeItem(KJ),DB.clear().then(()=>location.reload(),full)};
@@ -316,7 +348,7 @@ $('un').onclick=()=>step(UD,RD,'a','Rückgängig gemacht');$('re').onclick=()=>s
 const READY=(async()=>{try{const s=await DB.start();
 if(s.mc&&s.mc.v===PV){maps=hyd(s.mc.L);XSW=s.mc.s||'';XEIG=!s.mc.ein}else{const x=await DB.get('x');if(x){maps=parse(x);XSW=xsw(x);XEIG=true;DB.set({mc:{v:PV,L:dry(maps),s:XSW}}).catch(full)}}
 if(maps.length)$('nx').textContent='gespeichert';
-if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=BASIS(O);BID=s.id||'';journal();hist();if(!passt(XSW)){const m=dropXdf();setTimeout(()=>st(m),0)}}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
+if(s.o){FN=s.n||FN;$('nb').textContent=FN;O=s.o;W=s.w&&s.w.length===O.length?s.w:Uint8Array.from(O);base=BASIS(O);BID=s.id||'';journal();hist();if(XSW?XSW!==bsw():!XEIG&&maps.length){const m=dropXdf();if(!EIN[bsw()])setTimeout(()=>st(m),0)}}}catch(e){st('Wiederherstellung fehlgeschlagen: '+(e?.message||e))}
 list();ui();cpLoad();if(O)await eingebaut();
 if(O&&can(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits fehlerhafte Checksummen.')})();
 </script>
@@ -327,5 +359,5 @@ if(O&&can(O)&&!check(O).every(x=>x.ok))st('Achtung: Die Original-BIN hat bereits
 <script src="mess.js"></script>
 <script src="log.js"></script>
 <script src="patch.js"></script><script src="dtc.js"></script><script src="ds2.js"></script><script src="egs.js"></script><script src="dme.js"></script><script src="ms42.js"></script><script src="demo.js"></script><script src="module.js"></script><script src="live.js"></script><script src="getriebe.js"></script><script src="schalt.js"></script><script src="obd.js"></script>
-<script src="update.js"></script><script src="nav.js"></script>
+<script src="update.js"></script><script src="fw.js"></script><script src="nav.js"></script>
 </body></html>

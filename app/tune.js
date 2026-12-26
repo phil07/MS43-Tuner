@@ -60,6 +60,6 @@ const e=engine();if(is42(O)&&!e.h)return`Für den ${e.n} gibt es keine geprüfte
 const a=tval('c_cam_op_in')/2-tval('c_cam_ini_in');return camRng(0)&&camRng(1)&&Math.abs(a+6)<.6&&Math.abs(tval('c_cam_op_ex')-228)<1&&tval('c_cam_ini_ex')===-105?'':'In dieser BIN sind andere Nockenwellen eingetragen. Die Tabelle passt nur zu Serien-Nockenwellen.'},
 f:vanosV}];
 /** Als Patch-Gruppen mit einem Eintrag je Feld; unveränderte Felder bleiben draußen, damit andere eigene Änderungen nicht stören */
-function tuneGroups(){engine();return TUNE.filter(t=>O&&t.M.every(tmap)).map(t=>{const no=t.no?.()||'',E=[];
+function tuneGroups(){engine();if(is41(O))return[];return TUNE.filter(t=>O&&t.M.every(tmap)).map(t=>{const no=t.no?.()||'',E=[];
 if(!no)for(const r of t.M){const m=tmap(r),B=Uint8Array.from(O);for(let i=0;i<m.r*m.c;i++){const v=t.f(m,i),x=v==null?NaN:inv(m,v),o=off(m,i);if(!isFinite(x)||o<0||o+m.b>O.length)continue;setRaw(m,i,x,B);const p=B.slice(o,o+m.b);if(p.some((y,k)=>y!==O[o+k]))E.push({a:o,z:m.b,p,b:null})}}
 return{k:t.k,T:t.M.map(r=>maps.indexOf(tmap(r))),P:[{t:'[PATCH] '+t.n,d:'',c:[],E}],c:[],n:t.n,d:t.d(),r:'t',tg:t.tg(),tw:t.w?.(),q:t.q,no}})}

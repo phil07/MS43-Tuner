@@ -30,7 +30,7 @@ SOFTWARE.
 
 ## MS4X Community Patchlist
 
-`app/patchlist.xdf` stammt unverändert vom MS4x Dev Team (<https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist>). Eine Lizenz ist dort nicht angegeben, die Rechte liegen beim MS4x Dev Team.
+`app/patchlist.xdf` stammt unverändert vom MS4x Dev Team (<https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist>). Eine Lizenz ist dort nicht angegeben, die Rechte liegen beim MS4x Dev Team. Dasselbe gilt für `app/patchlist42.xdf` (<https://www.ms4x.net/wiki/TunerPro_MS42_Community_Patchlist>).
 
 ## VANOS-Tabelle (MS4X-Wiki)
 
@@ -59,3 +59,19 @@ sein Code ist deshalb nicht enthalten. Aufbau und Nummern des Fehlerspeichers: v
 `defs/Siemens_MS43_MS430069_ENG_512K_v1.16.xdf` stammt unverändert vom MS4x Dev Team, <https://github.com/ms4x-net/ms43>, und steht unter der
 GNU General Public License v3.0 ([Lizenztext](defs/LICENSE.txt)). `app/ms4x/MS430069.json` ist daraus mit `scripts/build-defs.mjs` erzeugt
 (Namen, Adressen, Größen, Umrechnungen) und steht unter derselben Lizenz. Ebenso `defs/Siemens_MS42_0110C6_ENG_512K_v1.3.xdf` aus <https://github.com/ms4x-net/ms42> mit `app/ms4x/MS420110C6.json`; dort sind Einheiten und Ausrichtung der Kennlinien an die MS43-Liste angeglichen. Der Lizenztext liegt auch in der APK.
+
+Ebenfalls vom MS4x Dev Team, GPL-3.0, unverändert (nur gepackt) in `defs/`:
+- `Siemens_MS43_MS430037/55/56/64/66_ENG_512K_v1.16.xdf.gz` aus <https://github.com/ms4x-net/ms43>
+- `Siemens_MS43_MS43X001_512K.xdf.gz` und `Siemens_MS43_MS43X002_512K.xdf.gz` aus <https://github.com/ms4x-net/MS43X-Custom-Firmware>
+- `Siemens_MS41_1429861_ENG_256K_v1.0.xdf.gz` aus <https://github.com/ms4x-net/ms41>
+
+`defs/MS42_01100AD_ENG_512KB.xdf.gz` stammt aus dem [MS4X-Wiki](https://www.ms4x.net/wiki/Definition_Files). Eine Lizenz ist dort nicht angegeben, die Rechte liegen beim MS4x Dev Team.
+Die zugehörigen Listen in `app/ms4x/` erzeugt `scripts/build-defs.mjs`, beim MS41 und MS42 mit angeglichenen Einheiten.
+
+## BINs von MS4X
+
+Nicht enthalten. `app/fw.js` nennt nur Adresse und SHA-256 der Dateien, die App lädt sie auf Wunsch direkt aus den Repos von MS4X.
+
+## Checksummen des MS41
+
+Bereiche und Startwerte in `app/index.html` nach `checksum.py` aus dem [BimmerStein ECU Tool](https://github.com/CAATZ/BimmerStein-ECU-Tool) (GPL-3.0), eigene Umsetzung.

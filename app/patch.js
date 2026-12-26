@@ -1,6 +1,6 @@
 /* MS43 Sim: MS4X Community-Patchliste – jede Maßnahme einzeln per Schalter (liest XDFPATCH aus der Patchlisten-XDF) */
 (()=>{
-let PM=null,PT='',PS=[],GR=[],PG=[],TK=[];
+let PN='',PSW='',hol='',PM=null,PT='',PS=[],GR=[],PG=[],TK=[];
 const cs=document.createElement('style');cs.textContent=`
 .sw{position:relative;width:54px;height:32px;flex:none;display:inline-block}.sw input{opacity:0;width:0;height:0;position:absolute}
 .sw span{position:absolute;inset:0;border-radius:99px;background:#34373d;transition:.2s;cursor:pointer}
@@ -59,15 +59,24 @@ for(const[m,i]of L){const t=TM[m.t]||{u:'',d:''},lb=LBL[m.t]||fv(m)?.[1]||m.t,u=
 if(m.r*m.c===1){const v=P(W,m,0),o=P(O,m,0);h+=`<div class="pv"><div><b>${esc(lb)}</b><div class="hint">${esc(m.t)}${Math.abs(v-o)>1e-9?` · Original ${fmt(o)}`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><div class="pin"><input type="number" data-m="${i}" value="${fmt(v)}" step="${res(m)}"><span>${u}</span></div></div>`}
 else{const c=nch(m);h+=`<div class="pv go" data-o="${i}"><div><b>${esc(lb)}</b><div class="hint">${g.T?'':esc(m.t)+' · '}${m.r}×${m.c}${c?` · ${c} ${c===1?'Wert':'Werte'} geändert`:''}${t.d?` <button class="ib${OP.has(i)?' on':''}" data-d="${i}" aria-label="Beschreibung anzeigen">${I('info')}</button>`:''}</div>${t.d?`<div class="ids"${OP.has(i)?'':' hidden'}>${esc(t.d)}</div>`:''}</div><button aria-label="${esc(lb)} öffnen">${I('next')}</button></div>`}}
 return h+'</div>'}
-const AL={'immobilizer bypass dtc fix':'immobilizer bypass','m3 cluster default values':'m cluster led support','lc & ral default values':'launch control & rolling anti lag','maf based fl default values - m54b30':'maf based full load enrichment'};
+/* nur in der MS42-Liste */
+Object.assign(DE,{'m5 cluster led support':['M5-Tacho-LEDs','Drehzahl-Warn-LEDs mit den Werten für das E39-M5-Kombiinstrument. Schließt die M3-Werte aus.','m','Nur mit M5-Kombi'],
+'checksum bypass (full)':['Alle Checksummen-Prüfungen abschalten','Schaltet alle drei Prüfungen im Steuergerät ab. Nicht nötig – die App korrigiert die Checksummen beim Speichern.','w','Nicht nötig'],
+'force bank 1 injection tables':['Einspritz-Kennfelder von Bank 1 für beide Bänke','Für die Abstimmung: Es gilt nur noch das Teillast-Kennfeld von Bank 1.','w','Abstimmung nötig']});
+Object.assign(LBL,{c_conf_n_max_td:'Zündunterbrechung am Begrenzer (0 = aus, 1 = an)',c_n_max_td_ofs:'Abstand der Zündunterbrechung zum Begrenzer',c_tco_max_iga_rtd_lc_nls_ral:LBL.c_tco_max_lc_nls_ral_iga_rtd});
+const AL={'immobilizer bypass dtc fix':'immobilizer bypass','m3 cluster default values':'m cluster led support','lc & ral default values':'launch control & rolling anti lag','maf based fl default values - m54b30':'maf based full load enrichment',
+'m cluster led support':['m cluster led support','m5 cluster led support'],'m3 cluster led mod default values':'m cluster led support','m5 cluster led mod default values':'m5 cluster led support','map reduction force cold maps':'map reduction','deceleration maps over cruise switch':'fuel cut table switch over cruise control'};
 const SEC=[['t','Abstimmung'],['g','Empfohlen & unkritisch'],['w','Mit Bedacht – Umbau oder Abstimmung nötig'],['e','Vorsicht'],['m','Nicht für den E39 / Sonderfall']];
 const nk=t=>{const k=t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,'').trim().toLowerCase();return AL[k]||k};
 const hb=h=>Uint8Array.from((h||'').match(/../g)||[],x=>parseInt(x,16));
 function pp(t){const d=new DOMParser().parseFromString(t,'text/xml'),xb=Number(d.querySelector('BASEOFFSET')?.getAttribute('offset'))||0;
 return[...d.querySelectorAll('XDFPATCH')].map(P=>({t:P.querySelector('title')?.textContent.trim()||'?',d:P.querySelector('description')?.textContent.trim()||'',
 c:[...P.querySelectorAll('CATEGORYMEM')].map(x=>+x.getAttribute('category')),E:[...P.querySelectorAll('XDFPATCHENTRY')].map(e=>({a:xb+parseInt(e.getAttribute('address'),16),z:parseInt(e.getAttribute('datasize'),16),p:hb(e.getAttribute('patchdata')),b:e.hasAttribute('basedata')?hb(e.getAttribute('basedata')):null})).filter(e=>e.p.length===e.z&&e.a>=0&&e.a+e.z<=0x80000)})).filter(p=>p.E.length)}
-function group(){const g={};for(const p of PS){const k=nk(p.t);(g[k]=g[k]||{k,P:[]}).P.push(p)}
-PG=Object.values(g).map(x=>{const de=DE[x.k];return{...x,c:[...new Set(x.P.flatMap(p=>p.c).concat(XC[x.k]||[]))],n:de?.[0]||x.P[0].t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,''),d:de?.[1]||x.P[0].d.slice(0,220),r:de?.[2]||'w',tg:de?.[3]||'',dt:x.P.length>1}});TK=[];link()}
+/* MS42: Die Ladedruck-Anzeige erweitert den Code der M3-Tacho-LEDs. Beides zu einem Schalter zusammenfassen, sonst fehlt ihr die Grundlage */
+function olm(){const A=PS.find(p=>/M Cluster LED Support/i.test(p.t)),B=PS.find(p=>/OLM Boost/i.test(p.t)),b=B?.E[0],i=A?A.E.findIndex(a=>b&&B.E.length===1&&b.a>a.a&&b.a<a.a+a.z&&a.b&&b.a+b.z>a.a+a.z):-1;if(i<0)return;
+const a=A.E[i],z=b.a+b.z-a.a,p=new Uint8Array(z),q=new Uint8Array(z).fill(255);p.set(a.p);p.set(b.p,b.a-a.a);q.set(a.b);B.E=[...A.E.filter((x,k)=>k!==i),{a:a.a,z,p,b:q},...PS.filter(p=>/M3 Cluster/i.test(p.t)).flatMap(p=>p.E)];B.mit=1}
+function group(){const g={};const m5=PS.some(p=>/M5 Cluster/i.test(p.t));olm();for(const p of PS)for(const k of[].concat(nk(p.t))){if(k==='m5 cluster led support'&&!m5)continue;(g[k]=g[k]||{k,P:[]}).P.push(p)}
+PG=Object.values(g).map(x=>{const de=DE[x.k];return{...x,c:[...new Set(x.P.flatMap(p=>p.c).concat(XC[x.k]||[]))],n:de?.[0]||x.P[0].t.replace(/^\s*\[(PATCH|DATA)\]\s*/i,''),d:(de?.[1]||x.P[0].d.slice(0,220))+(x.P[0].mit?' Enthält die M3-Tacho-LEDs.':''),r:de?.[2]||'w',tg:de?.[3]||'',dt:x.P.length>1}});TK=[];link()}
 /* Abstimmungen hängen an BIN und XDF: nur neu berechnen, wenn sich eins davon ändert */
 function all(){if(TK[0]!==O||TK[1]!==maps||!TK.length){TK=[O,maps];GR=(O?tuneGroups():[]).concat(PG)}}
 const eqb=(x,B,a)=>x&&x.every((v,i)=>v===B[a+i]);
@@ -116,22 +125,25 @@ const host=document.getElementById('x4')||document.querySelector('main'),sec=doc
 sec.innerHTML=`<h2>Patches <small>Abstimmung und MS4X-Community-Patches, einzeln schaltbar</small></h2>
 <div class="hint" id="pn2">Patchliste wird geladen …</div>
 <details><summary class="hint">Andere Version der Patchliste verwenden</summary><div class="row" style="margin-top:8px"><label class="fi">${I('file')}XDF wählen<input type="file" id="pf" accept="*/*"></label><button id="pr0" style="display:none">Eingebaute Liste</button></div>
-<div class="hint" style="margin-top:6px">Quelle: MS4x Dev Team, <a href="https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist" style="color:var(--a)">MS4X-Wiki</a>. Nur für Software 430069.</div></details>
+<div class="hint" style="margin-top:6px">Quelle: MS4x Dev Team, MS4X-Wiki: <a href="https://www.ms4x.net/wiki/TunerPro_MS43_Community_Patchlist" style="color:var(--a)">MS43 (430069)</a>, <a href="https://www.ms4x.net/wiki/TunerPro_MS42_Community_Patchlist" style="color:var(--a)">MS42 (0110C6)</a>.</div></details>
 <div id="pl"></div>`;host.append(sec);
 function render(){all();window.limiter?.();const el=$('pl');if(!GR.length&&!PS.length){el.innerHTML='';return}
 if(!O){el.innerHTML='<div class="hint" style="margin-top:10px">Die Schalter erscheinen, sobald deine BIN geladen ist.</div>';return}
-const bad=ver(O)!=='430069';let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r&&(r==='t'||!bad));if(!L.length){if(r==='t'&&!maps.some(m=>!m.pl))h+=`<h3>${tt}</h3><div class="hint" style="margin-top:8px">Erscheint, sobald die Kennfeld-XDF geladen ist.</div>`;continue}h+=`<h3>${tt}${r==='t'&&engine()?` für den ${engine().n}${engine().u?` (${engine().u})`:''}`:''}</h3>`;
+const bad=!gilt();$('pn2').hidden=bad;let h='';for(const[r,tt]of SEC){const L=GR.map((g,i)=>[g,i]).filter(([g])=>g.r===r&&(r==='t'||!bad));if(!L.length){if(r==='t'&&!maps.some(m=>!m.pl))h+=`<h3>${tt}</h3><div class="hint" style="margin-top:8px">Erscheint, sobald die Kennfeld-XDF geladen ist.</div>`;continue}h+=`<h3>${tt}${r==='t'&&engine()?` für den ${engine().n}${engine().u?` (${engine().u})`:''}`:''}</h3>`;
 for(const[g,i]of L){const s=g.no?0:est(g),kf=konf(g,s),ch=!g.no&&!isOrig(g),pre=!g.no&&s===1&&!ch;h+=`<div class="pr2"><div><b>${esc(g.n)}</b><div class="hint">${esc(g.d)}</div>${g.no?`<div class="hint" style="color:var(--wa);margin-top:6px">${esc(g.no)}</div>`:''}${kf?`<div class="kf">${I('alert')}<span>${esc(kf)}</span></div>`:''}<div class="tg2">${g.tg?`<span class="${g.tw?'w':r}">${esc(g.tg)}</span>`:''}${g.dt?'<span>mit Standardwerten</span>':''}${s<0?'<span class="w">teilweise aktiv</span>':''}${ch?'<span class="g">geändert</span>':''}${pre?'<span>schon so in deiner BIN</span>':''}</div></div><label class="sw"${pre||g.no?' style="opacity:.45"':''}><input type="checkbox" data-g="${i}"${s===1?' checked':''}${pre||g.no?' disabled':''}><span></span></label></div>${s!==0?setsHtml(g):(!g.T&&sets(g).length?`<div class="hint" style="margin:0 0 6px">${sets(g).length} Einstellwert${sets(g).length>1?'e':''} – erscheinen nach dem Einschalten</div>`:'')}`}}
-if(bad)h+='<div class="wl" style="margin-top:16px"><div class="e">'+(is42(O)?'Die Community-Patches in der App sind für das MS43. Für das MS42 führt MS4X eine eigene Liste.':'Die Community-Patches gibt es nur für eine 512-KB-BIN mit Software 430069.')+'</div></div>';
+if(bad)h+='<div class="wl" style="margin-top:16px"><div class="e">'+(PN&&PSW&&PSW!==bsw()?`Deine eigene Patchliste ist für Software ${PSW}, die BIN hat ${bsw()||'eine unbekannte Software'}.`:/^43X/.test(bsw())?'MS43X hat die Funktionen der Patchliste schon eingebaut, zum Beispiel Launch Control und Ladedruckregelung. Einstellen lassen sie sich unter Kennfelder.':is41(O)?'Für das MS41 gibt es bei MS4X keine Patchliste. Kennfelder ändern geht trotzdem.':'Community-Patches gibt es nur für eine 512-KB-BIN mit Software 430069 (MS43) oder 0110C6 (MS42).')+'</div></div>';
 el.innerHTML=h+'<div class="hint" style="margin-top:10px">Abstimmungen ändern nur Kennfelder, die MS4X-Patches auch Programmcode. Beim Speichern werden alle Checksummen automatisch korrigiert.</div>';
 el.querySelectorAll('input[data-g]').forEach(c=>{if(est(GR[+c.dataset.g])<0)c.indeterminate=true})}
 function merge(){if(!PT)return;const base=maps.filter(m=>!m.pl),add=(PM||(PM=parse(PT))).filter(m=>!base.some(b=>b.t===m.t)).map(m=>(m.pl=1,m));maps=base.concat(add);list()}
 /* own = Name einer selbst gewählten XDF; ohne own gilt die mitgelieferte Liste (patchlist.xdf) */
 function load(t,own){const n=pp(t);if(!n.length){st('In dieser XDF sind keine Patches');return false}
-PS=n;meta(t);PT=t;PM=null;group();const v=t.match(/<fileversion>([^<]*)/)?.[1];
-$('pn2').textContent=`${own?'Eigene Datei: '+own:'Eingebaut'}${v?' v'+v:''} · ${PS.length} Patches`;
+PN=own||'';PSW=xsw(t);PS=n;meta(t);PT=t;PM=null;group();const v=t.match(/<fileversion>([^<]*)/)?.[1];
+$('pn2').textContent=`${own?'Eigene Datei: '+own:'Eingebaut'}${v?' v'+v:''}${PSW?` für ${geraet(PSW)}`:''} · ${PS.length} Patches`;
 $('pr0').style.display=own?'':'none';merge();ui();return true}
-async function builtin(){try{const r=await fetch('patchlist.xdf');if(!r.ok)throw r.status;load(await r.text())}catch(e){$('pn2').textContent='Eingebaute Patchliste nicht lesbar – bitte unten eine XDF wählen.'}}
+/* Welche der eingebauten Listen gebraucht wird, sagt die BIN; Programm-Patches dürfen nie auf das andere Steuergerät */
+const datei=()=>is42(O)?'patchlist42.xdf':'patchlist.xdf',gilt=()=>!!O&&O.length===0x80000&&(PSW?PSW===bsw():ver(O)==='430069')&&(ver(O)==='430069'||is42(O));
+const passend=()=>{if(!PN&&PSW&&O&&PSW!==bsw()&&(is42(O)||ver(O)==='430069')&&hol!==datei())builtin()};
+async function builtin(){const f=datei();hol=f;try{const r=await fetch(f);if(!r.ok)throw r.status;const t=await r.text();if(f===datei())load(t)}catch(e){$('pn2').textContent='Eingebaute Patchliste nicht lesbar – bitte unten eine XDF wählen.'}finally{if(hol===f)hol=''}passend()}
 $('pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();e.target.value='';if(load(t,f.name))DB.set({p:t,pn:f.name}).catch(full)};
 $('pr0').onclick=()=>{DB.set({p:null,pn:null}).catch(full);builtin()};
 $('pl').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const i=+d.dataset.d,x=d.closest('.pv').querySelector('.ids');x.hidden=!x.hidden;x.hidden?OP.delete(i):OP.add(i);d.classList.toggle('on',!x.hidden);return}const b=e.target.closest('[data-o]');if(b)pick(+b.dataset.o)};
@@ -149,6 +161,6 @@ const rg=x=>x.classList.contains('e')?0:x.classList.contains('w')?1:2,wn=$('wn')
 const _sx=setXdf;window.tuneState=()=>{all();return GR.filter(g=>g.T).map(g=>({n:g.n,felder:g.P[0].E.length,an:est(g),no:g.no}))};
 window.nachXdf=()=>{merge();ui()};window.setXdf=t=>{if(!_sx(t))return false;merge();render();return true};
 /* Schalterliste nur zeichnen, wenn sie zu sehen ist; sonst beim Öffnen des Bereichs */
-let alt=true;const _ui=ui;window.ui=()=>{_ui();if(!window.TAB||TAB==='p'){render();alt=false}else alt=true};window.patchShow=()=>{if(alt){render();alt=false}};
+let alt=true;const _ui=ui;window.ui=()=>{_ui();passend();if(!window.TAB||TAB==='p'){render();alt=false}else alt=true};window.patchShow=()=>{if(alt){render();alt=false}};
 READY.then(async()=>{const[t,n]=await Promise.all([DB.get('p'),DB.get('pn')]).catch(()=>[]);if(!(t&&n&&load(t,n)))await builtin()});
 })();
