@@ -47,7 +47,8 @@ async function open(init, arg) {
   await p.waitForFunction(() => /Patches/.test(document.getElementById('pn2').textContent));
   return p;
 }
-const tab = (p, t) => p.click(`#nav [data-t=${t}]`);
+const tab = async (p, t) => { const m = /[kp]/.test(t); await p.click(`#nav [data-t=${m ? 'm' : t}]`); if (m) await p.click(`#mbs [data-m=${t}]`); };
+const seg = (p, i) => p.click(`#gsb [data-b="${i}"]`);
 const loadBin = async p => { await p.setInputFiles('#fb', { name: 'test.bin', mimeType: 'application/octet-stream', buffer: bin() }); await p.waitForFunction(() => W && !xlauf); };
 
 test('Patchliste ist eingebaut, ohne dass eine Datei gewählt wird', async () => {
@@ -80,7 +81,7 @@ test('Status: aktiver Patch ist nicht mehr Original', async () => {
   assert.match(await p.textContent('#sth'), /^Original/); assert.match(await p.textContent('#st'), /unverändert/);
   await tab(p, 'p'); await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); await p.evaluate(() => ui()); await tab(p, 's');
   assert.equal(await p.textContent('#sth'), 'Alles in Ordnung'); assert.match(await p.textContent('#st'), /1 Patch geändert/);
-  await p.click('#un'); await p.evaluate(() => ui()); assert.match(await p.textContent('#sth'), /^Original/); assert.deepEqual(p.errs, []);
+  await tab(p, 'p'); await p.click('#un'); await p.evaluate(() => ui()); await tab(p, 's'); assert.match(await p.textContent('#sth'), /^Original/); assert.deepEqual(p.errs, []);
 });
 
 test('Überschneidende Patches zerstören sich nicht gegenseitig', async () => {
@@ -294,10 +295,10 @@ test('Patchliste als Kennfeld-XDF wird abgelehnt, vorhandene bleibt', async () =
 
 test('Bereiche: immer genau einer sichtbar, Zurück führt zum Start', async () => {
   const p = await open(); await loadBin(p);
-  for (const t of ['k', 'p', 'f', 'd', 's']) { await tab(p, t); assert.deepEqual(await p.$$eval('.tp:not([hidden])', a => a.map(x => x.id)), ['tab-' + t]); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
+  for (const t of ['k', 'p', 'g', 'f', 'd', 's']) { await tab(p, t); assert.deepEqual(await p.$$eval('.tp:not([hidden])', a => a.map(x => x.id)), ['tab-' + t]); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
   await tab(p, 'p'); assert.equal(await p.evaluate(() => appBack()), true); assert.equal(await p.evaluate(() => TAB), 's'); assert.equal(await p.evaluate(() => appBack()), false);
   assert.deepEqual(p.errs, []);
-  for (const t of ['s', 'k', 'p', 'f', 'd']) { await tab(p, t); assert.equal(await p.locator('main > *:visible').count(), 1, 'außerhalb der Bereiche liegt etwas in ' + t); }
+  for (const t of ['s', 'k', 'p', 'g', 'f', 'd']) { await tab(p, t); assert.equal(await p.locator('main > *:visible:not(#mb)').count(), 1, 'außerhalb der Bereiche liegt etwas in ' + t); }
 });
 
 test('CRC16/ARC: bekannter Prüfwert', async () => {
@@ -486,8 +487,8 @@ test('Eingebaute Kennfeldliste entspricht der Original-XDF', async () => {
 
 test('Schalter zeigen nach jedem Wechsel den aktuellen Stand', async () => {
   const p = await open(); await loadBin(p); await tab(p, 'p'); const c = () => p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('input').isChecked();
-  await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); assert.ok(await c()); await tab(p, 's'); await p.click('#un'); await tab(p, 'p'); assert.ok(!await c());
-  await tab(p, 's'); await p.click('#re'); await tab(p, 'p'); assert.ok(await c()); await p.click('#un'); assert.ok(!await c()); assert.deepEqual(p.errs, []);
+  await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); assert.ok(await c()); await tab(p, 'k'); await p.click('#un'); await tab(p, 'p'); assert.ok(!await c());
+  await tab(p, 'k'); await p.click('#re'); await tab(p, 'p'); assert.ok(await c()); await p.click('#un'); assert.ok(!await c()); assert.deepEqual(p.errs, []);
 });
 
 test('Fahrt: Werksangaben getroffen, Felgen und Sprit wirken und bleiben gespeichert', async () => {
@@ -821,7 +822,7 @@ const getriebeBin = (teil = false, v = 0x7120C) => { const B = Buffer.alloc(5242
   for (const [a, b, z] of [[0, 0x4400, 0x5FFE], [0x8000, 0x6FF7C, 0x6FFFE], [0x70000, 0x7FFCE, 0x7FFFE]]) B.writeUInt16BE(crc(a, b), z); return teil ? B.subarray(0x70000) : B; };
 
 test('Getriebe abstimmen: Tabellen am Aufbau erkannt, Regler, Einzelwert, Prüfung, Checksumme, bleibt gespeichert', async () => {
-  const p = await open(), G = getriebeBin(); assert.equal(await p.evaluate(() => GTR.crc(new TextEncoder().encode('123456789'), 0, 9)), 0x31C3); await tab(p, 'p'); await p.click('#gtc summary'); const lade = async (b, n = 'egs.bin') => p.setInputFiles('#gtf', { name: n, mimeType: 'application/octet-stream', buffer: b });
+  const p = await open(), G = getriebeBin(); assert.equal(await p.evaluate(() => GTR.crc(new TextEncoder().encode('123456789'), 0, 9)), 0x31C3); await tab(p, 'g'); const lade = async (b, n = 'egs.bin') => p.setInputFiles('#gtf', { name: n, mimeType: 'application/octet-stream', buffer: b });
   const kap = Buffer.from(G); kap[0x71300] ^= 1; await lade(kap); await p.waitForFunction(() => /Checksumme der Kennfelder stimmt nicht/.test(gte.textContent)); await lade(Buffer.alloc(524288)); await p.waitForFunction(() => /Keine Schalttabellen/.test(gte.textContent)); await lade(Buffer.alloc(99)); await p.waitForFunction(() => /Falsche Dateigröße/.test(gte.textContent));
   await lade(G); await p.waitForSelector('#gh'); assert.deepEqual(await p.evaluate(() => { const L = gtrTest().L; return [L.n, L.m, L.g, L.ok]; }), ['GS8.60.4', 0x7120C, [4, 1, 2, 3], true]); assert.match(await p.textContent('#gtb'), /33 %1990192020702180/); assert.ok(await p.isDisabled('#gsv'));
   const zieh = (i, v) => p.evaluate(([i, v]) => { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, [i, v]);
@@ -832,7 +833,7 @@ test('Getriebe abstimmen: Tabellen am Aufbau erkannt, Regler, Einzelwert, Prüfu
   for (let i = 0; i < 40; i++) await p.click('#gtb [data-d="-1"]'); assert.match(await p.textContent('#gtb'), /pendeln/); assert.ok(await p.isDisabled('#gsv')); for (let i = 0; i < 40; i++) await p.click('#gtb [data-d="1"]'); await zieh('gwr', -15); assert.ok(await p.isEnabled('#gsv'));
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#gsv')]); assert.equal(d.suggestedFilename(), 'egs_getunt.bin'); const S = readFileSync(await d.path()); assert.equal(S.length, 524288); const geaendert = [...S.keys()].filter(i => S[i] !== G[i]); assert.ok(geaendert.length > 100 && geaendert.every(i => i >= 0x7120C && i < 0x71B00 || i >= 0x7FFFE)); assert.equal(await p.evaluate(b => GTR.lies(Uint8Array.from(atob(b), c => c.charCodeAt(0))).ok, S.toString('base64')), true);
   await p.reload(); await p.waitForFunction(() => window.gtrTest?.().O); assert.equal(await p.evaluate(() => { const { W, L } = gtrTest(); return W[GTR.zelle(L, 14, 4, 1)]; }), 47); assert.ok(await p.evaluate(() => !O));
-  await tab(p, 'p'); await p.click('#gtc summary'); await p.click('#gor'); assert.ok(await p.isDisabled('#gsv')); await p.click('#gzu'); await lade(getriebeBin(true), 'teil.bin'); await p.waitForSelector('#gh'); assert.match(await p.textContent('#gtb'), /GS8\.60\.4 \(Teil\)/); assert.deepEqual(p.errs, []);
+  await tab(p, 'g'); await p.click('#gor'); assert.ok(await p.isDisabled('#gsv')); await p.click('#gzu'); await lade(getriebeBin(true), 'teil.bin'); await p.waitForSelector('#gh'); assert.match(await p.textContent('#gtb'), /GS8\.60\.4 \(Teil\)/); assert.deepEqual(p.errs, []);
 });
 
 // MS42-BIN mit echtem Aufbau der Prüfsummen-Tabellen
@@ -886,7 +887,7 @@ test('Getriebe: Kennfelder auslesen, sichern, zum Abstimmen öffnen, Sperre und 
 });
 
 test('Getriebe: Schaltzeit unter Last und Wandler-Regler wirken, Grenzen, sonst nichts verändert', async () => {
-  const p = await open(), G = getriebeBin(true); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 't.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gtr');
+  const p = await open(), G = getriebeBin(true); await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 't.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gtr');
   const zieh = (id, v) => p.evaluate(([id, v]) => { const e = document.querySelector('#gtb #' + id); e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, [id, v]);
   assert.equal(await p.evaluate(() => gtrTest().L.t), 0xB708); await zieh('gtr', -25); const t = i => p.evaluate(i => [...gtrTest().W.subarray(0xB708 + 20 * i + 10, 0xB708 + 20 * i + 19)], i);
   assert.deepEqual(await t(4), [50, 63, 75, 39, 49, 58, 30, 32, 40]); assert.deepEqual(await t(7), [50, 51, 53, 38, 39, 40, 30, 30, 30]); assert.deepEqual(await t(10), [60, 63, 64, 40, 44, 44, 30, 32, 34]); assert.deepEqual(await t(0), [68, 74, 81, 50, 62, 70, 42, 54, 62]);
@@ -898,11 +899,11 @@ test('Getriebe: Schaltzeit unter Last und Wandler-Regler wirken, Grenzen, sonst 
 test('Getriebe: Vergleichs-BIN ansehen, Bereiche übernehmen, Druck nur nach oben und nur bei viel Moment', async () => {
   const p = await open(), G = getriebeBin(true), V = Buffer.from(G), z = (k, r, c) => 0x120C + k * 0x70 + 23 + 8 * r + c; for (const k of [14, 6]) { V[z(k, 4, 1)] = 70; V[z(k, 4, 0)] = 24; } V[0xB708 + 80 + 17] = 33; V[0x8310 + 0x31E + 22 + 8 * 8 + 3] = 120;
   const F = Buffer.from(await p.evaluate(b => [...GTR.fix(Uint8Array.from(b))], [...V])), t = () => p.evaluate(() => { const { O, W, X } = gtrTest(); return { w: [...W.keys()].filter(i => W[i] !== O[i]), x: X && [...X.keys()].filter(i => X[i] !== O[i]).length }; });
-  await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'mein.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gpr'); assert.equal(await p.evaluate(() => gtrTest().L.p), 0x8310);
+  await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 'mein.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gh'); await seg(p, 3); assert.equal(await p.evaluate(() => gtrTest().L.p), 0x8310);
   await p.setInputFiles('#gvf', { name: 'v.bin', mimeType: 'application/octet-stream', buffer: G.subarray(0, 100) }); await p.waitForFunction(() => /Falsche Dateigröße/.test(gve.textContent));
   await p.setInputFiles('#gvf', { name: 'alpina.bin', mimeType: 'application/octet-stream', buffer: F }); await p.waitForSelector('#gvs'); assert.deepEqual(await t(), { w: [], x: 6 }); assert.ok(await p.isDisabled('#gh')); assert.match(await p.textContent('#gtb'), /120/);
   await p.click('#gtb [data-u=D]'); assert.deepEqual((await t()).w, [z(6, 4, 0), z(6, 4, 1), z(14, 4, 0), z(14, 4, 1)]); await p.click('#gtb [data-u=t]'); assert.ok((await t()).w.includes(0xB708 + 97)); assert.ok(!await p.isDisabled('#gsv'));
-  await p.reload(); await p.waitForFunction(() => window.gtrTest?.().V); assert.equal((await t()).w.length, 5); await tab(p, 'p'); await p.click('#gtc summary'); await p.click('#gtb [data-v=x]'); assert.deepEqual((await t()).w, []);
+  await p.reload(); await p.waitForFunction(() => window.gtrTest?.().V); assert.equal((await t()).w.length, 5); await tab(p, 'g'); await seg(p, 3); await p.click('#gtb [data-v=x]'); assert.deepEqual((await t()).w, []);
   await p.evaluate(() => { const e = document.querySelector('#gpr'); e.value = 10; e.onchange({ target: e }); }); const w = (await t()).w; assert.equal(w.length, 4 * 4 * 8); assert.ok(await p.evaluate(() => { const { O, W } = gtrTest(); return W.every((v, i) => v >= O[i] && v <= O[i] * 1.1 + 1); })); assert.deepEqual(p.errs, []);
 });
 
@@ -922,7 +923,7 @@ test('Unbekannte Software mit eigener XDF: ändern und speichern nur mit deutlic
 
 test('Fahrt: Automatik schaltet nach der Getriebe-BIN, D/S, Vergleich mit Original, ohne BIN wie bisher', async () => {
   const p = await open(); await loadTune(p, 126); const s = (...a) => p.evaluate(a => simTest(...a), a), ohne = await s('AT', 16, 98); await tab(p, 'f'); await p.click('#gb [data-g=AT]'); assert.ok(await p.isVisible('#sgh') && !await p.isVisible('#sgt'));
-  await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }); await p.waitForSelector('#gh'); const zieh = (id, v) => p.evaluate(([id, v]) => { const e = document.querySelector('#gtb #' + id); e.value = v; e.onchange({ target: e }); }, [id, v]);
+  await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }); await p.waitForSelector('#gh'); const zieh = (id, v) => p.evaluate(([id, v]) => { const e = document.querySelector('#gtb #' + id); e.value = v; e.onchange({ target: e }); }, [id, v]);
   const o = await s('AT', 16, 98); assert.ok(o.t100 > 5 && o.t100 < 12); assert.deepEqual((await s('AT', 16, 98, 'vl', null)).ev, ohne.ev); assert.deepEqual((await s('MT', 16, 98)).ev, (await s('MT', 16, 98, 'vl', null)).ev); await zieh('gh', -25); const f = await s('AT', 16, 98); assert.ok(f.t100 > o.t100 + .2, `${f.t100} ${o.t100}`); for (let i = 0; i < 3; i++) assert.ok(f.ev[i][1] < o.ev[i][1] - 300);
   await tab(p, 'f'); assert.ok(await p.isVisible('#sgt') && await p.isVisible('#sgq') && !await p.isVisible('#sgh')); await p.click('#sp [data-p=vl]'); assert.match(await p.textContent('#ss'), /Original-Getriebe \d/); await p.click('#sgq [data-q=o]'); assert.doesNotMatch(await p.textContent('#ss'), /Original-Getriebe/); assert.ok(Math.abs((await s('AT', 16, 98)).t100 - o.t100) < .01);
   await p.click('#sgq [data-q=n]'); await p.click('#sgp [data-p=S]'); assert.ok(Math.abs((await s('AT', 16, 98)).t100 - o.t100) < .01);
@@ -931,7 +932,7 @@ test('Fahrt: Automatik schaltet nach der Getriebe-BIN, D/S, Vergleich mit Origin
 
 test('Getriebe: BMW-Software mit eigener Wandler-Regel in S wird erkannt, Regler wirkt nur in D', async () => {
   const B = Buffer.from(getriebeBin(true)), g = 0x96E, p = await open(); for (let k = 0; k < 14; k++) B.fill(0, g + 6 * k, g + 6 * k + 6); for (const k of [0, 1]) B.set([1, 4, 1, 2, 3, 0], g + 6 * k); B.set([1, 0, 0, 0, 0, 0], g + 12); B.set([1, 0, 0, 0, 0, 0], g + 18); for (const k of [2, 3]) B.set([0, 2, 2, 2, 2, 0], g + 0x60 + 6 * k); B.set([3, 3, 107, 111, 114, 88, 91, 103], g + 0x240);
-  await p.evaluate(b => GTR.fix(Uint8Array.from(b)), [...B]).then(r => B.set(Object.values(r))); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'bmw.bin', mimeType: 'application/octet-stream', buffer: B }); await p.waitForSelector('#gwr');
+  await p.evaluate(b => GTR.fix(Uint8Array.from(b)), [...B]).then(r => B.set(Object.values(r))); await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 'bmw.bin', mimeType: 'application/octet-stream', buffer: B }); await p.waitForSelector('#gh'); await seg(p, 1);
   assert.deepEqual(await p.evaluate(() => { const { L } = gtrTest(); return [L.g, L.gs, L.tt[0]]; }), [[4, 1, 2, 3], [0, 0, 0, 0], [88, 91, 103]]); assert.match(await p.textContent('#gtb'), /Gilt für D\. In S .* ab etwa 3300 U\/min/);
   assert.deepEqual(await p.evaluate(() => { const S = GTFAHRT('S'), t = x => x * 32 / GTR.I5[1]; return [S.wandler(1, t(90), .5), S.wandler(1, t(92), .5), S.wandler(1, t(104), .5), S.wandler(1, t(101), .5, 2), S.wandler(0, 9999, .5)]; }), [0, 1, 2, 2, 0]);
   await p.evaluate(() => { const e = document.querySelector('#gwr'); e.value = -20; e.onchange({ target: e }); }); assert.ok(await p.evaluate(() => { const { O, W, L } = gtrTest(); return W.some((v, i) => v !== O[i]) && W.every((v, i) => v === O[i] || (i >= L.w.d && i < L.w.d + 30 * L.w.r)); })); assert.ok(!await p.isDisabled('#gsv')); assert.deepEqual(p.errs, []);
@@ -939,7 +940,7 @@ test('Getriebe: BMW-Software mit eigener Wandler-Regel in S wird erkannt, Regler
 
 test('Getriebe: fertige Abstimmungen, Diagramm, Alltag, Motor-Abgleich, Warmlauf und manuelle Gasse', async () => {
   const B = Buffer.from(getriebeBin(true)), wm = 0x13A; B.set([0, 4, 0, 16, 18, 93, 103, 113, ...Array(16).keys()], wm); for (let k = 0; k < 16; k++) B.set([0, 1, 7].includes(k) ? [102, 102, 102, 0] : [0, 0, 0, 0], wm + 24 + 4 * k); for (let r = 0; r < 11; r++) for (let c = 0; c < 4; c++) { B[0x120C + 10 * 0x70 + 23 + 8 * r + c] = [44, 93, 135, 194][c]; B[0x120C + 10 * 0x70 + 27 + 8 * r + c] = r < 10 ? [0, 14, 21, 28][c] : [41, 86, 129, 189][c]; }
-  const p = await open(); B.set(await p.evaluate(b => [...GTR.fix(Uint8Array.from(b))], [...B])); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: B }); await p.waitForFunction(() => document.querySelector('#gal table') && gmo.textContent);
+  const p = await open(); B.set(await p.evaluate(b => [...GTR.fix(Uint8Array.from(b))], [...B])); await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: B }); await p.waitForFunction(() => document.querySelector('#gal table') && gmo.textContent);
   assert.match(await p.textContent('#gfa + .hint'), /Antippen genügt/); assert.match(await p.textContent('#gmo'), /Motor-BIN/); assert.equal(await p.locator('#gbi .gb1').count(), 4); assert.match(await p.textContent('#gbt'), /^Bei halbem Gas schaltet es bei etwa \d+ bis \d+ U\/min\.$/); assert.equal(await p.locator('#gal tr').first().locator('td').count(), 2);
   const diff = () => p.evaluate(() => { const { O, W, L } = gtrTest(); return [...W.keys()].filter(i => W[i] !== O[i]).map(i => [i, i >= L.m && i < L.m + 1792 ? Math.floor((i - L.m) / 112) : -1, i >= L.m && i < L.m + 1792 ? Math.floor(((i - L.m) % 112 - 23) / 8) : -1]); });
   for (const k of ['k', 'd', 's']) { await p.click(`#gfa [data-f=${k}]`); assert.equal(await p.getAttribute(`#gfa [data-f=${k}]`, 'class'), 'on'); const d = await diff(); assert.ok(d.length && d.every(([, m, r]) => [-1, 6, 14].includes(m) && (m < 0 || r < 11)), k); assert.ok(await p.isEnabled('#gsv')); assert.doesNotMatch(await p.textContent('#gtb > .wl'), /pendeln|Begrenzer|überdrehen|mit mehr Gas früher/);
@@ -952,12 +953,12 @@ test('Getriebe: fertige Abstimmungen, Diagramm, Alltag, Motor-Abgleich, Warmlauf
   const zieh = (i, v) => p.evaluate(([i, v]) => { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event('change')); }, [i, v]); await zieh('gkr', -50); assert.deepEqual((await diff()).map(x => x[0]), [0, 1, 2, 4, 5, 6, 28, 29, 30].map(i => wm + 24 + i)); assert.ok(await p.evaluate(() => gtrTest().W[gtrTest().L.wm] === 51)); await zieh('gkr', 0);
   await zieh('gmr', -10); { const d = await diff(); assert.ok(d.length === 40 && d.every(([, m, r]) => m === 10 && r < 10)); } await zieh('gmr', 0);
   // Motor-BIN: verstellte Kick-down-Punkte werden erkannt, Vorschlag stellt sie her
-  await loadTune(p, 126); await zieh('gh', -20); await p.waitForSelector('#gmo [data-m]'); await p.click('#gmo [data-m]'); await p.waitForFunction(() => /passen schon/.test(gmo.textContent)); assert.ok(await p.evaluate(() => { const { O, W, L } = gtrTest(); return [0, 1, 2, 3].every(c => W[GTR.zelle(L, 14, 10, c)] >= O[GTR.zelle(L, 14, 10, c)] - 1 && W[GTR.zelle(L, 14, 4, c)] <= O[GTR.zelle(L, 14, 4, c)]); }));
+  await loadTune(p, 126); await tab(p, 'g'); await zieh('gh', -20); await p.waitForSelector('#gmo [data-m]'); await p.click('#gmo [data-m]'); await p.waitForFunction(() => /passen schon/.test(gmo.textContent)); assert.ok(await p.evaluate(() => { const { O, W, L } = gtrTest(); return [0, 1, 2, 3].every(c => W[GTR.zelle(L, 14, 10, c)] >= O[GTR.zelle(L, 14, 10, c)] - 1 && W[GTR.zelle(L, 14, 4, c)] <= O[GTR.zelle(L, 14, 4, c)]); }));
   assert.deepEqual(p.errs, []);
 });
 
 test('Schaltvorgänge messen: Schaltzeit, Hochdrehen, Wandler und Schaltpunkte aus nachgebildeten Fahrten', async () => {
-  const p = await open(), G = getriebeBin(true); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gh');
+  const p = await open(), G = getriebeBin(true); await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: G }); await p.waitForSelector('#gh');
   const r = await p.evaluate(() => {
     /* Fahrt mit bekannter Schaltzeit: mehrmals 1 → 5 bei gleichem Gas, Schaltpunkte aus der BIN; Werte gerundet wie im Steuergerät */
     const fahrt = ({ hz = 9, dauer = .5, hoch = 0, schlupf = 0, oel = 80, versatz = 0, n = 5 }) => { const g0 = GTBIN(), lo = GTR.logik(g0.O, g0.L, 'D'), I = GTR.I5, gas = 122, t = [], b = [], F = v => Math.max(0, Math.min(255, Math.floor(v / 32))); let T = 0; let s = 7; const zuf = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -984,8 +985,8 @@ test('Schaltvorgänge messen: Aufnahme am Kabel, nur Lesebefehl, bleibt gespeich
 });
 
 test('Getriebe: Beim Verstellen springt die Anzeige nicht, alte Ergebnisse bleiben bis zu den neuen stehen', async () => {
-  const p = await open(); await tab(p, 'p'); await p.click('#gtc summary'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }); await p.waitForFunction(() => document.querySelector('#gal table'));
-  for (const [id, v] of [['gmr', -15], ['gpr', 10], ['gwr', -20], ['gh', -10]]) { await p.evaluate(i => document.getElementById(i).scrollIntoView({ block: 'center' }), id);
+  const p = await open(); await tab(p, 'g'); await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }); await p.waitForFunction(() => document.querySelector('#gal table'));
+  for (const [id, v, s] of [['gmr', -15, 3], ['gpr', 10, 2], ['gwr', -20, 1], ['gh', -10, 0]]) { await seg(p, s); await p.evaluate(i => document.getElementById(i).scrollIntoView({ block: 'center' }), id);
     const r = await p.evaluate(async ([id, v]) => { const top = () => document.getElementById(id).getBoundingClientRect().top, t0 = top(), e = document.getElementById(id); let max = 0, leer = 0, an = true; const f = () => { max = Math.max(max, Math.abs(top() - t0)); if (!document.querySelector('#gal table')) leer++; if (an) requestAnimationFrame(f); }; e.focus({ preventScroll: true }); e.value = v; e.dispatchEvent(new Event('change')); f(); await new Promise(r => setTimeout(r, 150)); while (gal.style.opacity) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 60)); an = false; return { max, leer, fokus: document.activeElement.id }; }, [id, v]);
     assert.ok(r.max < 2, id + ' springt um ' + r.max); assert.equal(r.leer, 0); assert.equal(r.fokus, id); }
   await p.waitForFunction(() => /Deine Werte/.test(gal.textContent)); assert.deepEqual(p.errs, []);
@@ -1070,7 +1071,19 @@ test('Startseite zeigt Motor- und Getriebesteuergerät; Getriebe-BIN über den n
   await p.click('#gka'); await p.waitForSelector('#gh'); await p.evaluate(() => { gh.value = -10; gh.dispatchEvent(new Event('input')); gh.dispatchEvent(new Event('change')); });
   await tab(p, 's'); assert.match(await p.textContent('#gks'), /Werte geändert/);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#gks2')]); assert.equal(d.suggestedFilename(), 'egs_getunt.bin');
-  await p.reload(); await p.waitForSelector('#gks2'); await p.evaluate(() => goTab('p')); await p.evaluate(() => { gtc.open = true; }); await p.click('#gzu'); await tab(p, 's');
+  await p.reload(); await p.waitForSelector('#gks2'); await tab(p, 'g'); await p.click('#gzu'); await tab(p, 's');
   await p.setInputFiles('#gkf', { ...f, buffer: Buffer.alloc(65536) }); await p.waitForTimeout(200); assert.match(await p.textContent('#gks'), /geht nicht/); assert.equal(await p.locator('#gka').count(), 0);
   await p.setInputFiles('#gkf', f); await p.waitForSelector('#gka'); assert.deepEqual(p.errs, []);
+});
+
+test('Motor und Getriebe getrennt: Kopfzeile, Farbe, Speichern und Rückgängig gelten nur für das offene Steuergerät', async () => {
+  const p = await open(); await loadBin(p); await tab(p, 'p'); assert.match(await p.textContent('#ht'), /^Motor.*MS43 · 430069$/); assert.ok(await p.isHidden('#mbx'));
+  await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); assert.ok(await p.isVisible('#mbx')); const m = () => p.evaluate(() => W.filter((v, i) => v !== O[i]).length), mn = await m(); assert.ok(mn > 0);
+  await tab(p, 'g'); assert.match(await p.textContent('#ht'), /^Getriebe.*keine BIN geladen$/); assert.ok(await p.isDisabled('#un')); assert.ok(await p.isHidden('#mb'));
+  await p.setInputFiles('#gtf', { name: 'g.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }); await p.waitForSelector('#gh'); assert.match(await p.textContent('#ht'), /GS8\.60\.4 · 5HP19/); assert.ok(await p.isDisabled('#un'));
+  const g = () => p.evaluate(() => { const { O, W } = gtrTest(); return W.filter((v, i) => v !== O[i]).length; }); await p.click('#gfa [data-f=k]'); const gn = await g(); assert.ok(gn > 0);
+  await p.click('#un'); assert.equal(await g(), 0); assert.equal(await m(), mn); assert.ok(await p.isDisabled('#un')); await p.click('#re'); assert.equal(await g(), gn);
+  const farbe = () => p.evaluate(() => getComputedStyle(document.querySelector('header')).borderBottomColor), f = await farbe(); await tab(p, 'p'); assert.ok(await p.isEnabled('#un')); assert.notEqual(await farbe(), f);
+  await p.click('#un'); assert.equal(await m(), 0); assert.equal(await g(), gn); await tab(p, 's'); assert.ok(await p.isHidden('#un'));
+  await p.click('#nav [data-t=m]'); assert.equal(await p.evaluate(() => TAB), 'p'); assert.deepEqual(p.errs, []);
 });

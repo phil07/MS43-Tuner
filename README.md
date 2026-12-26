@@ -43,7 +43,7 @@ Die BIN liest du aus deinem eigenen Steuergerät aus. BIN-Dateien sind nicht Tei
 | **Eingebaute Kennfeld-Beschreibungen** | MS43 (430037, 430055, 430056, 430064, 430066, 430069), MS43X (43X001, 43X002), MS42 (0110C6, 0110AD) und MS41 (1429861). Die App wählt nach der Software in der BIN und zeigt an, ob sie passt |
 | **BINs von MS4X** | 42 BINs für MS42, MS43 und MS43X nach Motor und Auto auswählen, öffnen oder mit der eigenen vergleichen. Geladen wird direkt von MS4X, geprüft mit SHA-256 |
 | **Checksummen** | Werden beim Speichern korrigiert und nachgeprüft: 430069, MS43X und 0110C6 fest, andere MS43-, MS42- und MS41-Stände nur, wenn die Rechenregeln an der geladenen Original-BIN aufgehen |
-| **Abstimmung** | Zündung für Super Plus 98, Vollgas-Anreicherung und VANOS-Optimierung, einzeln schaltbar unter Patches. Erkennt M54B22, M54B25, M54B30 und den M52TUB28 nach Umbau auf MS43 (ab Werk MS42); die VANOS-Werte sind nur für den M54B30 veröffentlicht und werden für die anderen übertragen |
+| **Abstimmung** | Zündung für Super Plus 98, Vollgas-Anreicherung und VANOS-Optimierung, einzeln schaltbar unter Motor → Patches. Erkennt M54B22, M54B25, M54B30 und den M52TUB28 nach Umbau auf MS43 (ab Werk MS42); die VANOS-Werte sind nur für den M54B30 veröffentlicht und werden für die anderen übertragen |
 | **Simulation** | Leistungskurve, Probefahrt und Selbstfahren mit Gas, Bremse und Gängen; Motormodell aus den Tabellen der BIN, als Schätzung |
 | **Klopf-Log** | CSV vom Logger auswerten und die Zündung in klopfenden Feldern zurücknehmen |
 | **Diagnose** | Fehlercodes über ELM327 (Bluetooth, Bluetooth LE, WLAN) lesen, auf Deutsch erklären und löschen, dazu Live-Daten mit CSV-Aufzeichnung |

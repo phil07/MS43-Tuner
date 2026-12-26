@@ -2,6 +2,13 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v46
+- Motor und Getriebe sind jetzt eigene Bereiche in der Leiste unten: Motor blau, Getriebe violett
+- Die Kopfzeile nennt immer das Steuergerät, das du gerade bearbeitest, mit seiner Software
+- Kennfelder und Patches liegen zusammen unter Motor. Dort gibt es auch gleich „Motor-BIN speichern“
+- Das Getriebe ist aufgeteilt in Schalten, Wandler, Druck und Mehr
+- Rückgängig und Wiederholen gehen jetzt auch beim Getriebe und wirken immer nur auf das offene Steuergerät
+
 ## v45
 - Startseite zeigt jetzt Motor- und Getriebesteuergerät getrennt: Datei, Steuergerät, Checksummen und Änderungen
 - Getriebe-BIN direkt auf der Startseite öffnen und speichern

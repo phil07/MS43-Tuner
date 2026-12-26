@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e0f11">
 <title>MS43 Tuner</title>
 <style>
-:root{--bg:#0e0f11;--p:#121316;--p2:#17191c;--b:#282b30;--t:#ecedef;--m:#969ba4;--a:#8ab6e8;--a2:#d3bd93;--ok:#79c2a0;--wa:#deb06a;--er:#e58080;--ln:rgba(255,255,255,.07);--mo:ui-monospace,Menlo,Consolas,monospace}
+:root{--bg:#0e0f11;--p:#121316;--p2:#17191c;--b:#282b30;--t:#ecedef;--m:#969ba4;--a:#8ab6e8;--g:#b79bf2;--a2:#d3bd93;--ok:#79c2a0;--wa:#deb06a;--er:#e58080;--ln:rgba(255,255,255,.07);--mo:ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
@@ -99,6 +99,10 @@ summary::after{content:'';width:8px;height:8px;border:solid var(--m);border-widt
 #wb{width:100%;justify-content:flex-start;text-align:left;margin-bottom:12px;color:var(--wa);border-color:rgba(222,176,106,.4)}#wb.e{color:var(--er);border-color:rgba(229,128,128,.45)}#wb[hidden]{display:none}
 #to{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:auto;padding:13px 16px;border-radius:10px;background:#2b2e33;font-size:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}#to.on{opacity:1}
 #nsm{display:none}.nosim #nsm{display:block}.nosim #tab-f>:not(#nsm){display:none!important}
+.kl{display:flex;align-items:center;gap:8px}.kl .i{width:20px;height:20px}#ssc .kl .i{color:var(--a)}#gks .kl .i{color:var(--g)}
+#ht{display:flex;align-items:center;gap:11px;min-width:0}#ht .i{width:25px;height:25px;color:var(--a);flex:none}#ht span{min-width:0}#ht small{display:block;font-size:12px;font-weight:400;letter-spacing:0;color:var(--m);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-g,[data-t=g]{--a:var(--g)}[data-t=m] header{border-bottom:2px solid var(--a)}[data-t=g] header{border-bottom:2px solid var(--g)}body:not([data-t=m]):not([data-t=g]) :is(#un,#re){display:none}
+#mb{margin-bottom:14px}#mb[hidden],#mbx[hidden]{display:none}#mbx{width:100%;margin-top:10px}
 #gks .st4{margin-top:18px}#gks .st4 b{font-size:15px}.kl{font-size:12.5px;font-weight:600;color:var(--m);margin-bottom:14px}#gks .vd>div:last-child{min-width:0;overflow-wrap:anywhere}
 #sxi{display:flex;gap:9px;align-items:flex-start;margin-top:16px;font-size:13.5px;color:var(--ok)}#sxi.w{color:var(--wa)}#sxi[hidden]{display:none}#sxi svg{width:18px;height:18px;flex:none;margin-top:1px}
 footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -111,14 +115,14 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 <button id="xb" style="display:none"><i data-ic="grid"></i>Eingebaute XDF verwenden</button>
 <label class="fi"><i data-ic="file"></i>Andere BIN laden<input type="file" id="fb" accept="*/*"></label>
 <button id="fwn"><i data-ic="save"></i>BIN von MS4X laden</button>
-<button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Alle Änderungen verwerfen</button><button id="cl"><i data-ic="trash"></i>Gespeichertes löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button><div class="hint" id="upv"></div></div></details></div></header>
+<button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Motor-Änderungen verwerfen</button><button id="cl"><i data-ic="trash"></i>Gespeichertes löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button><div class="hint" id="upv"></div></div></details></div></header>
 <main>
 <section class="cd" id="obc"><h2>BIN laden <small>Die ausgelesene Datei deines Steuergeräts. Sie bleibt auf dem Gerät.</small></h2>
 <div id="ob"><label for="fb" id="o2"><b><i data-ic="file"></i></b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label>
 <label for="fx" id="o1" style="display:none"><b><i data-ic="grid"></i></b><span>Kennfeld-Beschreibung (XDF) <small id="nx">noch nicht gewählt</small></span></label></div>
 <button id="fwa" style="width:100%;margin-top:12px"><i data-ic="save"></i>Keine BIN? Original von MS4X laden</button>
 <div class="hint" id="obh" style="margin-top:12px"></div></section>
-<section class="cd" id="ssc"><div class="kl">Motorsteuergerät</div><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="st4" id="sin" style="margin-top:18px"></div><div id="sxi" hidden></div><div class="wl" id="wn"></div><div id="snx" style="display:none;margin-top:18px"><button class="pr" data-t="p" style="width:100%"><i data-ic="sliders"></i>Abstimmung und Patches</button><button data-t="k" style="width:100%;margin-top:10px"><i data-ic="grid"></i>Kennfelder ansehen</button></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
+<section class="cd" id="ssc"><div class="kl"><i data-ic="motor"></i>Motorsteuergerät</div><div id="stc"><div class="ic"><i data-ic="check"></i></div><div><b id="sth">Bereit</b><div class="hint" id="st"></div></div></div><div class="st4" id="sin" style="margin-top:18px"></div><div id="sxi" hidden></div><div class="wl" id="wn"></div><div id="snx" style="display:none;margin-top:18px"><button class="pr" data-t="p" style="width:100%"><i data-ic="sliders"></i>Abstimmung und Patches</button><button data-t="k" style="width:100%;margin-top:10px"><i data-ic="grid"></i>Kennfelder ansehen</button></div><button id="cpb" style="width:100%;margin-top:16px;display:none">Mit Original vergleichen</button><button id="ex" class="pr" style="width:100%;margin-top:10px"><i data-ic="save"></i>Motor-BIN speichern</button><div class="hint" id="exh" style="margin-top:8px;text-align:center">Checksummen werden automatisch korrigiert.</div></section>
 <div id="x4"></div>
 <section class="cd"><h2>Wichtige Kennfelder <small>Zum Ansehen und Ändern antippen</small></h2><div id="fav"></div></section>
 <section class="cd" id="cpc" style="display:none"><h2>Vergleich <small>Deine Anpassungen gegen das Original oder eine zweite BIN</small></h2><div class="sg wd" id="cps"><button data-b="o">Original</button><button data-b="c">Zweite BIN</button></div><input type="file" id="fc" accept="*/*" hidden><div id="cpf"></div><div class="hint" id="cph" style="margin-top:14px"></div><div id="cpl"></div><button id="cpx" style="margin-top:14px"><i data-ic="save"></i>Als Tabelle speichern</button></section>
@@ -249,7 +253,7 @@ function hbt(){$('un').disabled=!UD.length;$('re').disabled=!RD.length}
 function step(A,B,k,msg){const h=A.pop();if(!h||!W)return;h.i.forEach((o,n)=>{W[o]=SN[o]=h[k][n]});B.push(h);putW();hbt();ui();st(msg)}
 function save(){if(!W)return;hist();hbt();putW()}
 function setBin(u){
-if(![524288,65536,32768,262144,24576].includes(u.length))return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB, 64 KB (MS43), 32 KB (MS42) oder 256 KB und 24 KB (MS41).');if(window.GTR&&typeof GTR.lies(u)!=='string')return st('Das ist eine Getriebe-BIN. Bitte unter Patches → Automatikgetriebe öffnen.');
+if(![524288,65536,32768,262144,24576].includes(u.length))return st('Die BIN hat '+u.length+' Byte – erwartet werden 512 KB, 64 KB (MS43), 32 KB (MS42) oder 256 KB und 24 KB (MS41).');if(window.GTR&&typeof GTR.lies(u)!=='string')return st('Das ist eine Getriebe-BIN. Bitte im Bereich Getriebe öffnen.');
 if((u.length===262144||u.length===24576)&&!is41(u))return st('Diese BIN erkennt die App nicht. Bei einem MS41 kann die Datei in anderer Block-Reihenfolge ausgelesen sein.');
 const vor=O&&[swOf(O),O.length];O=u;W=Uint8Array.from(u);SN=null;hist();hbt();base=BASIS(u);$('nb').textContent=FN;wn++;localStorage.removeItem(KJ);BID=Date.now()+'-'+Math.random();DB.set({o:O,w:W,n:FN,id:BID}).catch(full);if(cpFit()){cpDrop()}let pm='';if(maps.some(m=>!m.pl)&&weg(vor)){pm=dropXdf();if(EIN[bsw()])pm=''}list();ui();if(pm){st(pm);alert(pm)}eingebaut();return true}
 /* Software-Version von XDF und BIN müssen zusammenpassen, sonst zeigen alle Adressen ins Falsche */
@@ -336,7 +340,7 @@ $('xb').onclick=()=>{$('xb').closest('details').open=false;maps=maps.filter(m=>m
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
 $('cl').onclick=()=>{if(confirm('Gespeicherte Dateien und Änderungen löschen?'))localStorage.removeItem(KJ),DB.clear().then(()=>location.reload(),full)};
-$('ra').onclick=()=>{if(O&&confirm('Alle Änderungen verwerfen?')){W.set(O);save();ui()}};
+$('ra').onclick=()=>{if(O&&confirm('Alle Änderungen am Motorsteuergerät verwerfen?')){W.set(O);save();ui()}};
 $('fl').oninput=()=>{document.querySelectorAll('#qc button').forEach(b=>b.classList.toggle('on',b.dataset.q===$('fl').value));list()};
 $('sc').onchange=list;
 $('qc').onclick=e=>{const b=e.target.closest('button');if(b){$('fl').value=b.dataset.q;$('fl').oninput()}};
