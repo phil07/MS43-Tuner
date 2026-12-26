@@ -16,6 +16,7 @@ for i in $(seq 1 20); do
 done
 adb exec-out screencap -p > emulator/start.png
 adb logcat -d > emulator/logcat.txt
-if grep -E "FATAL EXCEPTION|chromium.*Uncaught|ANR in de\.ms43\.tuner" emulator/logcat.txt; then ok=1; fi
+# "FATAL EXCEPTION: UiAutomation" ist ein Absturz des Prüfwerkzeugs uiautomator, nicht der App
+if grep -E "FATAL EXCEPTION|chromium.*Uncaught|ANR in de\.ms43\.tuner" emulator/logcat.txt | grep -v "FATAL EXCEPTION: UiAutomation"; then ok=1; fi
 [ $ok = 0 ] && echo "App läuft." || echo "::error::App-Oberfläche ist nicht erschienen oder abgestürzt."
 exit $ok
