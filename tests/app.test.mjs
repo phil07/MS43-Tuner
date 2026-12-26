@@ -840,13 +840,13 @@ const bin42 = (mot = '6') => { const B = Buffer.alloc(524288, 0), t = (o, r) => 
   const R = [[0x3C24, 0x3FE6, [[0, 0x3C00]]], [0x4FEE0, 0x4800C, [[0x48000, 0x4F843]]], [0x50306, 0x50032, [[0x50010, 0x50300], [0x51000, 0x60000]]]]; for (const [o, , r] of R) t(o, r);
   for (const [o, s, r] of R) { let c = B.readUInt16LE(s); for (const [a, b] of r) for (let i = a; i <= b; i++) { c ^= B[i]; for (let k = 0; k < 8; k++) c = c & 1 ? c >> 1 ^ 0xA001 : c >> 1; } B.writeUInt16LE(c, o); } return B; };
 
-test('MS42: erkannt, Kennfelder eingebaut, Checksummen, Teil-BIN, Getriebe-BIN wird abgewiesen', async () => {
+test('MS42: erkannt, Kennfelder eingebaut, Checksummen, Teil-BIN, Getriebe-BIN öffnet getrennt', async () => {
   ein = true; try { const p = await open(), lade = async (b, n) => { await p.setInputFiles('#fb', { name: n, mimeType: 'application/octet-stream', buffer: b }); await p.waitForFunction(n => FN === n && !xlauf && maps.some(m => !m.pl), n); };
     for (const [k, m] of [['6', 'M52TUB28'], ['2', 'M52TUB25'], ['w', 'M52TUB20']]) { await lade(bin42(k), k + '.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), engine().n, check(O).map(x => x.ok).join()]), ['0110C6', m, 'true,true,true']); }
     assert.ok(await p.evaluate(() => { const m = maps.find(x => x.t === 'ip_iga_ron_98_pl_ivvt__n__maf'), f = maps.find(x => x.t === 'ip_ti_fl__n'); return m.X.u === LU && m.Y.u === 'rpm' && f.c === 1 && f.Y.u === 'rpm' && !maps.some(x => x.t === 'id_n_max_mt__gear'); })); assert.ok(!await p.isVisible('#lic'));
     assert.deepEqual(await p.evaluate(() => { W[0x4E700] ^= 5; const c = fix(W), n = [...c.keys()].filter(i => c[i] !== O[i]); return [check(W).filter(x => !x.ok).length, check(c).every(x => x.ok), n.every(i => i === 0x4E700 || i === 0x4FEE0 || i === 0x4FEE1)]; }), [1, true, true]);
     await tab(p, 'p'); await p.waitForFunction(() => /für MS42/.test(document.getElementById('pn2').textContent)); await lade(bin42().subarray(0x48000, 0x50000), 'teil.bin'); assert.deepEqual(await p.evaluate(() => [bsw(), base, check(O).length, check(O)[0].ok, fix(W).length]), ['0110C6', 0x48000, 1, true, 32768]);
-    await p.setInputFiles('#fb', { name: 'egs.bin', mimeType: 'application/octet-stream', buffer: getriebeBin() }); await p.waitForFunction(() => /Getriebe-BIN/.test(document.getElementById('st').textContent)); assert.equal(await p.evaluate(() => FN), 'teil.bin');
+    await p.setInputFiles('#fb', { name: 'egs.bin', mimeType: 'application/octet-stream', buffer: getriebeBin() }); await p.waitForSelector('#gka'); assert.deepEqual(await p.evaluate(() => [FN, bsw(), O.length]), ['teil.bin', '0110C6', 32768]);
     await p.reload(); await p.waitForFunction(() => window.TAB && maps.some(m => !m.pl)); assert.deepEqual(await p.evaluate(() => [bsw(), base]), ['0110C6', 0x48000]); assert.deepEqual(p.errs, []);
   } finally { ein = false; }
 });
@@ -1060,4 +1060,17 @@ test('BIN von MS4X: Auswahl nach Motor, geprüft per SHA-256, öffnen und vergle
   const i = +await p.locator('#fwl [data-o]').first().getAttribute('data-o'); await p.evaluate(([i, h]) => { FWUI.L[i][6] = h; }, [i, sha(B)]); await p.click(`#fwl [data-o="${i}"]`); await p.waitForFunction(() => O && !document.getElementById('fwd').open); assert.match(await p.evaluate(() => FN), /^Siemens_MS43_MS430069_E.*M54B25.*\.bin$/);
   was = C; await p.evaluate(([i, h]) => { FWUI.L[i][6] = h; }, [i, sha(C)]); await p.evaluate(() => FWUI.auf()); await p.click('#fwm [data-m=M54B25]'); await p.click(`#fwl [data-v="${i}"]`); await p.waitForFunction(() => CB.on && CB.b && CB.b[0x70500] === 7 && TAB === 'k');
   await p.evaluate(() => FWUI.auf()); assert.ok(await p.evaluate(() => appBack() && !document.getElementById('fwd').open)); assert.deepEqual(p.errs, []);
+});
+
+test('Startseite zeigt Motor- und Getriebesteuergerät; Getriebe-BIN über den normalen BIN-Knopf', async () => {
+  const p = await open(), G = getriebeBin(true), f = { name: 'egs.bin', mimeType: 'application/octet-stream', buffer: G };
+  assert.match(await p.textContent('#gks'), /Getriebe-BIN wählen/); await loadBin(p); const vor = await p.textContent('#st');
+  await p.setInputFiles('#fb', f); await p.waitForSelector('#gka'); assert.ok(await p.isVisible('#gka')); assert.ok(await p.isVisible('#ssc .kl'));
+  assert.match(await p.textContent('#gks'), /nichts geändert.*egs\.bin.*GS8\.60\.4.*gültig/); assert.equal(await p.textContent('#st'), vor); assert.equal(await p.evaluate(() => FN), 'test.bin');
+  await p.click('#gka'); await p.waitForSelector('#gh'); await p.evaluate(() => { gh.value = -10; gh.dispatchEvent(new Event('input')); gh.dispatchEvent(new Event('change')); });
+  await tab(p, 's'); assert.match(await p.textContent('#gks'), /Werte geändert/);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#gks2')]); assert.equal(d.suggestedFilename(), 'egs_getunt.bin');
+  await p.reload(); await p.waitForSelector('#gks2'); await p.evaluate(() => goTab('p')); await p.evaluate(() => { gtc.open = true; }); await p.click('#gzu'); await tab(p, 's');
+  await p.setInputFiles('#gkf', { ...f, buffer: Buffer.alloc(65536) }); await p.waitForTimeout(200); assert.match(await p.textContent('#gks'), /geht nicht/); assert.equal(await p.locator('#gka').count(), 0);
+  await p.setInputFiles('#gkf', f); await p.waitForSelector('#gka'); assert.deepEqual(p.errs, []);
 });
