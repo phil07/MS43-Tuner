@@ -2,6 +2,10 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v44
+- MS42-Patchliste auf Version 1.7.1 aktualisiert. MS4X hat darin die Klopf-Anzeige über die Motorleuchte korrigiert
+- Wer diesen Schalter mit v43 am MS42 eingeschaltet hat: aus- und wieder einschalten und die BIN neu speichern
+
 ## v43
 - Behoben: Nach einer erkannten BIN konnte die alte Kennfeld-Beschreibung bei einer unbekannten BIN aktiv bleiben. Jetzt wird sie entfernt und die App fragt nach der passenden
 - Auf der Startseite steht, welches Steuergerät erkannt wurde und ob die Kennfeld-Beschreibung passt

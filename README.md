@@ -39,7 +39,7 @@ Die BIN liest du aus deinem eigenen Steuergerät aus. BIN-Dateien sind nicht Tei
 | **Messfahrten** | Vollgaszüge auswerten, Vorher und Nachher vergleichen, Simulation auf das eigene Auto abgleichen |
 | **Begrenzer** | Drehzahl und Tempo, weich und hart, je Getriebe ändern oder ausschalten, mit Warnungen |
 | **Vergleich** | Eigene Anpassungen gegen das Original oder eine zweite BIN: Liste aller Unterschiede, Umschalten im Kennfeld, einzeln zurücksetzen oder übernehmen, Tabelle speichern |
-| **Community-Patchliste** | MS4X Community Patchlist v2.9.2 (MS43) und v1.7 (MS42) eingebaut, die App nimmt die passende. Jede Maßnahme hat einen eigenen Schalter, eine Einordnung für den E39 und ihre Einstellwerte |
+| **Community-Patchliste** | MS4X Community Patchlist v2.9.2 (MS43) und v1.7.1 (MS42) eingebaut, die App nimmt die passende. Jede Maßnahme hat einen eigenen Schalter, eine Einordnung für den E39 und ihre Einstellwerte |
 | **Eingebaute Kennfeld-Beschreibungen** | MS43 (430037, 430055, 430056, 430064, 430066, 430069), MS43X (43X001, 43X002), MS42 (0110C6, 0110AD) und MS41 (1429861). Die App wählt nach der Software in der BIN und zeigt an, ob sie passt |
 | **BINs von MS4X** | 42 BINs für MS42, MS43 und MS43X nach Motor und Auto auswählen, öffnen oder mit der eigenen vergleichen. Geladen wird direkt von MS4X, geprüft mit SHA-256 |
 | **Checksummen** | Werden beim Speichern korrigiert und nachgeprüft: 430069, MS43X und 0110C6 fest, andere MS43-, MS42- und MS41-Stände nur, wenn die Rechenregeln an der geladenen Original-BIN aufgehen |
