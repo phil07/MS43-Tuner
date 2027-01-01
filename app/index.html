@@ -79,7 +79,8 @@ details.cd{border:0;margin:0;padding:8px 18px}details.cd>details:first-of-type{m
 summary{cursor:pointer;font-weight:500;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}summary::-webkit-details-marker{display:none}
 summary::after{content:'';width:8px;height:8px;border:solid var(--m);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translate(-2px,-2px);margin-right:4px;flex:none}details[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}
 .mn{position:relative;border:0;margin:0;padding:0!important}.mn summary{width:44px;min-height:44px;justify-content:center}.mn summary::after{display:none}.mn summary .i{stroke-width:2.6}
-.mn>div{position:absolute;right:4px;top:50px;z-index:9;display:grid;background:#1f2226;border:1px solid var(--b);border-radius:12px;padding:6px;width:270px;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+.mn>div{position:absolute;right:4px;top:50px;z-index:9;display:grid;background:#1f2226;border:1px solid var(--b);border-radius:12px;padding:6px;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow-y:auto;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+.mg{display:grid}.mg+.mg{border-top:1px solid var(--ln);margin-top:4px;padding-top:4px}.mg>small{padding:8px 12px 2px;font-size:12.5px;color:var(--m)}[data-t=m] .mg[data-e=g],[data-t=g] .mg[data-e=m],[data-t=m] .mg>small,[data-t=g] .mg>small{display:none}#gtb>.hint{overflow-wrap:anywhere}.mn .mg>[hidden]{display:none}[data-t=g] .mg[data-e=g]{border-top:0;margin-top:0;padding-top:0}
 .mn>div button,.mn>div .fi{border:0;justify-content:flex-start;padding:8px 12px;font-weight:400}.mn>div button .i,.mn>div .fi .i{color:var(--m)}
 #upv{padding:8px 12px 6px;border-top:1px solid var(--ln);margin-top:4px;font-size:12.5px}
 .ch2{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
@@ -110,12 +111,12 @@ footer{padding:4px 18px;font-size:12.5px;color:var(--m)}body{padding-bottom:calc
 </style></head><body>
 <header><div><h1 id="ht">MS43 Tuner</h1>
 <button id="un" class="ic2" aria-label="Rückgängig" title="Rückgängig" disabled><i data-ic="undo"></i></button><button id="re" class="ic2" aria-label="Wiederholen" title="Wiederholen" disabled><i data-ic="redo"></i></button>
-<details class="mn"><summary aria-label="Menü"><i data-ic="more"></i></summary><div>
+<details class="mn"><summary aria-label="Menü"><i data-ic="more"></i></summary><div><div class="mg" data-e="m"><small>Motor</small>
 <label class="fi"><i data-ic="file"></i>Eigene XDF laden<input type="file" id="fx" accept="*/*"></label>
 <button id="xb" style="display:none"><i data-ic="grid"></i>Eingebaute XDF verwenden</button>
-<label class="fi"><i data-ic="file"></i>Andere BIN laden<input type="file" id="fb" accept="*/*"></label>
-<button id="fwn"><i data-ic="save"></i>BIN von MS4X laden</button>
-<button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Motor-Änderungen verwerfen</button><button id="cl"><i data-ic="trash"></i>Gespeichertes löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button><div class="hint" id="upv"></div></div></details></div></header>
+<label class="fi"><i data-ic="file"></i>Andere Motor-BIN laden<input type="file" id="fb" accept="*/*"></label>
+<button id="fwn"><i data-ic="save"></i>Motor-BIN von MS4X laden</button>
+<button id="ck"><i data-ic="refresh"></i>Dateien erneut prüfen</button><button id="ra"><i data-ic="undo"></i>Motor-Änderungen verwerfen</button></div><div class="mg" data-e="g"><small>Getriebe</small><label class="fi"><i data-ic="file"></i><span id="gml">Getriebe-BIN laden</span><input type="file" id="gmf" accept="*/*"></label><button id="gmr0"><i data-ic="undo"></i>Getriebe-Änderungen verwerfen</button><button id="gmz"><i data-ic="stop"></i>Getriebe-BIN schließen</button></div><div class="mg"><button id="cl"><i data-ic="trash"></i>Alles Gespeicherte löschen</button><button id="upc"><i data-ic="save"></i>Nach Updates suchen</button></div><div class="hint" id="upv"></div></div></details></div></header>
 <main>
 <section class="cd" id="obc"><h2>BIN laden <small>Die ausgelesene Datei deines Steuergeräts. Sie bleibt auf dem Gerät.</small></h2>
 <div id="ob"><label for="fb" id="o2"><b><i data-ic="file"></i></b><span>Steuergeräte-Datei (BIN) <small id="nb">noch nicht gewählt</small></span></label>
@@ -339,7 +340,7 @@ $('snx').onclick=e=>{const b=e.target.closest('button');if(b)goTab(b.dataset.t,1
 $('xb').onclick=()=>{$('xb').closest('details').open=false;maps=maps.filter(m=>m.pl);cur=null;edReset();XSW='';$('fx').value='';kx='';eingebaut().then(ok=>{if(ok)st('Eingebaute Kennfeld-Beschreibung aktiv')})};
 $('ck').onclick=()=>{ldB($('fb').files[0]);ldX($('fx').files[0])};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('ck').onclick()});
-$('cl').onclick=()=>{if(confirm('Gespeicherte Dateien und Änderungen löschen?'))localStorage.removeItem(KJ),DB.clear().then(()=>location.reload(),full)};
+$('cl').onclick=()=>{if(confirm('Alle gespeicherten Dateien und Änderungen löschen, von Motor und Getriebe?'))localStorage.removeItem(KJ),DB.clear().then(()=>location.reload(),full)};
 $('ra').onclick=()=>{if(O&&confirm('Alle Änderungen am Motorsteuergerät verwerfen?')){W.set(O);save();ui()}};
 $('fl').oninput=()=>{document.querySelectorAll('#qc button').forEach(b=>b.classList.toggle('on',b.dataset.q===$('fl').value));list()};
 $('sc').onchange=list;

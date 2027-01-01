@@ -1087,3 +1087,13 @@ test('Motor und Getriebe getrennt: Kopfzeile, Farbe, Speichern und Rückgängig 
   await p.click('#un'); assert.equal(await m(), 0); assert.equal(await g(), gn); await tab(p, 's'); assert.ok(await p.isHidden('#un'));
   await p.click('#nav [data-t=m]'); assert.equal(await p.evaluate(() => TAB), 'p'); assert.deepEqual(p.errs, []);
 });
+
+test('Menü: im Getriebe nur Getriebe-Einträge, Verwerfen wirkt nur auf das jeweilige Steuergerät', async () => {
+  const p = await open(), menue = () => p.click('.mn summary'), G = { name: 'GS8604_' + 'x'.repeat(70) + '.bin', mimeType: 'application/octet-stream', buffer: getriebeBin(true) }; await loadBin(p); await tab(p, 'p');
+  await p.locator('#pl .pr2', { hasText: 'Schnellere Logger-Abfrage' }).locator('.sw').click(); const m = () => p.evaluate(() => W.filter((v, i) => v !== O[i]).length), g = () => p.evaluate(() => GTBIN().neu), mn = await m();
+  await tab(p, 'g'); await menue(); assert.ok(await p.isHidden('#ra')); assert.ok(await p.isHidden('#gmr0')); assert.ok(await p.isVisible('#gml')); await p.setInputFiles('#gmf', G); await p.waitForSelector('#gh'); assert.ok(await p.isHidden('#gml'));
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('#gtb>.hint')].every(x => x.scrollWidth <= x.clientWidth)), 'Dateiname läuft über');
+  await menue(); assert.ok(await p.isDisabled('#gmr0')); await menue(); await p.click('#gfa [data-f=k]'); assert.ok(await g()); await menue(); await p.click('#gmr0'); assert.ok(!await g()); assert.equal(await m(), mn); assert.ok(await p.isHidden('#gmr0')); await p.click('#un'); assert.ok(await g());
+  await tab(p, 'p'); await menue(); assert.ok(await p.isHidden('#gmr0')); await p.click('#ra'); assert.equal(await m(), 0); assert.ok(await g());
+  await tab(p, 's'); await menue(); assert.ok(await p.isVisible('#ra')); assert.ok(await p.isVisible('#gmr0')); await p.click('#gmz'); assert.equal(await p.evaluate(() => GTBIN()), null); assert.deepEqual(p.errs, []);
+});

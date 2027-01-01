@@ -2,6 +2,12 @@
 
 Der Abschnitt der aktuellen Version wird als Text der GitHub-Release und im Update-Hinweis der App angezeigt.
 
+## v47
+- Das Menü richtet sich nach dem offenen Steuergerät: Im Getriebe gibt es jetzt „Getriebe-Änderungen verwerfen“, andere BIN laden und schließen
+- Auf Start, Fahrt und Diagnose zeigt das Menü Motor und Getriebe getrennt mit Überschrift
+- Menü schließt sich nach jeder Auswahl
+- Lange Dateinamen laufen beim Getriebe nicht mehr aus der Karte
+
 ## v46
 - Motor und Getriebe sind jetzt eigene Bereiche in der Leiste unten: Motor blau, Getriebe violett
 - Die Kopfzeile nennt immer das Steuergerät, das du gerade bearbeitest, mit seiner Software

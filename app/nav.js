@@ -31,4 +31,9 @@ nav.onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.t===(MO(TAB)?'
 /* Zurück-Taste (Android): erst Hinweis/Menü schließen, dann zum Start, dann App verlassen */
 window.appBack=()=>{if(window.FWUI?.zu())return true;const m=document.querySelector('.mn[open]');if(m){m.open=false;return true}const u=$('upb');if(u&&u.querySelector('[data-x]')){u.remove();return true}if(TAB!=='s'){goTab('s');return true}return false};
 document.addEventListener('click',e=>{const m=document.querySelector('.mn[open]');if(m&&!m.contains(e.target))m.open=false});
+/* Menü: im Motor nur Motor-Einträge, im Getriebe nur Getriebe-Einträge, sonst beide mit Überschrift */
+const mn=document.querySelector('.mn'),zu=()=>mn.open=false;
+mn.querySelector('summary').addEventListener('click',()=>{const G=window.GTBIN?.();$('ra').disabled=!O||!W.some((v,i)=>v!==O[i]);$('gml').textContent=G?'Andere Getriebe-BIN laden':'Getriebe-BIN laden';$('gmr0').hidden=$('gmz').hidden=!G;$('gmr0').disabled=!G||!G.neu});
+mn.addEventListener('click',e=>{if(e.target.closest('.mg button'))zu()});mn.addEventListener('change',zu);
+$('gmf').onchange=async e=>{const f=e.target.files[0];if(f)await GTRAUF(f,TAB==='s');e.target.value=''};$('gmr0').onclick=()=>$('gor').click();$('gmz').onclick=()=>$('gzu').click();
 goTab('s')})();
